@@ -1,0 +1,33 @@
+venue,type,rank,source,certainty
+Interspeech,conference,A,CORE2023 (portal.core.edu.au),verified
+ACL,conference,A*,CORE2023 (portal.core.edu.au),verified
+EMNLP,conference,A*,CORE2023 (portal.core.edu.au),verified
+NAACL,conference,A,CORE2023 (portal.core.edu.au),verified
+AAAI,conference,A*,CORE2023 (portal.core.edu.au),verified
+IJCAI,conference,A*,CORE2023 (portal.core.edu.au),verified
+ACM MM,conference,A*,CORE2023 (portal.core.edu.au),verified
+NeurIPS,conference,A*,CORE2023 (portal.core.edu.au),verified
+ICLR,conference,A*,CORE2023 (portal.core.edu.au),verified
+ICML,conference,A*,CORE2023 (portal.core.edu.au),verified
+ICASSP,conference,B,CORE2023 (portal.core.edu.au),verified (excluded)
+IEEE Trans. Affective Computing,journal,Q1,SJR via journalmetrics.org / resurchify / scijournal (secondary),secondary source
+IEEE/ACM TASLP,journal,Q1,SJR best quartile via resurchify; JCR Q1 via journalmetrics (secondary),secondary source
+IEEE TASLP (new),journal,Q1,same journal as IEEE/ACM TASLP (renamed record in OpenAlex),secondary source
+Applied Acoustics,journal,Q1,SJR 2024 best quartile via researcher.life (secondary),secondary source
+Speech Communication,journal,Q1 (best; some categories Q2),SJR via resurchify / peeref (secondary),secondary source
+Computer Speech & Language,journal,Q2,SJR category Software Q2 (secondary),secondary source
+IEEE Signal Processing Letters,journal,Q1/Q2 unclear,only JCR/CiteScore Q2 found,unverified
+Expert Systems with Applications,journal,Q1,general knowledge; not looked up,unverified
+Knowledge-Based Systems,journal,Q1,general knowledge; not looked up,unverified
+Pattern Recognition,journal,Q1,general knowledge; not looked up,unverified
+Information Fusion,journal,Q1,general knowledge; not looked up,unverified
+IEEE Trans. Multimedia,journal,Q1,general knowledge; not looked up,unverified
+Information Sciences,journal,Q1,general knowledge; not looked up,unverified
+Applied Soft Computing,journal,Q1,general knowledge; not looked up,unverified
+Eng. Appl. of AI,journal,Q1,general knowledge; not looked up,unverified
+IEEE Journal of Selected Topics in Signal Processing,journal,Q1,general knowledge; not looked up,unverified
+IEEE Transactions on Pattern Analysis and Machine Intelligence,journal,Q1,general knowledge; not looked up,unverified
+Neurocomputing,journal,Q1,general knowledge; not looked up,unverified
+Neural Networks,journal,Q1,general knowledge; not looked up,unverified
+IEEE Access,journal,Q1/Q2 varies,excluded from reading list (caution venue),unverified
+EURASIP JASMP,journal,Q2?,excluded from reading list (caution venue),unverified

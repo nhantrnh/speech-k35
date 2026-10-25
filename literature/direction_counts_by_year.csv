@@ -1,0 +1,17 @@
+,2021,2022,2023,2024,2025,2026,total
+SSL / foundation model,4,15,24,25,31,16,115
+Audio/Speech LLM,0,1,7,7,23,26,64
+Multimodal (text/visual + audio),45,33,54,45,98,66,341
+Cross-corpus / domain adaptation,11,17,14,15,13,7,77
+Cross-lingual / multilingual / low-resource,2,4,8,8,15,9,46
+Label ambiguity / soft labels / annotator,2,5,12,18,17,17,71
+Dimensional (arousal/valence),11,14,18,16,25,15,99
+Robustness (noise/adversarial),23,27,31,24,56,36,197
+Data augmentation / synthetic data,5,8,12,5,15,8,53
+Fairness / bias / privacy,3,8,12,15,19,15,72
+Prosody / pitch / acoustic features,9,7,13,12,16,23,80
+Efficiency / real-time / edge,13,16,25,24,56,27,161
+Explainability / interpretability,2,2,6,3,9,16,38
+Speaker / personalization,3,5,7,5,11,5,36
+Conversation / context (ERC),19,23,38,29,49,35,193
+Dataset / benchmark / challenge,27,28,43,39,89,47,273

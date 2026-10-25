@@ -1,0 +1,19 @@
+# Environment
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Dataset, extracted audio and embeddings (re-create with code/scripts/00–05)
+data/
+
+# Paper PDFs and text extracts (copyrighted; links are in PLAN.md)
+papers/
+
+# Logs, editor and OS files
+*.log
+.DS_Store
+.claude/
+.vscode/
+.idea/
+.gradio/
