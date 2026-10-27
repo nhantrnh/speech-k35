@@ -42,6 +42,7 @@ python scripts/05_extract_layer_embeddings.py # embedding từng tầng (ablatio
 python scripts/07_layerwise_probe.py          # ablation A3
 python scripts/06_train_app_models.py         # classifier cho app
 python scripts/12_exhubert_zeroshot.py        # thử ExHuBERT zero-shot, xem EXHUBERT.md
+python scripts/13_exhubert_calibration.py     # hiệu chỉnh đầu ra ExHuBERT cho tiếng Việt
 python app.py                                 # mở http://127.0.0.1:7860
 ```
 

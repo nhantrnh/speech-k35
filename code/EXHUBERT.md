@@ -127,6 +127,46 @@ arousal UA (angry/happy = high, sad/neutral = low): ...
 
 ---
 
+### Kết quả zero-shot trên toàn bộ ViSEC (Kaggle GPU, 27/10)
+
+| | Giá trị |
+|---|---|
+| UA 4 lớp | 0,379 (recall: angry 0,873 · happy 0,329 · neutral 0,251 · sad 0,063) |
+| arousal UA | 0,576 |
+| Số câu bị đoán là angry | 3.222/5.280 (61%); chỉ khoảng 40% trong số đó là angry thật |
+| Xác suất trung bình của ô `highA_neg` | angry 0,86 · happy 0,50 · neutral 0,52 · sad 0,48 |
+
+Model **đánh giá quá cao mức kích động của giọng tiếng Việt**: gần như mọi câu đều bị đẩy về phía giận. Thứ tự xếp hạng vẫn còn (angry 0,86 so với khoảng 0,5 ở các lớp khác), nên hiệu chỉnh có thể gỡ được phần nào. Đó là việc của bước 2.
+
+---
+
+## 5b. Bước 2: hiệu chỉnh cho tiếng Việt (script 13)
+
+Chỉ đọc file kết quả của script 12, **không chạy lại model**. Trên CPU mất vài phút, chạy trên máy cá nhân được.
+
+```bash
+# cần code/results/exhubert_zeroshot.csv của lần chạy N_PER_CLASS=0
+# (tải từ Kaggle Output rồi chép vào code/results/)
+python code/scripts/13_exhubert_calibration.py
+```
+
+| Cách | Có dùng nhãn ViSEC không | Ý tưởng |
+|---|---|---|
+| `raw` | Không | Kết quả zero-shot, giữ nguyên |
+| `center_global` | **Không** | Trừ độ lệch trung bình của model trên giọng tiếng Việt (tính trên tập train, chỉ dùng audio, không dùng nhãn) |
+| `center_spk` | **Không** | Trừ độ lệch trung bình của từng người nói. Trong app, tương đương việc người dùng nói vài giây trước để app biết mức nền của giọng họ |
+| `lr` | Có | LogisticRegression trên 6 log-xác suất đầu ra |
+| `lr_spk` | Có | Như `lr`, sau khi đã trừ độ lệch theo người nói |
+
+- Mọi cách đều đánh giá bằng 5-fold chia theo người nói, cùng cách chia với emotion2vec (TASKS §6). Mỗi cách đo 3 bài toán: 4 lớp, arousal, và angry / không angry (kèm AUC).
+- Kết quả ghi vào `code/results/exhubert_calibration.csv` theo schema chung, có thêm cột `AUC`.
+- Log in thêm recall từng cảm xúc và UA theo vùng miền, giới tính.
+- **Mốc so sánh** (emotion2vec+base, cùng cách chia fold): 4 lớp UA 0,489 (tầng cuối) hoặc 0,529 (trung bình 8 tầng); angry / không angry UA 0,738.
+
+Hai cách `center_*` không dùng nhãn nên dùng được ngay trong app với người dùng mới. Nếu chúng kéo được arousal UA lên rõ rệt thì đường arousal trong app mới có ý nghĩa.
+
+---
+
 ## 6. Lỗi thường gặp
 
 | Lỗi | Nguyên nhân | Cách sửa |

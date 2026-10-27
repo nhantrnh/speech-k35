@@ -40,8 +40,7 @@ MAP4 = {"angry": [3], "happy": [2, 5], "sad": [0], "neutral": [1, 4]}
 
 man = pd.read_csv(os.path.join(DATA_DIR, "manifest.csv"))
 if N_PER_CLASS > 0:
-    man = (man.groupby("emotion", group_keys=False)
-              .apply(lambda g: g.sample(min(N_PER_CLASS, len(g)), random_state=SEED))
+    man = (man.groupby("emotion").sample(n=N_PER_CLASS, random_state=SEED)
               .reset_index(drop=True))
 
 
@@ -95,14 +94,14 @@ res.to_csv(OUT_CSV, index=False)
 print(f"\nsaved {OUT_CSV}")
 print(f"time per utterance: {(time.time() - t0) / len(res):.2f}s on {device}")
 
-recall = res.groupby("emotion").apply(lambda g: (g.pred4 == g.emotion).mean())
+recall = (res.pred4 == res.emotion).groupby(res.emotion).mean()
 print("\n4-class recall per emotion (zero-shot):")
 print(recall.round(3).to_string())
 print(f"UA = {recall.mean():.3f}   (chance 0.25; emotion2vec+base linear probe 0.489)")
 
 res["true_highA"] = res.emotion.isin(["angry", "happy"])
 res["pred_highA"] = res[HEADS[3:]].sum(axis=1) > 0.5
-arousal = res.groupby("true_highA").apply(lambda g: (g.pred_highA == g.true_highA).mean())
+arousal = (res.pred_highA == res.true_highA).groupby(res.true_highA).mean()
 print(f"arousal UA (angry/happy = high, sad/neutral = low): {arousal.mean():.3f}")
 
 print("\ntrue emotion x ExHuBERT argmax:")
