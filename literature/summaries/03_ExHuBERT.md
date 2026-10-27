@@ -26,7 +26,7 @@
 
 ## 3. Kết quả
 
-- **Dữ liệu:** EmoSet++ có 37 corpus, 15 ngôn ngữ, 150,907 mẫu, 119.5 h; phần lớn mẫu dài 0–5 s (tr. 1–2, Hình 1). Paper chỉ nêu tên 8 corpus trong Bảng 1: EMO-DB (Đức), DEMoS (Ý), EmoFilm, EmotiW-2014, eNTERFACE, IEMOCAP, MELD và **MES (Mandarin Emotional Speech)**. Tác giả có nhắc đến Mandarin, Persian, Urdu (tr. 1). **Ngôn ngữ thanh điệu duy nhất được nêu rõ là tiếng Quan Thoại (MES). Paper không nhắc đến tiếng Việt, Thái hay Quảng Đông.** Danh sách đầy đủ nằm ở supp-mat trên HuggingFace mà tôi không kiểm tra được. Sáu corpus đánh giá ngoài EmoSet++: AESI, ASVP-ESD, JL-Corpus, MLEnd, SyntAct (giọng tổng hợp), VIVAE (tr. 3). Paper không nêu kích thước từng corpus.
+- **Dữ liệu:** EmoSet++ có 37 corpus, 15 ngôn ngữ, 150,907 mẫu, 119.5 h; phần lớn mẫu dài 0–5 s (tr. 1–2, Hình 1). Paper chỉ nêu tên 8 corpus trong Bảng 1: EMO-DB (Đức), DEMoS (Ý), EmoFilm, EmotiW-2014, eNTERFACE, IEMOCAP, MELD và **MES (Mandarin Emotional Speech)**. Tác giả có nhắc đến Mandarin, Persian, Urdu (tr. 1). Danh sách đủ 37 corpus nằm trong supp-mat (`supp-mat.pdf` trên HF `amiriparian/ExHuBERT`, Bảng 1), đã kiểm tra ngày 27/10/2026. **Không có corpus tiếng Việt.** Ngôn ngữ thanh điệu gồm tiếng Quan Thoại (CASIA, CVE, MES, ESD) và **tiếng Miến Điện (BES)**. Các corpus còn lại: ABC, AD, DEMoS, DES, EA-ACT, EA-BMW, EA-WSJ, EMO-DB, eNTERFACE, EU-EV, EmoFilm, EmotiW-2014, FAU Aibo, GEMEP, GVESS, IEMOCAP, MELD, PPMMK, SIMIS, SmartKom, SUSAS, TurkishEmo, TESS, EU-EmoSS, CREMA-D, RAVDESS, ShEMO (Ba Tư), SAVEE, URDU, SUBESCO (Bangla), MESD (Tây Ban Nha Mexico), EMOVO (Ý). Sáu corpus đánh giá ngoài EmoSet++: AESI, ASVP-ESD, JL-Corpus, MLEnd, SyntAct (giọng tổng hợp), VIVAE (tr. 3). Paper không nêu kích thước từng corpus.
 - **Metric:** UAR (Unweighted Average Recall), tức trung bình recall trên các lớp, chọn vì không thiên vị lớp đông hay thưa (tr. 2). Paper không báo cáo WA.
 - **Benchmark/protocol:** Thí nghiệm 1 dùng test partition speaker-independent của các corpus *thuộc* EmoSet/EmoSet++ (Bảng 1). Thí nghiệm 2 fine-tune từng mô hình trên 6 corpus *ngoài* EmoSet++ rồi đo trên "unseen test" (Bảng 2). Baseline gồm W2V2 Emotion (Wagner et al., MSP-Podcast), W2V2 XLS-R, HuBERT Large LS960, HuBERT Large EmoSet++, cùng các ablation ExHuBERT. Paper không ghi rõ cách chia train/test cho 6 corpus ngoài, cũng không nói có speaker-independent hay không.
 
@@ -51,6 +51,17 @@
 - *Tác giả nêu:* Mở băng layer gốc làm giảm điểm (66.5, thấp hơn cả fine-tune thường). Nhân ba layer thì overfit nặng (42.0) (tr. 4). Pre-train EmoSet++ còn giúp hội tụ nhanh hơn (Hình 3, tr. 4).
 - *Nhận xét của người đọc:* Mức +3.1 UAR của BBE không đi kèm độ lệch chuẩn hay số lần chạy lặp lại. Gain cũng không đều giữa các corpus (MLEnd giảm). BBE còn thêm khoảng 25M tham số trainable so với HuBERT EmoSet++, nên phép so sánh chưa cân bằng về dung lượng. Whisper dùng chung một cấu hình huấn luyện (3k steps, lr 1e-5) với các mô hình khác, nên kết quả kém của nó có thể một phần do chưa tune riêng.
 
+**Kết quả theo từng corpus trong supp-mat (UAR %), đáng chú ý cho ngôn ngữ thanh điệu.** Cột "HuBERT Large EmoSet++" so với các model chưa fine-tune cảm xúc:
+
+| Corpus | W2V2 XLS-R 300M / 1B | HuBERT Large | HuBERT Large EmoSet++ |
+|---|---|---|---|
+| BES (Miến Điện) | 55,0 / 60,0 | 52,5 | **41,2** |
+| CASIA (Quan Thoại) | 48,0 / 41,8 | 46,8 | 49,8 (bản +5 corpus: 63,0) |
+| CVE (Quan Thoại) | 71,5 / 63,0 | 66,5 | 75,5 |
+| MES (Quan Thoại) | 66,3 / 48,8 | 67,5 | 67,5 |
+
+*Nhận xét của người đọc:* fine-tune nhiều corpus giúp mạnh ở phần lớn corpus châu Âu (EMO-DB 90,0 → 99,1; EU-EV 41,1 → 92,8), nhưng với ngôn ngữ thanh điệu thì không ổn định: BES giảm hẳn, CASIA giảm so với bản +5 corpus, MES không tăng. Đây là bằng chứng cho G1 (ngôn ngữ thanh điệu chưa được phục vụ tốt). BES chỉ có ít mẫu nên dao động có thể lớn; paper không báo số mẫu hay độ lệch.
+
 ## 4. Ưu điểm / Nhược điểm
 
 **Ưu điểm**
@@ -63,7 +74,7 @@
 - Chưa có MSP-Podcast và chưa hỗ trợ nhãn liên tục arousal/valence/dominance (tác giả tự nêu, tr. 4).
 - Gộp 106 nhãn về 6 lớp arousal×valence làm mất các lớp rời rạc. Muốn dùng cho bài toán 4 lớp thì phải map lại (nhận xét của người đọc).
 - Paper không nêu protocol chia dữ liệu cho 6 corpus ngoài, không có error bar hay seed, không có WA (nhận xét của người đọc).
-- Danh sách 37 corpus không có trong paper, nên không kiểm tra được ngôn ngữ thanh điệu ngoài MES. Một số chi tiết không khớp nhau, xem mục 8 (nhận xét của người đọc).
+- Danh sách 37 corpus không có trong paper chính, chỉ có trong supp-mat. Trong đó không có tiếng Việt; ngôn ngữ thanh điệu chỉ có Quan Thoại và Miến Điện, và trên Miến Điện model sau fine-tune còn kém XLS-R. Một số chi tiết không khớp nhau, xem mục 8 (nhận xét của người đọc).
 - Checkpoint gốc là `hubert-large-ls960-ft`, đã fine-tune ASR tiếng Anh (chú thích 5, tr. 2), nên có thể thiên về tiếng Anh (nhận xét của người đọc).
 
 ## 5. Take-away
@@ -92,6 +103,6 @@
 ## 8. Ghi chú độ tin cậy
 - Bảng 1 và 2 trích ra khá sạch, nhưng phần đánh dấu in đậm/tô bóng bị mất nên không kiểm tra được.
 - Không khớp nhỏ: phần text ghi Whisper đạt 42.0% và **41.1%** (tr. 2), còn Bảng 1 ghi **41.4**.
-- Mục 4.1 nói đánh giá trên "26 corpus của EmoSet" nhưng Bảng 1 chỉ có 8 corpus. Cách hiểu "83.7% EmoSet++ = thêm 5 corpus" (tr. 3) trong khi 37 − 26 = 11 corpus chưa được giải thích. Danh sách 37 corpus và 15 ngôn ngữ nằm ở supp-mat chưa đọc.
+- Mục 4.1 nói đánh giá trên "26 corpus của EmoSet" nhưng Bảng 1 chỉ có 8 corpus. Cách hiểu "83.7% EmoSet++ = thêm 5 corpus" (tr. 3) trong khi 37 − 26 = 11 corpus chưa được giải thích. Danh sách 37 corpus đã đối chiếu với supp-mat (27/10/2026). Supp-mat chỉ có 1 bảng UAR và tài liệu tham khảo, không có số mẫu từng corpus.
 - Cột "HuBERT XLarge" trong Bảng 1 tôi hiểu là fine-tune trên EmoSet. Thứ tự cột Non-Frozen và XLarge trong Bảng 2 suy ra từ phần text (tr. 3–4).
 - Tổng số tham số của ExHuBERT không được nêu, chỉ có số tham số trainable.
