@@ -1,6 +1,7 @@
-# C²SER: ALM cho SER ổn định nhờ Contextual Perception + CoT (IEEE/ACM TASLP 2025, Q1)
+# C²SER: ALM cho SER ổn định nhờ Contextual Perception + CoT (IEEE/ACM TASLP, vol. 34, Q1)
 
 - **Paper:** *Steering Language Model to Stable Speech Emotion Recognition via Contextual Perception and Chain of Thought*. Zhixian Zhao et al. (ASLP@NPU, Lei Xie). arXiv: https://arxiv.org/abs/2502.18186. Code: https://github.com/zxzhao0/C2SER
+- **Venue:** IEEE/ACM TASLP vol. 34, tr. 415–426 (theo trích dẫn ở bài khác; arXiv ghi accepted by TASLP). Vol. 34 nhiều khả năng là năm 2026, cần xác minh năm và DOI trên IEEE Xplore.
 - **Một câu tóm tắt:** C²SER ghép Whisper encoder (ngữ nghĩa) với Emotion2Vec-S (âm học; là emotion2vec có thêm category-level contrastive loss) vào Qwen2-7B-Instruct (LoRA), huấn luyện với explicit CoT rồi self-distill sang implicit CoT để giảm hallucination khi nhận dạng cảm xúc.
 
 ## 1. Tóm tắt: Bài toán → Research gap → Giải pháp
