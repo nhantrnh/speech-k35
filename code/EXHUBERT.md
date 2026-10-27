@@ -96,6 +96,8 @@ python code/scripts/12_exhubert_zeroshot.py
 
 ```python
 # cell 4: hiệu chỉnh cho tiếng Việt (CPU, vài phút, không chạy lại model)
+# cần đúng bản scikit-learn của dự án để chia fold giống các thí nghiệm khác
+!pip install -q scikit-learn==1.9.1
 !python code/scripts/13_exhubert_calibration.py
 ```
 
@@ -184,6 +186,24 @@ python code/scripts/13_exhubert_calibration.py
 - **Mốc so sánh** (emotion2vec+base, cùng cách chia fold): 4 lớp UA 0,489 (tầng cuối) hoặc 0,529 (trung bình 8 tầng); angry / không angry UA 0,738.
 
 Hai cách `center_*` không dùng nhãn nên dùng được ngay trong app với người dùng mới. Nếu chúng kéo được arousal UA lên rõ rệt thì đường arousal trong app mới có ý nghĩa.
+
+> **Chạy script 13 bằng scikit-learn trong `code/requirements.txt` (1.9.1), không chạy bằng bản có sẵn trên Kaggle.** Cách chia fold phụ thuộc phiên bản scikit-learn. Bản trên Kaggle (27/10) chia ra một fold chỉ có 5 câu, làm hỏng kết quả. Script giờ tự kiểm tra: fold 0 phải là speaker 0 (2.217 câu), không đúng thì dừng. Cách đơn giản nhất: chạy script 12 trên Kaggle, tải CSV về, rồi chạy script 13 trên máy.
+
+### Kết quả hiệu chỉnh (27/10, 5-fold chia theo người nói, trung bình ± độ lệch chuẩn)
+
+| Cách | 4 lớp UA | Arousal UA | Angry / không angry UA | AUC angry |
+|---|---|---|---|---|
+| `raw` (zero-shot) | 0,387 ± 0,021 | 0,579 ± 0,029 | 0,696 ± 0,026 | 0,823 |
+| **`center_global`** (không dùng nhãn) | **0,424 ± 0,045** | 0,614 ± 0,052 | **0,746 ± 0,067** | 0,822 |
+| `center_spk` (không dùng nhãn) | 0,382 ± 0,015 | 0,582 ± 0,019 | 0,682 ± 0,029 | 0,737 |
+| `lr` (có nhãn) | 0,434 ± 0,049 | 0,630 ± 0,044 | 0,742 ± 0,067 | 0,818 |
+| `lr_spk` (có nhãn) | 0,391 ± 0,029 | 0,594 ± 0,016 | 0,684 ± 0,029 | 0,733 |
+| *emotion2vec+base, có train (mốc)* | *0,489 / 0,529* | | *0,738* | |
+
+- `center_global` chỉ trừ độ lệch trung bình, **không dùng nhãn**, mà tốt gần bằng `lr` có nhãn. Ở bài toán angry / không angry, nó ngang với emotion2vec đã train trên ViSEC (0,746 so với 0,738). Khoảng chênh nằm trong độ lệch chuẩn, nên chỉ nói là "ngang", không nói là "hơn".
+- `center_spk` **làm kết quả xấu đi**. Lý do: trừ trung bình theo người nói chỉ đúng khi mỗi người có tỷ lệ cảm xúc cân bằng. Speaker 0 có 39% câu angry, nên phép trừ xóa luôn cả tín hiệu "giận" thật. Hệ quả cho app: bước "làm quen giọng" phải dùng **đoạn nói bình thường**, không lấy trung bình mọi thứ người dùng nói.
+- 4 lớp vẫn kém emotion2vec. Riêng 6 ô đầu ra không đủ thông tin; muốn so công bằng phải dùng embedding + LogisticRegression (task V2).
+- Sad vẫn yếu nhất (recall 0,18 với `center_global`).
 
 ---
 

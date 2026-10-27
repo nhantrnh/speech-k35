@@ -21,6 +21,7 @@ from datetime import date
 
 import numpy as np
 import pandas as pd
+import sklearn
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, balanced_accuracy_score, f1_score, roc_auc_score
 from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold
@@ -81,8 +82,17 @@ def git_commit():
 rows, pooled = [], []
 commit, today = git_commit(), date.today().isoformat()
 skf = StratifiedGroupKFold(n_splits=N_FOLDS, shuffle=True, random_state=SEED)
+folds = list(skf.split(L, y, groups=spk))
 
-for fold, (tr, te) in enumerate(skf.split(L, y, groups=spk)):
+# Fold assignment depends on the scikit-learn version. Other experiments use
+# the pinned version (fold 0 = speaker 0, 2,217 utterances); stop if it differs.
+sizes = [len(te) for _, te in folds]
+print(f"scikit-learn {sklearn.__version__}, test fold sizes {sizes}")
+if sizes[0] != 2217 or min(sizes) < 400:
+    raise SystemExit("fold split differs from the project protocol; "
+                     "install scikit-learn from code/requirements.txt and rerun")
+
+for fold, (tr, te) in enumerate(folds):
     preds = {}
     for name, feats in [("raw", L), ("center_global", L - L[tr].mean(axis=0)),
                         ("center_spk", L_spk)]:
