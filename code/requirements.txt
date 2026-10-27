@@ -10,6 +10,7 @@ scikit-learn==1.9.1
 joblib==1.6.0
 soundfile==0.14.0
 librosa==0.11.0
+transformers==5.20.2
 gradio==6.30.0
 plotly==7.1.0
 # optional: export figures to PNG

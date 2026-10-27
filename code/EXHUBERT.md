@@ -1,0 +1,141 @@
+# Hướng dẫn chạy thử ExHuBERT trên ViSEC (zero-shot)
+
+**Mục tiêu:** chạy model ExHuBERT (bài 03 trong danh sách đọc, Interspeech 2024) trên các câu tiếng Việt của ViSEC, xem model có nhận ra cảm xúc khi **chưa học gì tiếng Việt** hay không. Mất khoảng 30 phút, gồm cả thời gian tải.
+
+**Kết quả cần nộp:** file `code/results/exhubert_zeroshot.csv` và phần in ra cuối log (UA, ma trận nhầm lẫn). Dán phần log vào nhóm trước buổi M2.
+
+> **Trạng thái:** đã kiểm tra tới bước load code của model. Chưa chạy hết trên máy Nhân vì ổ đĩa không đủ chỗ. Ai chạy xong đầu tiên thì báo lại kết quả hoặc lỗi.
+
+---
+
+## 1. Model này là gì
+
+- **Repo:** [`amiriparian/ExHuBERT`](https://huggingface.co/amiriparian/ExHuBERT) trên Hugging Face. Giấy phép CC-BY-NC-SA-4.0, dùng cho học tập được.
+- **Kiến trúc:** HuBERT-large được nhân đôi số tầng (24 → 48), fine-tune trên 37 corpus cảm xúc thuộc 15 ngôn ngữ. **Không có tiếng Việt.** Đây là speech encoder, không phải LLM.
+- **Đầu vào:** audio 16 kHz, đệm đủ 3 giây.
+- **Đầu ra:** 6 ô, gồm arousal (mức kích động: thấp/cao) × valence (sắc thái: âm/trung tính/dương):
+
+| | Âm | Trung tính | Dương |
+|---|---|---|---|
+| **Arousal thấp** | `lowA_neg` (buồn, chán) | `lowA_neu` (bình thường) | `lowA_pos` (dịu dàng) |
+| **Arousal cao** | `highA_neg` (giận) | `highA_neu` (ngạc nhiên) | `highA_pos` (vui) |
+
+- **Cách đổi sang 4 lớp của ViSEC:** mỗi cảm xúc lấy tổng xác suất các ô tương ứng, lớp nào có tổng cao nhất là dự đoán.
+
+| ViSEC | Ô của ExHuBERT |
+|---|---|
+| angry | `highA_neg` |
+| happy | `lowA_pos` + `highA_pos` |
+| sad | `lowA_neg` |
+| neutral | `lowA_neu` + `highA_neu` |
+
+## 2. Yêu cầu
+
+- **Ổ đĩa trống ≥ 6 GB:** model 2,7 GB, ViSEC khoảng 0,7 GB, thêm thư viện.
+- **RAM ≥ 8 GB.** Model khi load vào bộ nhớ khoảng 2,7 GB.
+- **Có Internet,** để tải model và ViSEC từ Hugging Face.
+- Đã clone repo và `git pull` bản mới nhất.
+
+Không có GPU vẫn chạy được, chỉ chậm hơn. Máy yếu hoặc thiếu chỗ thì dùng **cách B (Kaggle)**.
+
+---
+
+## 3. Cách A: chạy trên máy cá nhân
+
+```bash
+cd speech-k35
+git pull
+
+# lần đầu: tạo môi trường (đã có .venv thì bỏ qua)
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r code/requirements.txt
+
+# chuẩn bị dữ liệu (đã có data/manifest.csv và data/wavs/ thì bỏ qua)
+python code/scripts/00_download_visec.py
+python code/scripts/01_extract_wavs.py
+
+# chạy thử 200 câu (50 câu mỗi cảm xúc)
+python code/scripts/12_exhubert_zeroshot.py
+```
+
+- Chạy toàn bộ 5.280 câu: `N_PER_CLASS=0 python code/scripts/12_exhubert_zeroshot.py`. Trên CPU sẽ mất hơn 1 giờ, nên chạy trên Kaggle.
+- Windows (PowerShell): thay `source .venv/bin/activate` bằng `.venv\Scripts\Activate.ps1`, đặt biến môi trường bằng `$env:N_PER_CLASS=0`.
+
+## 4. Cách B: chạy trên Kaggle (khuyên dùng nếu máy yếu)
+
+**Chuẩn bị một lần:**
+1. Đăng nhập Kaggle, **xác minh số điện thoại** (Settings → Phone verification). Không xác minh thì không bật được Internet và GPU.
+2. Vào GitHub repo `nhantrnh/speech-k35`, bấm **Code → Download ZIP**.
+3. Trên Kaggle chọn **Datasets → New Dataset**, upload file ZIP, đặt tên `speech-k35`, để chế độ **Private**.
+
+**Tạo notebook:**
+1. **New Notebook → Add Input**, chọn dataset `speech-k35` vừa tạo.
+2. Ở panel bên phải (Session options): **Accelerator = GPU T4 x2** (hoặc P100), **Internet = On**.
+3. Chạy các cell sau:
+
+```python
+# cell 1: chép code ra thư mục ghi được
+!cp -r /kaggle/input/speech-k35/* /kaggle/working/
+%cd /kaggle/working
+!ls   # tìm thư mục chứa code/, thường là speech-k35-main
+```
+
+```python
+# cell 2: đổi tên thư mục nếu cần cho khớp kết quả !ls ở trên
+%cd /kaggle/working/speech-k35-main
+!pip install -q librosa soundfile
+!python code/scripts/00_download_visec.py
+!python code/scripts/01_extract_wavs.py
+```
+
+```python
+# cell 3: chạy toàn bộ ViSEC trên GPU (khoảng 5–10 phút)
+!N_PER_CLASS=0 python code/scripts/12_exhubert_zeroshot.py
+```
+
+4. Tải kết quả về: panel **Output** → `code/results/exhubert_zeroshot.csv`.
+
+Kaggle đã có sẵn `torch` và `transformers`. Script tự xử lý khác biệt giữa transformers 4 và 5.
+
+---
+
+## 5. Đọc kết quả
+
+Cuối log sẽ có dạng:
+
+```
+4-class recall per emotion (zero-shot):
+angry    ...
+happy    ...
+neutral  ...
+sad      ...
+UA = ...   (chance 0.25; emotion2vec+base linear probe 0.489)
+arousal UA (angry/happy = high, sad/neutral = low): ...
+```
+
+| Chỉ số | Ý nghĩa | So với |
+|---|---|---|
+| **UA (4 lớp)** | Trung bình recall 4 lớp, không train gì trên tiếng Việt | Đoán bừa là 0,25. emotion2vec+base **có train** classifier trên ViSEC đạt 0,489 |
+| **arousal UA** | Chỉ phân biệt mạnh (giận, vui) và yếu (buồn, bình thường) | Đoán bừa là 0,5 |
+| **Ma trận `pred6`** | Mỗi cảm xúc tiếng Việt rơi vào ô nào của model | Xem lớp nào bị nhầm, ví dụ sad có bị đẩy sang neutral không |
+
+**Cần lưu ý khi diễn giải:**
+- Đây là zero-shot nên UA thấp là bình thường. Câu hỏi chính là **arousal có bắt được không**, vì đó là thứ app cần để vẽ đường "nhấp nhô khi giận".
+- Speaker 0 chiếm 42% ViSEC. Khi chạy 200 câu ngẫu nhiên, nhiều câu sẽ của speaker 0. Kết quả trên toàn bộ dữ liệu (`N_PER_CLASS=0`) đáng tin hơn.
+- Không so trực tiếp UA zero-shot với UA của emotion2vec, vì emotion2vec có train trên ViSEC. Muốn so công bằng thì phải trích embedding ExHuBERT rồi train LogisticRegression 5-fold. Đó là task V2.
+
+---
+
+## 6. Lỗi thường gặp
+
+| Lỗi | Nguyên nhân | Cách sửa |
+|---|---|---|
+| `No module named 'transformers.deepspeed'` | Code của model viết cho transformers 4 | Script đã tự xử lý. Nếu vẫn gặp thì báo Nhân |
+| `File reconstruction error ... Background writer channel closed` | Lỗi của trình tải xet trên Hugging Face | Chạy lại với `HF_HUB_DISABLE_XET=1 python code/scripts/12_exhubert_zeroshot.py` |
+| `No space left on device` | Ổ đĩa đầy | Giải phóng ≥ 6 GB hoặc chuyển sang Kaggle |
+| `Can't load the model ... pytorch_model.bin` | Thường do tải hỏng vì một trong 2 lỗi trên | Xóa `~/.cache/huggingface/hub/models--amiriparian--ExHuBERT` rồi chạy lại |
+| Kaggle báo không kết nối được Hugging Face | Chưa bật Internet | Bật Internet trong Session options (cần xác minh số điện thoại) |
+| `FileNotFoundError: .../data/manifest.csv` | Chưa chạy script 00 và 01 | Chạy 2 script đó trước |
+
+Model được load với `trust_remote_code=True`, tức là chạy file `ExHuBERT_model.py` tải từ Hugging Face. Script đã ghim `revision` theo model card, nên lần nào cũng chạy đúng phiên bản đó.
