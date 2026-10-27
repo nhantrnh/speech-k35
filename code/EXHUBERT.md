@@ -233,6 +233,40 @@ Hai cách `center_*` không dùng nhãn nên dùng được ngay trong app với
 
 ---
 
+## 5d. Bước 4: fine-tune trên tiếng Việt (script 16 + 17)
+
+- **Script 16** (máy): ghi cách chia 5 fold ra `code/results/folds_visec.csv`, tạo bằng đúng scikit-learn của dự án. Các script chạy trên Kaggle đọc file này thay vì tự chia lại.
+- **Script 17** (Kaggle GPU, khoảng 36–55 phút mỗi fold, mỗi fold một kernel): theo đúng cách transfer của paper. Giữ nguyên 24 tầng gốc, train 24 tầng mở rộng + projector + đầu phân loại 4 lớp mới. AdamW, lr 2e-5 (đầu phân loại 1e-3), 4 epoch, batch 8, cắt ngẫu nhiên 3 giây khi train, loss có trọng số theo lớp. Epoch tốt nhất được chọn trên 15% người nói tách từ tập train; tập test chỉ dùng một lần.
+- **Phải chạy fp32.** Chạy fp16 bị tràn số trong ExHuBERT, loss thành NaN ngay epoch 1. Script giờ tự dừng khi loss không hữu hạn.
+- Kết quả: `code/results/exhubert_finetune_preds.csv`, mỗi câu một dòng (dự đoán + xác suất 4 lớp).
+
+### Kết quả (28/10)
+
+| Fold | UA | Arousal UA | Angry / không angry UA | AUC angry |
+|---|---|---|---|---|
+| 0 (speaker 0) | 0,516 | 0,736 | 0,749 | 0,826 |
+| 1 | 0,657 | 0,753 | 0,825 | 0,907 |
+| 2 | 0,618 | 0,730 | 0,833 | 0,907 |
+| 3 | 0,630 | 0,762 | 0,843 | 0,910 |
+| 4 | 0,554 | 0,716 | 0,771 | 0,865 |
+| **Trung bình** | **0,595 ± 0,058** | **0,739 ± 0,018** | **0,804 ± 0,041** | **0,883** |
+
+**So theo cặp trên cùng fold (4 lớp UA):**
+
+| So với | Chênh lệch từng fold | Trung bình | Thắng |
+|---|---|---|---|
+| ExHuBERT + LogisticRegression (trung bình các tầng, 0,545) | +3,4 / +6,6 / +5,0 / +7,6 / +2,1 | **+4,9** | 5/5 |
+| emotion2vec+base, trung bình 8 tầng (0,529) | +4,6 / +7,7 / +7,7 / +8,0 / +4,8 | **+6,6** | 5/5 |
+
+- UA gộp 5 fold: 0,576, khoảng tin cậy 95% (bootstrap theo người nói, 1.000 lần): **[0,545; 0,635]**. Cận dưới vẫn cao hơn trung bình của emotion2vec (0,529), nhưng chưa tính khoảng tin cậy cho emotion2vec trên cùng cách gộp.
+- Recall: angry 0,728 · sad 0,666 · neutral 0,492 · happy 0,419. **Sad tăng mạnh** (zero-shot 0,06; hiệu chỉnh 0,18). **Happy giờ là lớp yếu nhất.**
+- Theo vùng miền: Trung 0,619 · Bắc 0,609 · **Nam 0,555**. Giọng Nam thấp nhất, một phần vì speaker 0 (giọng Nam, 42% dữ liệu). Bỏ speaker 0 thì UA gộp là 0,615.
+- Theo giới tính: nữ 0,569 · nam 0,593.
+- **Cảnh báo về chọn epoch:** loss train giảm đều (1,0 → 0,34) nhưng UA trên validation thường đạt đỉnh ở epoch 2–3. Model bắt đầu học thuộc. Tập validation chỉ có 191–473 câu (16–21 người nói), nên việc chọn epoch có phần may rủi.
+- Chỉ chạy 1 seed. Muốn chắc hơn nên chạy thêm 2 seed nữa, mỗi seed khoảng 5 × 50 phút GPU.
+
+---
+
 ## 6. Lỗi thường gặp
 
 | Lỗi | Nguyên nhân | Cách sửa |
