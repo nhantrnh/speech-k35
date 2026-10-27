@@ -44,7 +44,9 @@ CLASSES = ["angry", "happy", "neutral", "sad"]
 torch.manual_seed(SEED)
 rng = np.random.default_rng(SEED)
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-use_amp = device.type == "cuda"
+# fp16 overflows inside ExHuBERT (hidden states reach ~1e3 and grow through the
+# skip connections), giving NaN loss from the first epoch; train in fp32.
+use_amp = os.environ.get("AMP", "0") == "1" and device.type == "cuda"
 
 man = pd.read_csv(os.path.join(DATA_DIR, "manifest.csv"))
 folds = pd.read_csv(FOLDS_CSV)
@@ -149,6 +151,8 @@ for fold in FOLDS:
             scaler.step(opt)
             scaler.update()
             sched.step()
+            if not torch.isfinite(loss):
+                raise SystemExit(f"non-finite loss at fold {fold} epoch {epoch + 1} step {b // BATCH}")
             losses.append(loss.item())
         val_ua = balanced_accuracy_score(val.label, predict(model, val).argmax(axis=1))
         print(f"fold {fold} epoch {epoch + 1}: loss {np.mean(losses):.3f}  val UA {val_ua:.3f}  "
