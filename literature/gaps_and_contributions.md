@@ -10,11 +10,15 @@ Nguồn: 11 bản tóm tắt trong `summaries/` (đọc toàn văn từng bài).
 |---|---|
 | EmoBox | 32 dataset, 14 ngôn ngữ, **không có tiếng Việt**; cross-corpus chỉ tiếng Anh |
 | SER Evals | 19 dataset, 13 ngôn ngữ; thanh điệu chỉ có tiếng Quan Thoại, và **không có trong phần out-of-domain** |
-| ExHuBERT | 37 dataset; ngôn ngữ thanh điệu duy nhất được nêu là tiếng Quan Thoại |
+| ExHuBERT | 37 dataset (danh sách trong supp-mat); thanh điệu chỉ có tiếng Quan Thoại và tiếng Miến Điện; trên tiếng Miến Điện, bản fine-tune cảm xúc còn **kém** XLS-R chưa fine-tune (41,2 so với 55,0–60,0 UAR) |
 | Vesper, CARE, EmotionThinker | Chỉ tiếng Anh (CARE: tác giả thừa nhận một phần) |
 | SECap, Emotion-LLaMA, AffectGPT | Tiếng Trung / tiếng Anh |
 
 → **Chưa có đánh giá nào về các model SER hiện đại trên tiếng Việt.**
+
+**Bằng chứng của nhóm (27/10/2026):** ExHuBERT zero-shot trên toàn bộ ViSEC (5.280 câu) đoán **61% số câu là angry**. Xác suất ô "arousal cao + âm" trung bình 0,86 với câu giận, nhưng vẫn khoảng 0,5 với câu neutral, sad và happy. Recall: sad 0,063, neutral 0,251. Arousal UA 0,576 (đoán bừa 0,5). Model **đánh giá quá cao mức kích động của giọng tiếng Việt**. Chi tiết trong `code/EXHUBERT.md`.
+
+**Trong nước:** shared task VLSP 2025 đã dùng ViSEC để train cùng IEMOCAP, EMO-DB, RAVDESS, CREMA-D ([tổng quan](https://aclanthology.org/2025.vlsp-1.1.pdf), [bài hệ thống](https://aclanthology.org/2025.vlsp-1.2.pdf)). Các bài này chưa phân tích độ lệch của model đa ngôn ngữ khi chạy zero-shot trên tiếng Việt (theo những gì đã đọc, chưa tìm kỹ).
 
 ### G2. Model hiện đại nắm kém prosody (cao độ, ngữ điệu)
 
@@ -22,7 +26,14 @@ Nguồn: 11 bản tóm tắt trong `summaries/` (đọc toàn văn từng bài).
 - **EmotionThinker:** Qwen2.5-Omni-7B chỉ đúng **~26–30%** khi hỏi về pitch, tốc độ, năng lượng, ngữ điệu (Bảng 5); phải SFT riêng mới lên 60–75% (tác giả tự nêu, là động lực của bài).
 - **AffectGPT:** dùng riêng audio (60,08) **kém** dùng riêng text (67,44).
 
-→ Với tiếng Việt, pitch vừa mang **thanh điệu** vừa mang **cảm xúc**. Chưa bài nào kiểm tra sự chồng lấn này.
+→ Với tiếng Việt, pitch vừa mang **thanh điệu** vừa mang **cảm xúc**. Trong 11 bài chưa bài nào kiểm tra sự chồng lấn này.
+
+**Ngoài 11 bài, đã có người làm, không được claim là mới:**
+- Chuyển SER giữa tiếng Anh và tiếng Quan Thoại khó vì thanh điệu bị nhầm thành cao độ cảm xúc; giải quyết bằng tách prosody khỏi âm vị ([Springer 2026](https://link.springer.com/chapter/10.1007/978-3-032-23544-2_32)).
+- Chuỗi thanh điệu tự nó làm đổi cảm nhận arousal của người nghe tiếng Quan Thoại ([JASA 2025](https://pubs.aip.org/asa/jasa/article/157/1/396/3331850/The-affective-iconicity-of-lexical-tone-Evidence)).
+- Hiệu chỉnh phân phối nhãn theo người nói, trên tiếng Anh (Tran et al., Interspeech 2023, [NSF PAR](https://par.nsf.gov/biblio/10474297)).
+
+→ Phần còn trống: **tiếng Việt**, và **đo độ lệch arousal của model đa ngôn ngữ** thay vì chỉ báo accuracy.
 
 ### G3. Chỉ dùng tầng cuối, hoặc không nói dùng tầng nào
 
@@ -65,6 +76,19 @@ Nguồn: 11 bản tóm tắt trong `summaries/` (đọc toàn văn từng bài).
 Các model LLM (SECap, C²SER, EmotionThinker, Emotion-LLaMA, AffectGPT) đều cần GPU lớn: từ 7B tham số, 4×A100, đến A100 80GB. Chỉ dùng để phân tích lý thuyết. **Ngoại lệ:** Emotion2Vec-S (bộ trích đặc trưng của C²SER) đã công bố riêng trên HF [`ASLP-lab/Emotion2Vec-S`](https://huggingface.co/ASLP-lab/Emotion2Vec-S), cùng kích thước với emotion2vec_base, nên chạy được trên CPU.
 
 ## 2. Hướng đóng góp đề xuất
+
+### Mạch chính (cập nhật 27/10/2026, sau kết quả zero-shot của ExHuBERT)
+
+Bắt đầu từ một hiện tượng nhóm đã đo được, thay vì từ một benchmark chung chung:
+
+| Bước | Câu hỏi | Cách làm | Trạng thái |
+|---|---|---|---|
+| **D1. Phát hiện** | Model SER đa ngôn ngữ có đánh giá quá cao arousal trên tiếng Việt không? | ExHuBERT zero-shot (script 12). Lặp lại với emotion2vec+, vốn có sẵn đầu phân loại 9 lớp, để xem đây là hiện tượng chung hay riêng một model | ExHuBERT: **có**. emotion2vec+: chưa chạy |
+| **D2. Giải thích** | Do thanh điệu hay do cách thu âm của ViSEC? | (a) So độ lệch với độ dao động F0 từng câu (task Q1). (b) PhoWhisper nhận dạng lời → tỷ lệ thanh có đường cao độ lên xuống (sắc, hỏi, ngã) → kiểm tra liên hệ với độ lệch, cố định cảm xúc và người nói | Chưa làm. ViSEC không có transcript |
+| **D3. Sửa nhanh, không cần nhãn** | Trừ độ lệch có kéo kết quả về đúng không? | Script 13: `center_global`, `center_spk`, so với `lr` có nhãn. Đánh giá 5-fold chia theo người nói | Code xong, chờ CSV từ Kaggle |
+| **D4. Sửa từ gốc** | Prosody đã tách thanh điệu có giúp không? | C3 bên dưới | Chưa làm |
+
+Câu chuyện paper: *"Multilingual SER models overestimate arousal in Vietnamese: diagnosis and label-free correction"*. C1 (benchmark) trở thành phần nền cho D1. C3 trở thành D4.
 
 Tiêu chí: lấp một khoảng trống ở trên, chạy được trên CPU/Colab với dữ liệu nhóm có, và đủ để viết paper.
 
@@ -119,11 +143,12 @@ Tiêu chí: lấp một khoảng trống ở trên, chạy được trên CPU/Co
 |---|---|
 | Ablation study (30%) | C1: các backbone × cách dùng tầng × có/không prosody |
 | Đề xuất cải tiến (20%) | C3 làm phương pháp chính; C2 và C4 làm phân tích bổ trợ |
-| Câu chuyện paper | *"Benchmarking speech foundation models for Vietnamese SER: language match, layer use, and tone-aware prosody"* |
+| Câu chuyện paper | Ưu tiên mạch D1–D4 ở trên. Phương án cũ: *"Benchmarking speech foundation models for Vietnamese SER: language match, layer use, and tone-aware prosody"* |
 | Venue thực tế | VLSP workshop, RIVF, KSE; nếu kết quả mạnh thì Interspeech |
 
 ### Rủi ro
 
 - ViSEC nhỏ (3,18 giờ) và lệch người nói, nên chênh lệch nhỏ giữa các model có thể không có ý nghĩa thống kê. Bắt buộc phải có khoảng tin cậy và nhiều seed.
 - IEMOCAP và MSP-Podcast phải xin quyền, có thể mất thời gian. Phương án dự phòng: RAVDESS, CREMA-D.
-- Checkpoint của Vesper và CARE chưa xác nhận được là có công bố hay không.
+- Checkpoint của Vesper và CARE: đã kiểm tra README ngày 27/10/2026, **không có link checkpoint**. Vesper phải tự pretrain từ WavLM-Large.
+- D1 mới có 1 model. Nếu emotion2vec+ không lệch thì phải nói là hiện tượng riêng của ExHuBERT, và D2 sẽ yếu hơn.

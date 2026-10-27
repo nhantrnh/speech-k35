@@ -94,7 +94,27 @@ python code/scripts/12_exhubert_zeroshot.py
 !N_PER_CLASS=0 python code/scripts/12_exhubert_zeroshot.py
 ```
 
-4. Tải kết quả về: panel **Output** → `code/results/exhubert_zeroshot.csv`.
+```python
+# cell 4: hiệu chỉnh cho tiếng Việt (CPU, vài phút, không chạy lại model)
+!python code/scripts/13_exhubert_calibration.py
+```
+
+4. Tải kết quả về từ panel **Output**: `code/results/exhubert_zeroshot.csv` và `code/results/exhubert_calibration.csv`. Dán log của cell 4 vào nhóm.
+
+**Chạy lại sau khi repo có code mới:**
+- **Cách nhanh, khi phiên cũ còn mở** (model đã tải sẵn, không phải tải lại 2,7 GB): tạo một cell, kéo đúng các file mới từ GitHub về đè lên. Repo private nên cần token (bước dưới).
+- **Cách chắc chắn:** tải lại ZIP của repo → vào dataset `speech-k35` → **New Version** → upload ZIP mới → trong notebook bấm **Restart & clear outputs** rồi chạy lại từ cell 1. Model sẽ phải tải lại.
+
+```python
+# cell cập nhật nhanh: thêm GITHUB_TOKEN trong Add-ons → Secrets trước
+# (token GitHub loại fine-grained, chỉ quyền đọc repo speech-k35)
+from kaggle_secrets import UserSecretsClient
+tok = UserSecretsClient().get_secret("GITHUB_TOKEN")
+for f in ["code/scripts/12_exhubert_zeroshot.py", "code/scripts/13_exhubert_calibration.py"]:
+    !curl -sfL -H "Authorization: token {tok}" -o {f} https://raw.githubusercontent.com/nhantrnh/speech-k35/main/{f} && echo "updated {f}"
+```
+
+Nếu đã có `exhubert_zeroshot.csv` của lần chạy toàn bộ trước đó thì **không cần chạy lại cell 3**. Chỉ cần cập nhật code rồi chạy cell 4.
 
 Kaggle đã có sẵn `torch` và `transformers`. Script tự xử lý khác biệt giữa transformers 4 và 5.
 
