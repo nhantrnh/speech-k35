@@ -8,7 +8,6 @@ Env vars:
   N_PER_CLASS  utterances sampled per emotion (default 50; 0 = all 5,280)
 """
 import os
-import sys
 import time
 
 import librosa
@@ -16,26 +15,16 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.nn.functional as F
-from transformers import AutoModelForAudioClassification, Wav2Vec2FeatureExtractor
 
-# ExHuBERT's remote code imports transformers.deepspeed, removed in transformers 5
-try:
-    import transformers.deepspeed  # noqa: F401
-except ImportError:
-    import transformers.integrations.deepspeed as _ds
-    sys.modules["transformers.deepspeed"] = _ds
+from exhubert_common import HEADS, SR, load_exhubert
 
 CODE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(os.path.dirname(CODE_DIR), "data")
 OUT_CSV = os.path.join(CODE_DIR, "results", "exhubert_zeroshot.csv")
 N_PER_CLASS = int(os.environ.get("N_PER_CLASS", 50))
 SEED = 42
-MODEL = "amiriparian/ExHuBERT"
-REVISION = "b158d45ed8578432468f3ab8d46cbe5974380812"  # pinned in the model card
-SR = 16000
 MIN_LEN = 3 * SR  # model card: pad to 3 s
 
-HEADS = ["lowA_neg", "lowA_neu", "lowA_pos", "highA_neg", "highA_neu", "highA_pos"]
 MAP4 = {"angry": [3], "happy": [2, 5], "sad": [0], "neutral": [1, 4]}
 
 man = pd.read_csv(os.path.join(DATA_DIR, "manifest.csv"))
@@ -43,35 +32,8 @@ if N_PER_CLASS > 0:
     man = (man.groupby("emotion").sample(n=N_PER_CLASS, random_state=SEED)
               .reset_index(drop=True))
 
-
-def patch_attention(model):
-    """Make ExHuBERT's remote code work with the refactored HubertAttention.
-
-    Newer transformers read self.config._attn_implementation inside attention
-    and return (out, weights); ExHuBERT builds attention without a config and
-    unpacks three values. Older transformers return three values already.
-    """
-    from transformers.models.hubert.modeling_hubert import HubertAttention
-
-    model.config._attn_implementation = "eager"  # same math as the original
-    for m in model.modules():
-        if isinstance(m, HubertAttention) and getattr(m, "config", 1) is None:
-            m.config = model.config
-            orig = m.forward
-
-            def forward(*args, _orig=orig, **kwargs):
-                out = _orig(*args, **kwargs)
-                return (*out, None) if len(out) == 2 else out
-
-            m.forward = forward
-    return model
-
-
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-fe = Wav2Vec2FeatureExtractor.from_pretrained("facebook/hubert-base-ls960")
-model = AutoModelForAudioClassification.from_pretrained(
-    MODEL, trust_remote_code=True, revision=REVISION)
-model = patch_attention(model).to(device).eval()
+fe, model = load_exhubert(device)
 print(f"device={device}  utterances={len(man)}", flush=True)
 
 rows = []
