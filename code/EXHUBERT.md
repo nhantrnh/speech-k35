@@ -207,6 +207,32 @@ Hai cách `center_*` không dùng nhãn nên dùng được ngay trong app với
 
 ---
 
+## 5c. Bước 3: embedding + LogisticRegression (script 14 + 15)
+
+- **Script 14** (Kaggle GPU, khoảng 7 phút): lưu đặc trưng trung bình theo thời gian ở 25 điểm trong model (embedding, sau mỗi cặp tầng gốc + mở rộng, đầu ra cuối) và đặc trưng 256 chiều trước lớp phân loại → `data/embeddings/exhubert_layers.npz` (276 MB, không có trong git).
+- **Script 15** (máy, khoảng 15 phút): LogisticRegression trên từng điểm, cùng cách làm với thí nghiệm dò tầng của emotion2vec (C = 0,1, cân bằng lớp, 5-fold chia theo người nói) → `code/results/exhubert_layer_probe.csv`.
+
+### Kết quả (27/10)
+
+| Đặc trưng | 4 lớp UA | Arousal UA | Angry / không angry UA |
+|---|---|---|---|
+| ExHuBERT, tốt nhất (pair 11, giữa model) | **0,549 ± 0,051** | 0,718 ± 0,021 | **0,778 ± 0,042** |
+| ExHuBERT, trung bình 25 điểm | 0,545 ± 0,041 | 0,713 ± 0,012 | 0,772 ± 0,042 |
+| ExHuBERT, đặc trưng đầu phân loại (256 chiều) | 0,526 ± 0,043 | 0,713 ± 0,030 | 0,759 ± 0,059 |
+| ExHuBERT, đầu ra cuối | 0,520 ± 0,042 | | |
+| *ExHuBERT zero-shot đã hiệu chỉnh* | *0,424* | *0,614* | *0,746* |
+| *emotion2vec+base, trung bình 8 tầng* | *0,529* | | *0,738* |
+
+**So theo cặp trên cùng 5 fold** (ExHuBERT trung bình 25 điểm so với emotion2vec trung bình 8 tầng): ExHuBERT cao hơn ở **cả 5/5 fold**, trung bình **+1,6 điểm UA** (từng fold: +1,2 / +1,0 / +2,7 / +0,4 / +2,7).
+
+Đọc kết quả:
+- **Dạy lại phần phân loại trên tiếng Việt hiệu quả hơn hẳn hiệu chỉnh đầu ra:** 4 lớp từ 0,424 lên 0,545; arousal từ 0,614 lên 0,713.
+- **Tầng giữa tốt nhất** (pair 9–14 đều khoảng 0,53–0,55), các tầng cuối giảm dần. Có thể các tầng cuối đã bị fine-tune quá sát vào 6 ô arousal × valence của dữ liệu nước ngoài.
+- Dùng "pair 11" là chọn tầng theo kết quả test, nên hơi lạc quan. Con số công bằng hơn để báo cáo là **trung bình 25 điểm (0,545)**, vì không phải chọn gì.
+- Thắng 5/5 fold nhưng mức chênh nhỏ (+1,6), và fold 0 (speaker 0) vẫn thấp nhất ở cả hai model. Phải thêm khoảng tin cậy bootstrap (TASKS §6) trước khi viết "tốt hơn" trong báo cáo.
+
+---
+
 ## 6. Lỗi thường gặp
 
 | Lỗi | Nguyên nhân | Cách sửa |
