@@ -44,10 +44,35 @@ if N_PER_CLASS > 0:
               .apply(lambda g: g.sample(min(N_PER_CLASS, len(g)), random_state=SEED))
               .reset_index(drop=True))
 
+
+def patch_attention(model):
+    """Make ExHuBERT's remote code work with the refactored HubertAttention.
+
+    Newer transformers read self.config._attn_implementation inside attention
+    and return (out, weights); ExHuBERT builds attention without a config and
+    unpacks three values. Older transformers return three values already.
+    """
+    from transformers.models.hubert.modeling_hubert import HubertAttention
+
+    model.config._attn_implementation = "eager"  # same math as the original
+    for m in model.modules():
+        if isinstance(m, HubertAttention) and getattr(m, "config", 1) is None:
+            m.config = model.config
+            orig = m.forward
+
+            def forward(*args, _orig=orig, **kwargs):
+                out = _orig(*args, **kwargs)
+                return (*out, None) if len(out) == 2 else out
+
+            m.forward = forward
+    return model
+
+
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 fe = Wav2Vec2FeatureExtractor.from_pretrained("facebook/hubert-base-ls960")
 model = AutoModelForAudioClassification.from_pretrained(
-    MODEL, trust_remote_code=True, revision=REVISION).to(device).eval()
+    MODEL, trust_remote_code=True, revision=REVISION)
+model = patch_attention(model).to(device).eval()
 print(f"device={device}  utterances={len(man)}", flush=True)
 
 rows = []

@@ -4,7 +4,7 @@
 
 **Kết quả cần nộp:** file `code/results/exhubert_zeroshot.csv` và phần in ra cuối log (UA, ma trận nhầm lẫn). Dán phần log vào nhóm trước buổi M2.
 
-> **Trạng thái:** đã kiểm tra tới bước load code của model. Chưa chạy hết trên máy Nhân vì ổ đĩa không đủ chỗ. Ai chạy xong đầu tiên thì báo lại kết quả hoặc lỗi.
+> **Trạng thái (27/10):** trên Kaggle đã tải được model và chạy được trên GPU, rồi lỗi ở lớp attention; lỗi này đã sửa. Bản sửa đã được kiểm tra trên CPU bằng model cùng kiến trúc nhưng trọng số ngẫu nhiên: chạy hết đường, ra đúng 6 ô, khoảng 0,44 giây mỗi cửa sổ 3 giây. Chưa có kết quả với trọng số thật trên ViSEC.
 
 ---
 
@@ -132,6 +132,7 @@ arousal UA (angry/happy = high, sad/neutral = low): ...
 | Lỗi | Nguyên nhân | Cách sửa |
 |---|---|---|
 | `No module named 'transformers.deepspeed'` | Code của model viết cho transformers 4 | Script đã tự xử lý. Nếu vẫn gặp thì báo Nhân |
+| `'NoneType' object has no attribute '_attn_implementation'` hoặc `not enough values to unpack` | transformers mới đổi cách viết lớp attention của HuBERT | Script đã tự xử lý (hàm `patch_attention`) từ commit sau 27/10. Gặp lỗi này nghĩa là đang chạy bản cũ: `git pull`, hoặc tải lại ZIP lên Kaggle |
 | `File reconstruction error ... Background writer channel closed` | Lỗi của trình tải xet trên Hugging Face | Chạy lại với `HF_HUB_DISABLE_XET=1 python code/scripts/12_exhubert_zeroshot.py` |
 | `No space left on device` | Ổ đĩa đầy | Giải phóng ≥ 6 GB hoặc chuyển sang Kaggle |
 | `Can't load the model ... pytorch_model.bin` | Thường do tải hỏng vì một trong 2 lỗi trên | Xóa `~/.cache/huggingface/hub/models--amiriparian--ExHuBERT` rồi chạy lại |
