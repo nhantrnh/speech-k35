@@ -6,12 +6,16 @@ from code/results/folds_visec.csv (script 16) so they match every other
 experiment. Inside each training fold, 15% of the speakers are held out to pick
 the best epoch; the test fold is only used once, at the end.
 
+SPLIT=utt switches to the utterance-level folds (fold_utt), the kind of split
+published ViSEC results use; validation is then 10% of the training utterances.
+
 Env vars:
   FOLDS   comma-separated folds to run (default 0,1,2,3,4)
   EPOCHS  default 4;  BATCH default 8;  LR (extension layers) default 2e-5
   LIMIT   use only the first N utterances (smoke test)
-Writes code/results/exhubert_finetune_preds.csv (one row per test utterance)
-after every fold. Needs a GPU (T4: roughly 10-20 min per fold).
+  SPLIT   speaker (default) or utt
+Writes code/results/exhubert_finetune_preds.csv (exhubert_finetune_utt_preds.csv
+for SPLIT=utt), one row per test utterance, after every fold. Needs a GPU (T4: roughly 10-20 min per fold).
 """
 import os
 import time
@@ -30,7 +34,11 @@ from exhubert_common import SR, load_exhubert
 CODE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(os.path.dirname(CODE_DIR), "data")
 FOLDS_CSV = os.path.join(CODE_DIR, "results", "folds_visec.csv")
-OUT_CSV = os.path.join(CODE_DIR, "results", "exhubert_finetune_preds.csv")
+SPLIT = os.environ.get("SPLIT", "speaker")
+assert SPLIT in ("speaker", "utt"), SPLIT
+OUT_CSV = os.path.join(CODE_DIR, "results",
+                       "exhubert_finetune_preds.csv" if SPLIT == "speaker"
+                       else "exhubert_finetune_utt_preds.csv")
 FOLDS = [int(f) for f in os.environ.get("FOLDS", "0,1,2,3,4").split(",")]
 EPOCHS = int(os.environ.get("EPOCHS", 4))
 BATCH = int(os.environ.get("BATCH", 8))
@@ -51,13 +59,13 @@ use_amp = os.environ.get("AMP", "0") == "1" and device.type == "cuda"
 man = pd.read_csv(os.path.join(DATA_DIR, "manifest.csv"))
 folds = pd.read_csv(FOLDS_CSV)
 assert (folds.idx.values == man.idx.values).all(), "folds file does not match manifest"
-man["fold"] = folds.fold.values
+man["fold"] = (folds.fold if SPLIT == "speaker" else folds.fold_utt).values
 if LIMIT:
     man = man.head(LIMIT)
 man["label"] = man.emotion.map(CLASSES.index)
 
 fe = Wav2Vec2FeatureExtractor.from_pretrained("facebook/hubert-base-ls960")
-print(f"device={device}  folds={FOLDS}  epochs={EPOCHS}  batch={BATCH}  lr={LR}", flush=True)
+print(f"device={device}  split={SPLIT}  folds={FOLDS}  epochs={EPOCHS}  batch={BATCH}  lr={LR}", flush=True)
 
 wav_cache = {}
 
@@ -114,12 +122,16 @@ for fold in FOLDS:
     t0 = time.time()
     test = man[man.fold == fold]
     train_all = man[man.fold != fold]
-    spk = train_all.speaker_id.unique()
-    val_spk = set(rng.choice(spk, size=max(1, int(0.15 * len(spk))), replace=False))
-    val = train_all[train_all.speaker_id.isin(val_spk)]
-    train = train_all[~train_all.speaker_id.isin(val_spk)]
-    print(f"\n=== fold {fold}: train {len(train)}  val {len(val)} ({len(val_spk)} spk)  test {len(test)}",
-          flush=True)
+    if SPLIT == "speaker":
+        spk = train_all.speaker_id.unique()
+        val_spk = set(rng.choice(spk, size=max(1, int(0.15 * len(spk))), replace=False))
+        is_val = train_all.speaker_id.isin(val_spk)
+    else:
+        is_val = train_all.index.isin(train_all.groupby("label").sample(frac=0.1, random_state=SEED).index)
+    val = train_all[is_val]
+    train = train_all[~is_val]
+    print(f"\n=== fold {fold}: train {len(train)}  val {len(val)} ({val.speaker_id.nunique()} spk)  "
+          f"test {len(test)}", flush=True)
 
     model = build_model()
     head = list(model.projector.parameters()) + list(model.classifier.parameters())
