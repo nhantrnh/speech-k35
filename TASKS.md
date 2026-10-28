@@ -6,12 +6,62 @@
 | **Repo** | https://github.com/nhantrnh/speech-k35 |
 | **Giả định công sức** | ~4 giờ/người/ngày trong tuần, ~6 giờ/người/ngày cuối tuần |
 | **Nguyên tắc** | **Cả nhóm đọc paper trước** (26–27/10), thống nhất khoảng trống rồi mới làm kỹ thuật (từ 28/10) |
+| **Cập nhật gần nhất** | 29/10/2026, xem mục 0 |
 
 | Thành viên | Vai trò | Phụ trách sau giai đoạn đọc |
 |---|---|---|
 | **Nhân** (lead) | Điều phối, related work, biên tập | Phần 0, 1, 5 của báo cáo; ghép báo cáo; merge vào `main` |
 | **Vỹ** | Kỹ thuật và app (chính) | Web app (v2 → deploy), pipeline trích embedding dùng chung, code chạy lại được; Phần 2, 3b |
 | **Quang** | Nghiên cứu và thí nghiệm | Prosody, benchmark các backbone, đề xuất cải tiến; Phần 3a, 4 |
+
+---
+
+## 0. Cập nhật 29/10/2026
+
+### Đã xong (26–29/10)
+
+| Việc | Kết quả | Link |
+|---|---|---|
+| ExHuBERT trên ViSEC | Zero-shot 38,7 → hiệu chỉnh 42,4 → linear probe 54,9 → **fine-tune 59,5 ± 5,8 UA** (thắng emotion2vec 5/5 fold). Chia theo câu: 69,4 | [code/EXHUBERT.md](code/EXHUBERT.md), `code/results/exhubert_*.csv` |
+| File chia fold cố định | Theo người nói + theo câu; dùng chung cho máy cá nhân và Kaggle | `code/results/folds_visec.csv` (script 16) |
+| Tìm tài liệu lại ở nhiều nguồn | 2.309 bài từ 4 nguồn + lần theo trích dẫn | `literature/scripts/07_lit_search.py` |
+| **Chốt danh sách đọc: 5 + 1 bài** | ExHuBERT, EmotionThinker, Emo-DNA, PCM, SAILER + emotion2vec; chọn theo quy tắc | [literature/top5_methods.md](literature/top5_methods.md) |
+| Tóm tắt, phân tích chéo | Tóm tắt mới 12–15; phân tích độ mạnh bằng chứng | [literature/analysis_top5.md](literature/analysis_top5.md) |
+| **Bản nộp Phần 1** (thay N1 + N2) | Đủ các mục rubric 30%, có bảng so sánh chung và mục trong nước | [literature/report_part1_papers.md](literature/report_part1_papers.md) |
+
+### Thay đổi so với kế hoạch ban đầu
+- **Danh sách đọc đổi từ 11 bài sang 5 + 1 bài.** Task R (đọc 11 bài) không còn bắt buộc. Ai đã đọc bài thuộc danh sách mới (03 ExHuBERT, 09 EmotionThinker) thì bổ sung mục 9 vào tóm tắt như cũ.
+- **Giải pháp phân tích sâu là ExHuBERT**, không còn là emotion2vec + prosody. Prosody (Q1) vẫn cần, vì đó là đầu vào cho ablation nhánh cao độ.
+- **N1 và N2 đã thay bằng bản nộp Phần 1** ở trên.
+
+### Task mới đến M2 (30/10)
+
+#### N3 · Nhân · 30/10 18:00 · 3 giờ
+- **Mục tiêu:** slide Phần 1 (6–8 slide) cho M2: các hướng, state-of-the-art, vì sao chọn 5 bài, so sánh chéo, trong nước.
+- **Nghiệm thu:** trình bày trong 10 phút; mọi số khớp `report_part1_papers.md`.
+
+#### E1 · Nhân · 30/10 18:00 · 1 giờ (15 phút GPU Kaggle)
+- **Mục tiêu:** ExHuBERT zero-shot trên VIVOS (giọng đọc trung tính) để kiểm tra giả thuyết thanh điệu.
+- **Nghiệm thu:** tỷ lệ câu bị đoán là giận trên VIVOS so với ViSEC neutral (zero-shot đoán giận 61% trên toàn ViSEC).
+
+#### M2 · Cả nhóm · 30/10 21:00 · 45 phút (chương trình cập nhật)
+1. Nhân trình bày Phần 1 và kết quả E1 (10 phút).
+2. Quang báo cáo Q1 (prosody), Vỹ báo cáo V1/V3 (10 phút).
+3. **Chốt 2–3 ablation trong 7 ứng viên** ở `PLAN.md` §6.0 (15 phút).
+4. Giao task tuần 2 theo bảng dưới (10 phút).
+
+### Task tuần 2 (31/10–8/11), đề xuất, chốt tại M2
+
+| Mã | Người | Việc | Phụ thuộc | Hạn |
+|---|---|---|---|---|
+| Q4 | Quang | Ablation #1: ExHuBERT + nhánh cao độ, 4 biến thể × 5 fold (Kaggle) | Q1, chốt M2 | 5/11 |
+| V4 | Vỹ | Thêm tuỳ chọn lưu model vào script 17 (hiện chỉ lưu dự đoán), train model cuối cho app | — | 2/11 |
+| V5 | Vỹ | App v2 dùng ExHuBERT fine-tune | V4 | 6/11 |
+| V6 | Vỹ | Ablation #6: fine-tune wav2vec2-base-vi 5 fold (dùng lại script 17, đổi model) | chốt M2 | 6/11 |
+| N4 | Nhân | Ablation #2: căn chỉnh không cần nhãn trên embedding ExHuBERT (CPU) | chốt M2 | 6/11 |
+| N5 | Nhân | Phần 0, 5 của báo cáo; khung báo cáo | — | 8/11 |
+
+**Quota Kaggle GPU:** hiunhanhu và brbrbrwww còn khoảng 24 giờ mỗi tài khoản trong tuần này; nhantrnh, nhantthh, thnhnhntrng đã hết. Mỗi lần chạy 5 fold fine-tune ExHuBERT mất khoảng 4 giờ GPU.
 
 ---
 
@@ -244,7 +294,7 @@ PDF tải theo link trong [literature/reading_list.md](literature/reading_list.m
 |---|---|---|---|---|
 | 0 | Mở đầu: bài toán, đóng góp | — | Nhân | 1 |
 | 1.1 | Bức tranh SER 2024–2026 (196 bài, 13 chủ đề) | 30% | Nhân | 2 |
-| 1.2 | Phân tích 11 bài theo template + bảng so sánh | 30% | Mỗi người viết các bài mình đọc; Nhân ghép | 6–7 |
+| 1.2 | Phân tích 5 + 1 bài theo template + bảng so sánh (**đã có bản nộp**: `literature/report_part1_papers.md`) | 30% | Nhân | 6–7 |
 | 1.3 | Bối cảnh trong nước, dataset tiếng Việt | 30% | Nhân | 1 |
 | 2 | Chạy demo: emotion2vec và các backbone trên ViSEC | 20% | Vỹ | 2 |
 | 3a | Ablation: backbone × tầng × classifier × prosody | 30% | Quang | 3 |
@@ -285,12 +335,16 @@ PDF tải theo link trong [literature/reading_list.md](literature/reading_list.m
 | M1 | Cả nhóm | 27/10 21:00 | ⬜ | |
 | V1 | Vỹ | 29/10 12:00 | ⬜ | |
 | Q1 | Quang | 29/10 12:00 | ⬜ | |
-| N1 | Nhân | 29/10 21:00 | ⬜ | |
+| N1 | Nhân | 29/10 21:00 | ✅ thay bằng bản nộp Phần 1 (bảng so sánh chung 5 bài) | [report_part1_papers.md](literature/report_part1_papers.md) |
 | V2 | Vỹ | 30/10 12:00 | ⬜ | |
 | Q2 | Quang | 30/10 12:00 | ⬜ | |
 | V3 | Vỹ | 30/10 21:00 | ⬜ | |
 | Q3 | Quang | 30/10 21:00 | ⬜ | |
-| N2 | Nhân | 30/10 21:00 | ⬜ | |
+| N2 | Nhân | 30/10 21:00 | ✅ thay bằng bản nộp Phần 1 | [report_part1_papers.md](literature/report_part1_papers.md) |
+| ExHuBERT | Nhân | 29/10 | ✅ zero-shot, hiệu chỉnh, probe, fine-tune (2 cách chia) | [EXHUBERT.md](code/EXHUBERT.md) |
+| Danh sách đọc 5 + 1 | Nhân | 29/10 | ✅ | [top5_methods.md](literature/top5_methods.md) |
+| N3 | Nhân | 30/10 18:00 | ⬜ | |
+| E1 | Nhân | 30/10 18:00 | ⬜ | |
 | M2 | Cả nhóm | 30/10 21:00 | ⬜ | |
 
 ---

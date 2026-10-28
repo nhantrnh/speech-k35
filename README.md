@@ -1,15 +1,15 @@
 # Nhận dạng cảm xúc tiếng nói tiếng Việt (SER)
 
-Đồ án cuối kỳ môn Xử lý tiếng nói. Dataset: [ViSEC](https://huggingface.co/datasets/Dennis290/ViSEC) (CC-BY-4.0). Model nền: [emotion2vec+base](https://github.com/ddlBoJack/emotion2vec).
+Đồ án cuối kỳ môn Xử lý tiếng nói. Dataset: [ViSEC](https://huggingface.co/datasets/Dennis290/ViSEC) (CC-BY-4.0). Model: [ExHuBERT](https://huggingface.co/amiriparian/ExHuBERT) (giải pháp phân tích chính), [emotion2vec+base](https://github.com/ddlBoJack/emotion2vec) (baseline, đang dùng trong app).
 
-Kế hoạch và kết quả: [PLAN.md](PLAN.md). Phân công: [TASKS.md](TASKS.md). Tài liệu tham khảo: [literature/reading_list.md](literature/reading_list.md).
+Kế hoạch và kết quả: [PLAN.md](PLAN.md). Phân công: [TASKS.md](TASKS.md). Phần bài báo (bản nộp): [literature/report_part1_papers.md](literature/report_part1_papers.md). Kết quả ExHuBERT: [code/EXHUBERT.md](code/EXHUBERT.md).
 
 ## Cấu trúc
 
 ```
 ├── PLAN.md                 kế hoạch + kết quả
 ├── TASKS.md                phân công nhóm + lộ trình đến hạn nộp 15/11
-├── literature/             tìm tài liệu có hệ thống, danh sách đọc, tóm tắt 11 bài, khoảng trống, dataset
+├── literature/             tìm tài liệu, 5 + 1 bài chính, tóm tắt, phân tích, bản nộp Phần 1, dataset
 ├── code/
 │   ├── app.py              web app (Gradio): đường cảm xúc theo thời gian
 │   ├── scripts/            pipeline dữ liệu và thí nghiệm (chạy theo thứ tự số)
@@ -43,6 +43,10 @@ python scripts/07_layerwise_probe.py          # ablation A3
 python scripts/06_train_app_models.py         # classifier cho app
 python scripts/12_exhubert_zeroshot.py        # thử ExHuBERT zero-shot, xem EXHUBERT.md
 python scripts/13_exhubert_calibration.py     # hiệu chỉnh đầu ra ExHuBERT cho tiếng Việt
+python scripts/14_extract_exhubert_layers.py  # embedding từng tầng ExHuBERT (GPU)
+python scripts/15_exhubert_layer_probe.py     # linear probe theo tầng
+python scripts/16_make_folds.py               # ghi file chia fold (theo người nói + theo câu)
+python scripts/17_finetune_exhubert.py        # fine-tune ExHuBERT (GPU; SPLIT=utt để chia theo câu)
 python app.py                                 # mở http://127.0.0.1:7860
 ```
 
@@ -57,3 +61,9 @@ App chỉ cần `code/models/` và `code/examples/` (đã có trong repo), khôn
 | emotion2vec+base, tầng cuối | 50,17 ± 5,39 |
 | emotion2vec+base, trung bình 8 tầng | 52,94 ± 4,23 |
 | angry / không-angry (nhị phân, tầng cuối) | 73,83 ± 2,43 |
+| ExHuBERT zero-shot (ánh xạ 6 ô → 4 lớp) | 38,7 |
+| ExHuBERT, linear probe trên tầng tốt nhất | 54,9 |
+| **ExHuBERT fine-tune** | **59,5 ± 5,8** |
+| ExHuBERT fine-tune, **chia theo câu** (như các bài đã công bố) | 69,4 ± 2,6 |
+
+Chi tiết và cách chạy: [code/EXHUBERT.md](code/EXHUBERT.md).

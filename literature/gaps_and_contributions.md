@@ -1,5 +1,7 @@
 # Khoảng trống rút ra từ 11 bài và hướng đóng góp cho đồ án
 
+> **Cập nhật 29/10/2026:** danh sách đọc chính đã chốt lại thành 5 + 1 bài theo hướng phương pháp ([top5_methods.md](top5_methods.md)). Bản nộp nằm ở [report_part1_papers.md](report_part1_papers.md), phân tích chéo ở [analysis_top5.md](analysis_top5.md). Các khoảng trống G1–G7 dưới đây vẫn đúng và được dùng lại ở mục 1.7 của bản nộp.
+
 Nguồn: 11 bản tóm tắt trong `summaries/` (đọc toàn văn từng bài). Mỗi khoảng trống ghi rõ bài nào cho thấy điều đó. Ghi "(tác giả tự nêu)" khi chính bài thừa nhận, còn lại là nhận xét khi đọc.
 
 ## 1. Khoảng trống chung (lặp lại ở nhiều bài)

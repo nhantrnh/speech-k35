@@ -37,6 +37,25 @@ Mỗi bài đọc toàn văn, viết theo template của thầy (8 mục). Mục
 
 Dataset (IEMOCAP, MSP-Podcast, tiếng Việt): [datasets.md](datasets.md).
 
+## Bước 7: Tìm lại nhiều nguồn (29/10/2026) → `scripts/07_lit_search.py`
+
+Port từ công cụ tìm tài liệu của luận văn:
+- tìm theo từ khoá ở 4 nguồn (OpenAlex, Semantic Scholar, Crossref, arXiv);
+- lần theo trích dẫn xuôi và ngược từ các bài hạt giống trong `lit_seeds.json`.
+
+Kết quả: 2.309 bài, trong đó 1.477 bài liên quan (`raw/lit_search_2026-10-29.md`). 8 truy vấn trên Semantic Scholar bị giới hạn tốc độ (HTTP 429).
+
+## Bước 8: Chọn bài theo quy tắc → [top5_methods.md](top5_methods.md), `scripts/08_score_directions.py`
+
+- **Phần A ("thế giới làm tốt nhất bằng gì", 2 bài):** chọn theo bằng chứng bên ngoài: hướng của các đội dẫn đầu Interspeech 2025 Challenge, và hướng lớn tăng nhanh nhất.
+- **Phần B ("cái gì giải vấn đề tiếng Việt", 3 bài):** chấm 13 hướng bằng công thức P + A + R viết sẵn.
+- **Kết quả:** ExHuBERT, EmotionThinker, Emo-DNA, PCM, SAILER, cộng emotion2vec làm bài bổ sung.
+
+## Bước 9: Phân tích sâu và bản nộp
+
+- Phân tích chéo (độ mạnh bằng chứng, cái gì thật sự tạo ra kết quả): [analysis_top5.md](analysis_top5.md).
+- **Bản nộp Phần 1 của báo cáo:** [report_part1_papers.md](report_part1_papers.md).
+
 ## Giới hạn đã biết
 
 - Sàng ở mức **tiêu đề** (tóm tắt chỉ đọc cho bài tiêu biểu); có thể sót bài liên quan.

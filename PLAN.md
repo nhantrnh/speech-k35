@@ -3,7 +3,8 @@
 ## 0. Tổng quan
 
 - **Đề tài:** Speech Emotion Recognition cho tiếng Việt, dataset chính ViSEC.
-- **Định hướng (cập nhật 25/10/2026):** sau khi tìm có hệ thống và đọc 11 bài, khoảng trống chung là chưa có đánh giá nào trên tiếng Việt, model hiện đại nắm kém prosody, và cách đánh giá còn lỏng. Đồ án đi theo 4 hướng C1–C4 trong [literature/gaps_and_contributions.md](literature/gaps_and_contributions.md). App minh họa bằng đường cao độ giọng tô màu theo cảm xúc.
+- **Định hướng (cập nhật 29/10/2026):** giải pháp chọn để phân tích sâu là **ExHuBERT**. Đã chạy đủ chuỗi zero-shot → hiệu chỉnh → linear probe theo tầng → fine-tune, trên cả hai cách chia (theo người nói, theo câu). Phần bài báo đã chốt 5 + 1 bài và có bản nộp. Việc tiếp theo: chốt 2–3 ablation (§6.0), chạy, rồi đưa model tốt nhất vào app.
+- **Định hướng cũ (25/10/2026):** sau khi tìm có hệ thống và đọc 11 bài, khoảng trống chung là chưa có đánh giá nào trên tiếng Việt, model hiện đại nắm kém prosody, và cách đánh giá còn lỏng. Đồ án đi theo 4 hướng C1–C4 trong [literature/gaps_and_contributions.md](literature/gaps_and_contributions.md). App minh họa bằng đường cao độ giọng tô màu theo cảm xúc.
 
 - **Chiến lược: làm cả hai hướng.** Hướng nghiên cứu (ablation study) để có nội dung viết thành paper; hướng ứng dụng (web app) để demo, dễ lấy điểm. Hai hướng dùng chung một pipeline (emotion2vec + classifier trên ViSEC), nên model tốt nhất từ phần nghiên cứu được đưa thẳng vào app.
 
@@ -11,17 +12,35 @@
 
 | Phần | Tỷ trọng | Rubric | Mình làm gì | Mục |
 |---|---|---|---|---|
-| 1 | 30% | Thế giới và trong nước đang giải quyết thế nào. **≥5 bài Q1/Q2 hoặc hội nghị A/A\*, trong 3–5 năm gần đây**; đọc, tóm tắt, phân tích ưu/nhược điểm | 11 bài có PDF + code, trong đó 4 bài A\* (§1.1) + bối cảnh trong nước (§1.2) | §1, §2 |
-| 2 | 20% | Chạy demo (được lấy code trên mạng) | emotion2vec trên ViSEC, **đã xong** (5-fold theo người nói: UA 48,9; trung bình 8 tầng: UA 52,9) | §4 |
-| 3a | 30% | Hướng nghiên cứu: ablation study | C1: so sánh backbone × cách dùng tầng × có/không prosody, protocol chặt | §6 |
+| 1 | 30% | Thế giới và trong nước đang giải quyết thế nào. **≥5 bài Q1/Q2 hoặc hội nghị A/A\*, trong 3–5 năm gần đây**; đọc, tóm tắt, phân tích ưu/nhược điểm | ✅ **Đã chốt 5 + 1 bài** theo quy tắc, đọc toàn văn, có bản nộp [literature/report_part1_papers.md](literature/report_part1_papers.md) (§1.1) + bối cảnh trong nước (§1.2) | §1, §2 |
+| 2 | 20% | Chạy demo (được lấy code trên mạng) | ✅ emotion2vec trên ViSEC (UA 52,9) và **ExHuBERT trên ViSEC** (zero-shot 38,7 → fine-tune 59,5) | §4, §4b |
+| 3a | 30% | Hướng nghiên cứu: ablation study | Đã có: hiệu chỉnh, phân tích theo tầng, fine-tune, chia theo người nói so với theo câu. **Còn: chốt 2–3 ablation trong 7 ứng viên** (§6.0) | §4b, §6 |
 | 3b | | Hướng ứng dụng: web/app chạy được | Web app: ghi âm/upload → đường cảm xúc theo thời gian | §5 |
-| 4 | 20% | Chọn 1 giải pháp, phân tích chuyên sâu, đề xuất cải tiến, hoặc hoàn chỉnh app | C3 (prosody tách thanh điệu) làm đề xuất chính, C2/C4 phân tích bổ trợ; app v2 dùng model tốt nhất | §6, §5 |
+| 4 | 20% | Chọn 1 giải pháp, phân tích chuyên sâu, đề xuất cải tiến, hoặc hoàn chỉnh app | **ExHuBERT** là giải pháp phân tích sâu. Đề xuất cải tiến: nhánh cao độ có xử lý thanh điệu (theo PCM) hoặc thích nghi miền không cần nhãn (theo Emo-DNA); app v2 dùng model tốt nhất | §4b, §6, §5 |
 
 ## 1. Related work
 
 Lưu ý về hạng: theo CORE2023, **ICASSP chỉ hạng B**, Interspeech hạng A ([CORE portal](https://portal.core.edu.au/conf-ranks/2042)). Vì rubric ghi "hội nghị A/A\*", bài ICASSP không tính vào 5 bài bắt buộc mà đưa vào phần bối cảnh trong nước.
 
-### 1.1 Danh sách bài đọc (11 bài, đều có PDF + code)
+### 1.1 Danh sách bài đọc
+
+**Chốt ngày 29/10/2026: 5 + 1 bài**, chọn theo quy tắc viết sẵn ([literature/top5_methods.md](literature/top5_methods.md)):
+
+| # | Bài | Venue | Hướng |
+|---|---|---|---|
+| 1 | ExHuBERT | Interspeech 2024 (A) | Model tự học biểu diễn (SSL) |
+| 2 | EmotionThinker | ICLR 2026 (A\*) | Audio LLM |
+| 3 | Emo-DNA | ACM MM 2023 (A\*) | Chuyển giữa bộ dữ liệu |
+| 4 | PCM | Interspeech 2025 (A) | Cao độ / ngữ điệu |
+| 5 | SAILER | Interspeech 2025 (A) | Âm học + nội dung (hạng 2/93 đội, Interspeech 2025 Challenge) |
+| + | emotion2vec | Findings of ACL 2024 | Bổ sung: model nền mặc định của SER |
+
+- **Bản nộp Phần 1:** [literature/report_part1_papers.md](literature/report_part1_papers.md)
+- **Phân tích chéo:** [literature/analysis_top5.md](literature/analysis_top5.md)
+
+Phần dưới là danh sách 11 bài ban đầu, giữ để tham khảo.
+
+#### Danh sách 11 bài ban đầu (25/10)
 
 Quy trình: tìm có hệ thống (ISCA Archive + OpenAlex, 33 venue) → sàng tiêu đề còn 196 bài SER lấy âm thanh làm trung tâm (2024–2026) → chọn bài A\*/A/Q1 có PDF + code, bổ sung A\* từ NeurIPS/ICML/ICLR.
 
@@ -39,6 +58,10 @@ Danh sách 5 bài cũ (WavLM, NAACL 2024 thanh điệu, Applied Acoustics 2023�
 | A Robust Pitch-Fusion Model for SER in Tonal Languages (ViSEC) | ICASSP 2024 (B) | Nguồn của dataset ViSEC; chỉ cần trích dẫn, **không bắt buộc đọc full-text**. Ý tưởng F0 thô của họ được tái hiện trong A1. Code: [thanhpv2102/ViSEC](https://github.com/thanhpv2102/ViSEC) |
 | VLSP 2025 ASR/SER shared task | VLSP 2025 (ACL Anthology) | [overview](https://aclanthology.org/2025.vlsp-1.1); một đội dùng emotion2vec_plus_large đạt 79,5% (2 lớp) |
 | Human-Guided Reasoning with LLMs for Vietnamese SER | arXiv 2604.01711 | Dataset 2.764 mẫu, 3 lớp |
+| EmoDim (ĐH Bách khoa Hà Nội, ĐH Thuỷ lợi) | Information Sciences 2025 (Q1) | 77,40 UA trên ViSEC; **không có bản mở toàn văn**, code thiếu script train |
+| ViP-VL | arXiv 2026 | Model SSL tiếng Việt, 74,45 UA trên ViSEC |
+
+**Mọi kết quả ViSEC đã công bố đều chia theo câu** (cùng người nói ở cả train và test). Nhóm đo được chênh lệch khoảng 10 điểm so với chia theo người nói (§4b).
 
 **Dự phòng:** Beyond Classification (IJCNLP-AACL 2025); arXiv 2501.08696 (pitch + wav2vec2, có đánh giá trên ViSEC).
 
@@ -96,6 +119,23 @@ Lần chia đơn trước đó (49,25%) nằm trong khoảng ±5 → **một l�
 Còn lại:
 - [ ] Chạy repo Pitch-fusion trên ViSEC, cùng cách chia theo người nói (cần GPU, Colab T4)
 - [ ] Bảng so sánh: baseline của mình vs số trong paper
+
+## 4b. ExHuBERT trên ViSEC (giải pháp phân tích sâu), cập nhật 29/10/2026
+
+Chi tiết, cách chạy và bảng đầy đủ: [code/EXHUBERT.md](code/EXHUBERT.md). Mọi số dưới đây là 5 fold chia theo người nói, trừ dòng ghi khác.
+
+| Cách dùng ExHuBERT | UA 4 lớp | Arousal UA | Giận / không giận UA |
+|---|---|---|---|
+| Zero-shot (ánh xạ 6 ô → 4 lớp) | 38,7 | 57,9 | 69,6 |
+| Hiệu chỉnh không cần nhãn (trừ độ lệch) | 42,4 | 61,4 | 74,6 |
+| Linear probe, tầng tốt nhất (cặp 11) | 54,9 | 71,8 | 77,8 |
+| **Fine-tune 24 tầng mở rộng** | **59,5 ± 5,8** | 73,9 | 80,4 |
+| Fine-tune, **chia theo câu** (như các bài đã công bố) | 69,4 ± 2,6 | | |
+
+Phát hiện chính:
+- **Zero-shot đoán 61% câu là giận**: model đánh giá quá cao mức kích động của giọng tiếng Việt.
+- **Fine-tune thắng emotion2vec ở cả 5/5 fold** (+6,6 UA).
+- **Chia theo câu cao hơn chia theo người nói khoảng 10 điểm.** Mọi kết quả ViSEC đã công bố (61,7–77,4) đều chia theo câu.
 
 ## 5. Hướng ứng dụng: Web app (Phần 3b + hoàn chỉnh ở Phần 4)
 
@@ -159,6 +199,25 @@ Ví dụ có sẵn trong `code/examples/` (ghép từ ViSEC, hai người nói n
 - Model 4 lớp mới đạt UA ~53% → đường xác suất 4 lớp còn nhiễu.
 
 ## 6. Hướng nghiên cứu: phân tích chuyên sâu, ablation, đề xuất (Phần 3a + Phần 4)
+
+### 6.0 Ứng viên ablation (29/10/2026, **chờ chốt 2–3 thí nghiệm tại M2**)
+
+Rút từ phân tích 5 bài ([literature/analysis_top5.md](literature/analysis_top5.md) mục 4). Mọi thí nghiệm: 5 fold theo người nói, UA kèm khoảng tin cậy.
+
+| # | Thí nghiệm | Kiểm chứng bài nào | Chi phí |
+|---|---|---|---|
+| 1 | ExHuBERT + nhánh cao độ (không / tuyến tính / CNN; có / không chuẩn hoá theo người nói) | PCM; câu hỏi thanh điệu | ~15 giờ GPU |
+| 2 | Căn chỉnh không cần nhãn (MMD + nhãn giả) trên embedding ExHuBERT, so với trừ độ lệch | Emo-DNA | CPU |
+| 3 | Whisper-large-v3 cảm xúc: zero-shot và fine-tune phần đầu ra | SAILER; mâu thuẫn về Whisper | ~5 giờ GPU |
+| 4 | Thêm nhánh văn bản (PhoWhisper → PhoBERT) | SAILER | ~6 giờ GPU |
+| 5 | EmotionThinker 4-bit zero-shot trên một phần ViSEC | EmotionThinker | ~2 giờ GPU, rủi ro |
+| 6 | wav2vec2-base-vi (pretrain tiếng Việt) so với ExHuBERT | PCM (lệch ngôn ngữ); baseline của bài gốc ViSEC | ~3–4 giờ GPU |
+| 7 | ExHuBERT zero-shot trên VIVOS (giọng đọc trung tính) | Giả thuyết thanh điệu D2 | ~15 phút GPU |
+
+**Đề xuất thứ tự:** #7 trước (rẻ, quyết định có đầu tư vào hướng thanh điệu không), sau đó #1 và #6, cuối cùng #2 (chạy trên CPU).
+
+**Quota Kaggle GPU:** hiunhanhu và brbrbrwww còn khoảng 24 giờ mỗi tài khoản trong tuần này; nhantrnh, nhantthh, thnhnhntrng đã hết.
+
 
 **Cập nhật 25/10/2026:** khoảng trống và hướng đóng góp giờ rút ra từ 11 bài đã đọc, xem [literature/gaps_and_contributions.md](literature/gaps_and_contributions.md) (C1 benchmark tiếng Việt, C2 encoder cùng ngôn ngữ, C3 prosody tách thanh điệu, C4 chuyển giao từ IEMOCAP/MSP-Podcast). Phần bên dưới là phân tích cũ, giữ lại để tham khảo; các kết quả đã chạy ở §6.4b vẫn dùng được.
 
@@ -279,3 +338,9 @@ Rủi ro: lỗi ASR, lỗi căn thời gian trên câu ngắn ~2 s. Cần kiểm
 **Hạn nộp 15/11/2026.** Phân công 3 người, lộ trình 3 tuần và kế hoạch chi tiết 3 ngày đầu (26–28/10): [TASKS.md](TASKS.md).
 
 Đã xong trước 26/10: tìm tài liệu có hệ thống + 11 bản tóm tắt + khoảng trống; 5-fold theo người nói; A3 (tầng), A6 (công bằng); app v1.
+
+Đã xong 26–29/10:
+- ExHuBERT trên ViSEC: zero-shot, hiệu chỉnh, phân tích theo tầng, fine-tune trên cả hai cách chia (§4b).
+- Tìm tài liệu lại ở nhiều nguồn; chốt 5 + 1 bài theo quy tắc; phân tích chéo; bản nộp Phần 1.
+
+Tiếp theo, làm lần lượt: (1) slide Phần 1 cho M2 → (2) chốt ablation (§6.0) → (3) chạy → (4) đưa model tốt nhất vào app.

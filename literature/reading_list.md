@@ -1,5 +1,7 @@
 # Danh sách bài đọc cho nhóm: Speech Emotion Recognition (2024–2026)
 
+> **Cập nhật 29/10/2026: đây là danh sách 11 bài ban đầu.** Danh sách chính thức để nộp là 5 + 1 bài trong [top5_methods.md](top5_methods.md). Năm bài chính: ExHuBERT, EmotionThinker, Emo-DNA, PCM, SAILER; bài bổ sung: emotion2vec. Tóm tắt thêm: `summaries/12_EmoDNA.md`, `13_PCM.md`, `14_SAILER.md`, `15_emotion2vec.md`. Bản nộp: [report_part1_papers.md](report_part1_papers.md).
+
 Chọn từ 196 bài SER đã sàng (xem `README.md`) cộng thêm các bài A\* ở NeurIPS/ICML/ICLR. Tiêu chí: venue A\*/A (CORE2023, đã xác minh) hoặc Q1, **có PDF miễn phí và có code chính thức**.
 
 Mỗi bài đã có bản tóm tắt theo template của thầy trong `summaries/`: bài toán → gap → giải pháp → kết quả (data, metric, benchmark, cái gì work/không, vì sao) → ưu/nhược → take-away → future work → liên hệ đồ án. PDF nằm trong `papers/reading_list/`.
