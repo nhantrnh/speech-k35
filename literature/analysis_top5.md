@@ -201,6 +201,8 @@ Mỗi bài được xét theo 5 câu hỏi:
 | 3 | Whisper-large-v3 cảm xúc zero-shot và fine-tune đầu ra, so với ExHuBERT | SAILER, mâu thuẫn về Whisper | ~5 giờ GPU |
 | 4 | Thêm nhánh văn bản (PhoWhisper → PhoBERT) | SAILER | ~6 giờ GPU |
 | 5 | EmotionThinker 4-bit zero-shot trên một phần ViSEC | EmotionThinker | ~2 giờ GPU, rủi ro chạy không được |
+| 6 | **Model pretrain tiếng Việt so với tiếng Anh:** fine-tune `nguyenvulebinh/wav2vec2-base-vi` (wav2vec2 base 95M, pretrain trên 13.000 giờ YouTube tiếng Việt, CC-BY-NC-4.0), so với ExHuBERT, có và không có nhánh cao độ | PCM (cách nhúng cao độ phụ thuộc lệch ngôn ngữ), ExHuBERT (lệch arousal khi chạy zero-shot); đây cũng là baseline của bài gốc ViSEC và ViP-VL | ~3–4 giờ GPU (5 fold) |
+| 7 | **Mốc giọng trung tính:** ExHuBERT zero-shot trên VIVOS (giọng đọc tiếng Việt, không có cảm xúc). Nếu model vẫn đoán nhiều câu là "giận" thì lỗi nằm ở âm tiếng Việt (thanh điệu), không ở cảm xúc của ViSEC | Giả thuyết D2 (`gaps_and_contributions.md`) | ~15 phút GPU |
 
 Mọi thí nghiệm đều chạy 5 fold theo người nói, báo UA kèm khoảng tin cậy, và chạy nhiều seed nếu đủ quota.
 
