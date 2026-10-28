@@ -29,7 +29,7 @@ Gợi ý dùng: train/đánh giá trên IEMOCAP hoặc MSP-Podcast để **so s�
 
 ## 2. Dataset cảm xúc giọng nói tiếng Việt
 
-Kiểm tra lại ngày 25/10/2026 (HF API, GitHub, web).
+Kiểm tra lại ngày 25/10/2026 (HF API, GitHub, web); bổ sung VESC và ViMER-Tri ngày 29/10/2026.
 
 | Dataset | Link | Trạng thái | Quy mô | Dùng cho |
 |---|---|---|---|---|
@@ -38,6 +38,8 @@ Kiểm tra lại ngày 25/10/2026 (HF API, GitHub, web).
 | VLSP 2025 ASR/SER | [vlsp.org.vn/vlsp2025](https://vlsp.org.vn/vlsp2025) · [overview](https://aclanthology.org/2025.vlsp-1.1) | 🟡 Đăng ký, chỉ nghiên cứu | 2 lớp (neutral/negative) | Số liệu so sánh từ các đội thi |
 | basis-ai/basis-global-emotions | [HF](https://huggingface.co/datasets/basis-ai/basis-global-emotions) | 🟡 Gated, không xem được mô tả | 100K–1M mẫu, rất nhiều ngôn ngữ | Chưa rõ có tiếng Việt thật hay giọng tổng hợp → cần xin quyền để kiểm tra |
 | emotion-tts-vietnamese-sample | [slexisvn/…](https://huggingface.co/datasets/slexisvn/emotion-tts-vietnamese-sample) | ✅ Công khai, không ghi license | 1–10K mẫu | ⚠️ Có thể là giọng TTS tổng hợp, chỉ dùng thử |
+| VESC (OrionNet, CSA 2025, Springer LNEE 2026) | [bài báo](https://link.springer.com/chapter/10.1007/978-981-95-7896-2_21) · [Google Drive](https://drive.google.com/drive/folders/1PDHLBbtwxEMXqjMntgAVthi-qRuHVOB-) (link trong bài, chưa tải, chưa rõ license) | 🟡 Có link, chưa kiểm tra | 904 đoạn, ~72 phút, 78 người nói, lấy từ phim và TV | Ứng viên làm **tập test chéo** (người nói và nguồn khác ViSEC). Bài báo đạt 95% accuracy bằng CNN nhỏ, nên cần kiểm tra cách chia |
+| ViMER-Tri (RIVF 2025) | [doi](https://doi.org/10.1109/rivf68649.2025.11365050) | ❌ Chưa thấy công bố dữ liệu | Ba phương thức (văn bản, giọng, mặt), có tập con chia theo người nói | Trích dẫn |
 | BKEmo (ĐH Bách khoa HN, 2016–2018) | Chỉ có bài báo | ❌ Không thấy link tải | 4 lớp | Trích dẫn; muốn dùng phải liên hệ tác giả |
 | VNEMOS (ICDV 2024) | Chỉ có bài báo | ❌ | 250 mẫu, 5 lớp | Trích dẫn |
 | Dataset của arXiv 2604.01711 | Chỉ có bài báo | ❌ Chưa thấy công bố | 2.764 đoạn, 3 lớp | Trích dẫn |
