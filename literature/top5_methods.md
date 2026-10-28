@@ -1,42 +1,111 @@
-# 5 bài đọc tập trung vào phương pháp (29/10/2026)
+# 5 bài đọc chính và lý do chọn (29/10/2026)
 
-**Cách tìm:** chạy `scripts/07_lit_search.py`, port từ công cụ tìm tài liệu của luận văn.
-- Tìm theo từ khoá ở 4 nguồn: OpenAlex, Semantic Scholar, Crossref, arXiv.
-- Lần theo trích dẫn xuôi và ngược từ 8 bài hạt giống trong `lit_seeds.json`.
-- Thu được 2.309 bài từ năm 2021, trong đó 1.477 bài liên quan. Danh sách đầy đủ: `raw/lit_search_2026-10-29.md`.
-- Giới hạn: 8 truy vấn tìm theo từ khoá trên Semantic Scholar bị giới hạn tốc độ (HTTP 429). Phần lần theo trích dẫn trên Semantic Scholar vẫn chạy đủ.
+Rubric (30%): *"Với topic đã chọn, hiện tại trên thế giới (và trong nước) đang giải quyết như thế nào?"* Tìm ít nhất 5 bài Q1/Q2 hoặc A/A\* trong 3–5 năm gần đây, đọc, tóm tắt, phân tích ưu/nhược điểm.
 
-**Tiêu chí chọn:**
-- Bài phải đề xuất **phương pháp mới**. Bỏ benchmark, toolkit, dataset và review.
-- Venue A\*/A/Q1, xuất bản 2023–2026.
-- **Tải được toàn văn** (arXiv, ISCA Archive, bản mở) để cả nhóm đọc được. PDF nằm ở `papers/top5_methods/` (không đưa lên git).
-- Có code, hoặc phương pháp đủ đơn giản để tự cài lại.
-- Áp dụng được vào hướng của nhóm: ExHuBERT trên tiếng Việt (ViSEC).
-- Năm bài thuộc 5 họ phương pháp khác nhau.
+Vì vậy 5 bài phải **đại diện cho các hướng chính mà giới nghiên cứu đang dùng để giải SER**, không chọn vì "method tốt nhất". Các bài SER đo trên dữ liệu, tác vụ và thước đo khác nhau (UAR, WAR nhị phân, CCC, weighted F1), nên không có cách so trực tiếp method nào tốt hơn method nào.
 
-| # | Bài | Venue | Họ phương pháp | Phương pháp mới | Code | Dùng vào đồ án |
+## 1. Quy trình chọn (trả lời câu "vì sao 5 bài này mà không phải bài khác")
+
+**Bước 1: tìm có hệ thống.**
+- **Lần 1 (25/10):** dùng ISCA và OpenAlex, có lọc venue. Ra 974 bài, sàng tiêu đề còn **196 bài SER lấy audio làm trung tâm, 2024–2026**, gom thành 13 hướng (`screened_2024_2026.csv`).
+- **Lần 2 (29/10):** dùng `scripts/07_lit_search.py`. Tìm theo từ khoá ở 4 nguồn (OpenAlex, Semantic Scholar, Crossref, arXiv) và lần theo trích dẫn từ 8 bài hạt giống. Ra 2.309 bài, trong đó 1.477 bài liên quan (`raw/lit_search_2026-10-29.md`).
+
+**Bước 2: chọn hướng theo đặc điểm bài toán của nhóm.** Bài toán là SER tiếng Việt trên ViSEC, có các đặc điểm:
+- ít dữ liệu (3,18 giờ);
+- **có thanh điệu**;
+- model có sẵn đều train trên ngôn ngữ khác;
+- **chỉ có audio, không có transcript**.
+
+| Hướng (số bài 2024–2026) | Giữ? | Lý do |
+|---|---|---|
+| T1 Model tự học biểu diễn, SSL (17) | ✅ | Cách giải chủ đạo hiện nay; nhóm dùng làm nền |
+| T2 Audio / Speech LLM (18) | ✅ | Hướng tăng nhanh nhất: số bài có nhãn "Audio LLM" theo năm 2023–2026 là 7 → 7 → 23 → 26 (`direction_counts_by_year.csv`) |
+| T4 + T5 Chuyển giữa bộ dữ liệu / ngôn ngữ (20 + 23) | ✅ | Đúng tình huống model có sẵn chạy trên tiếng Việt |
+| T8 Ngữ điệu / cao độ (16) | ✅ | Tiếng Việt có thanh điệu, cao độ vừa mang nghĩa từ vừa mang cảm xúc |
+| T10 Kết hợp âm học + nội dung lời nói (19) | ✅ | ViSEC không có transcript; cần biết cách các bài đưa nội dung vào khi chỉ có audio |
+| T7 Nhiễu, dữ liệu tự nhiên (25) | ❌ | ViSEC là dữ liệu sạch |
+| T3 Nhãn mơ hồ (24) | ❌ | ViSEC chỉ có một nhãn cho mỗi câu, không có nhãn của nhiều người gán |
+| Hội thoại (ERC), đa phương thức | ❌ | ViSEC chỉ có câu đơn, chỉ có audio |
+| T6 Fairness, T9 Benchmark, T11–T13 | ❌ | Không phải cách giải bài toán nhận dạng; benchmark chỉ dùng làm nguồn số liệu |
+
+**Bước 3: mỗi hướng chọn một bài đại diện.** Tiêu chí theo thứ tự:
+1. Venue A\*/A/Q1/Q2, xuất bản 2023–2026.
+2. **Tải được toàn văn**, để cả nhóm đọc được.
+3. Báo cáo kết quả trên bộ dữ liệu công khai, để có số tham chiếu.
+4. Có code, ưu tiên có trọng số.
+5. Ý tưởng áp dụng được cho tiếng Việt.
+
+## 2. Năm bài được chọn
+
+| # | Hướng | Bài | Venue | Ý chính của phương pháp | Toàn văn / Code | Tóm tắt |
 |---|---|---|---|---|---|---|
-| 1 | **ExHuBERT**: Block Extension & Fine-tuning on 37 Emotion Datasets ([arXiv 2406.10275](https://arxiv.org/abs/2406.10275)) | Interspeech 2024 (A) | Mở rộng SSL đa ngữ liệu | Chèn thêm block khởi tạo 0 vào sau mỗi tầng HuBERT; fine-tune trên 37 bộ dữ liệu cảm xúc; đầu ra arousal × valence | [HF amiriparian/ExHuBERT](https://huggingface.co/amiriparian/ExHuBERT) (có trọng số) | Model chính. Đã có zero-shot, linear probe, fine-tune (`code/EXHUBERT.md`). Tóm tắt: [03](summaries/03_ExHuBERT.md) |
-| 2 | **Vesper**: A Compact and Effective Pretrained Model for SER ([doi](https://doi.org/10.1109/taffc.2024.3369726)) | IEEE TAFFC 2024 (Q1), 96 trích dẫn | Pretrain SSL chuyên cho cảm xúc | Nén WavLM; masking theo vùng có nhiều cảm xúc; tự giám sát phân tầng và giữa các tầng | [HappyColor/Vesper](https://github.com/HappyColor/Vesper) (56★, không có trọng số) | Đối chiếu kết quả phân tích theo tầng của ExHuBERT (tầng giữa tốt nhất). Tóm tắt: [02](summaries/02_Vesper.md) |
-| 3 | **Emo-DNA**: Emotion Decoupling and Alignment Learning for Cross-Corpus SER ([arXiv 2308.02190](https://arxiv.org/abs/2308.02190)) | ACM MM 2023 (A\*) | Thích nghi miền không cần nhãn | Contrastive tách đặc trưng cảm xúc khỏi đặc trưng bộ dữ liệu; căn chỉnh ở cả mức lớp và mức bộ dữ liệu | [Jiaxin-Ye/Emo-DNA](https://github.com/Jiaxin-Ye/Emo-DNA) (12★, có checkpoint) | Thay cho "trừ độ lệch": thích nghi từ dữ liệu tiếng Anh sang ViSEC không cần nhãn. Tóm tắt: [12](summaries/12_EmoDNA.md) |
-| 4 | **CARE**: Leveraging Content and Acoustic Representations for SER ([arXiv 2409.05566](https://arxiv.org/abs/2409.05566)) | IEEE/ACM TASLP 2025 (Q1) | Distill hai nhánh ngữ nghĩa + âm học | Encoder có 2 nhánh: nhánh ngữ nghĩa học từ RoBERTa (qua lời ASR), nhánh âm học học từ PASE+; khi suy luận chỉ cần audio | [iiscleap/CARE](https://github.com/iiscleap/CARE) (5★, không có trọng số) | ViSEC không có transcript, nên đây là cách thêm thông tin ngữ nghĩa mà không cần text khi chạy. Tóm tắt: [07](summaries/07_CARE.md) |
-| 5 | **PCM**: Pitch Contour Model with Transformer Cross-Attention for SER ([PDF](https://www.isca-archive.org/interspeech_2025/ryu25_interspeech.pdf)) | Interspeech 2025 (A) | Ghép đặc trưng cao độ vào model pretrain | Nhúng đường cao độ rồi ghép với đặc trưng wav2vec2 bằng cross-attention; phân tích chuẩn hoá cao độ và lệch ngôn ngữ (Anh / Hàn) | [snucclab/PCM](https://github.com/snucclab/PCM) (4★, có config Anh + Hàn) | Hướng cải tiến chính cho tiếng Việt có thanh điệu. Bài gốc ViSEC ([Pitch-fusion, ICASSP 2024](https://doi.org/10.1109/icassp48485.2024.10448373), hạng B) dùng cùng ý tưởng, tăng từ 61,7 lên 72,7. Tóm tắt: [13](summaries/13_PCM.md) |
+| 1 | SSL | **ExHuBERT** ([arXiv 2406.10275](https://arxiv.org/abs/2406.10275)) | Interspeech 2024 (A) | Fine-tune HuBERT trên 37 bộ dữ liệu cảm xúc (15 ngôn ngữ), chèn block khởi tạo 0 để chuyển sang bộ mới mà không quên kiến thức cũ | arXiv ✅ / [HF](https://huggingface.co/amiriparian/ExHuBERT) có trọng số | [03](summaries/03_ExHuBERT.md) |
+| 2 | Audio LLM | **EmotionThinker** ([arXiv 2601.15668](https://arxiv.org/abs/2601.15668)) | ICLR 2026 oral (A\*) | Dạy Qwen2.5-Omni-7B nghe ngữ điệu (SFT), rồi huấn luyện RL (GRPO) có thưởng cho cả đáp án lẫn lập luận; vừa đoán cảm xúc vừa giải thích | arXiv ✅ / [GitHub](https://github.com/dingdongwang/EmotionThinker) 66★, có trọng số | [09](summaries/09_EmotionThinker.md) |
+| 3 | Chuyển bộ dữ liệu | **Emo-DNA** ([arXiv 2308.02190](https://arxiv.org/abs/2308.02190)) | ACM MM 2023 (A\*) | Tách đặc trưng cảm xúc khỏi đặc trưng bộ dữ liệu bằng contrastive; căn chỉnh hai mức (nhãn giả + MMD); không cần nhãn ở bộ đích | arXiv ✅ / [GitHub](https://github.com/Jiaxin-Ye/Emo-DNA) có checkpoint | [12](summaries/12_EmoDNA.md) |
+| 4 | Cao độ | **PCM** ([PDF](https://www.isca-archive.org/interspeech_2025/ryu25_interspeech.pdf)) | Interspeech 2025 (A) | Đường cao độ làm query của cross-attention trên wav2vec2 đóng băng; cách nhúng cao độ tốt nhất phụ thuộc vào việc có lệch ngôn ngữ hay không | ISCA ✅ / [GitHub](https://github.com/snucclab/PCM) | [13](summaries/13_PCM.md) |
+| 5 | Âm học + nội dung | **CARE** ([arXiv 2409.05566](https://arxiv.org/abs/2409.05566)) | IEEE/ACM TASLP 2025 (Q1) | Encoder hai nhánh: nhánh nội dung học bắt chước RoBERTa (qua transcript ASR), nhánh âm học học PASE+. Khi chạy chỉ cần audio | arXiv ✅ / [GitHub](https://github.com/iiscleap/CARE), không có trọng số | [07](summaries/07_CARE.md) |
 
-## Chỉ dùng để trích số, không đưa vào 5 bài
+## 3. Bài cùng hướng bị loại, và lý do
 
-- **EmoDim** ([doi](https://doi.org/10.1016/j.ins.2025.122956), Information Sciences 2025, Q1, code [vocievai/EmoDim](https://github.com/vocievai/EmoDim) thiếu script train). Có kết quả trên ViSEC (77,40 UA) nhưng **không tải được toàn văn**: ScienceDirect chặn, SSRN từ chối kết nối (29/10). Nếu nhóm lấy được bản đầy đủ qua thư viện trường thì có thể đưa lại vào danh sách.
-
-## Bài dự phòng (cùng tiêu chí)
-
-| Bài | Venue | Họ phương pháp | Code |
+| Hướng | Bài được chọn | Bài bị loại | Lý do loại |
 |---|---|---|---|
-| SeeNet: Soft Emotion Expert and Data Augmentation ([doi](https://doi.org/10.1109/taffc.2025.3555406)) | IEEE TAFFC 2025 (Q1) | Nhãn mềm + augmentation | [ASolitaryMan/SeeNet](https://github.com/ASolitaryMan/SeeNet) |
-| A Layer-Anchoring Strategy for Cross-Lingual SER ([arXiv 2407.04966](https://arxiv.org/abs/2407.04966)) | Interspeech 2024 (A) | Chọn tầng để chuyển giao giữa ngôn ngữ | Chưa thấy |
-| Phonetically-Anchored Domain Adaptation for Cross-Lingual SER ([doi](https://doi.org/10.1109/taffc.2025.3530105)) | IEEE TAFFC 2025 (Q1) | Dùng nguyên âm chung làm điểm neo khi chuyển ngôn ngữ | Chưa tra |
-| Prosody as Supervision (NOVA-ARC) ([arXiv 2604.17647](https://arxiv.org/abs/2604.17647)) | ACL 2026 (A\*) | Ngữ điệu làm tín hiệu giám sát, SER đa ngữ ít tài nguyên | Chưa thấy |
-| Improving PTM-based SER from a Low-Level Speech Feature Perspective ([doi](https://doi.org/10.1109/tmm.2024.3410133)) | IEEE TMM 2024 (Q1) | Ghép MFCC với model pretrain, không fine-tune | Chưa đọc được (IEEE chặn) |
+| SSL | ExHuBERT | emotion2vec (ACL Findings 2024, 468 trích dẫn) | Findings không có hạng CORE riêng nên khó chứng minh đạt chuẩn venue. Vẫn dùng làm baseline |
+| | | Vesper (TAFFC 2024, Q1) | Cùng hướng với ExHuBERT, không công bố trọng số. Trích ở phần liên quan |
+| Audio LLM | EmotionThinker | **SECap** (AAAI 2024, A\*) | Xem mục 4 |
+| | | C²SER (TASLP) | Năm và volume chưa xác minh được trên IEEE Xplore |
+| Chuyển bộ dữ liệu | Emo-DNA | Phonetically-Anchored DA (TAFFC 2025) | Chưa thấy code |
+| | | Layer-Anchoring (Interspeech 2024) | Không có code |
+| | | NOVA-ARC (ACL 2026) | Mới đăng, không có code |
+| Cao độ | PCM | Pitch-fusion (ICASSP 2024, bài gốc ViSEC) | ICASSP hạng B (CORE2023), không đạt chuẩn. Đưa vào mục "trong nước" |
+| | | Improving PTM-based SER from Low-Level Features (IEEE TMM 2024) | Không đọc được toàn văn (IEEE chặn) |
+| Âm học + nội dung | CARE | Các bài ghép speech + text | Cần transcript lúc chạy, mà ViSEC không có |
 
-## Còn phải xác minh
+## 4. EmotionThinker hay SECap (cùng hướng Audio LLM)
 
-- **EmoDim:** cần bản đầy đủ để xem họ chia fold theo người nói hay theo câu.
-- **Bài IEEE TMM 2024:** chưa đọc được trang IEEE. Cần lấy qua thư viện trường.
+| Tiêu chí | SECap (AAAI 2024) | EmotionThinker (ICLR 2026 oral) |
+|---|---|---|
+| Hạng venue | A\* | A\* |
+| Bài toán | **Sinh câu mô tả** cảm xúc bằng tiếng Trung (captioning) | **Phân loại cảm xúc** kèm lời giải thích |
+| Thước đo | BLEU, CIDEr, độ giống câu, MOS. **Không có UA/WA** | Accuracy trên IEMOCAP, MELD, RAVDESS, SAVEE. So được với SER thường |
+| Dữ liệu | EMOSpeech **nội bộ**, 7 người nói, chia ngẫu nhiên theo câu. Chỉ công bố tập test | Bộ dữ liệu công khai, cộng EmotionCoT-35K do tác giả tạo. RAVDESS/SAVEE đánh giá zero-shot |
+| Liên quan cao độ / ngữ điệu | Không xét riêng | **Trọng tâm của bài.** Có đo khả năng nghe ngữ điệu của model, và cách dạy model nghe ngữ điệu |
+| Độ mới, xu hướng | 2024, 39 trích dẫn | 2026, đại diện cho làn sóng RL kiểu R1 trong speech |
+| Chạy trên tài nguyên của nhóm | LLaMA-7B tiếng Trung; ViSEC không có caption | 7B, khoảng 17,9 GB, cần lượng tử hoá 4-bit để chạy trên T4. Dùng được làm baseline zero-shot |
+| Điểm yếu chính | Không chia theo người nói; không có số phân loại | Chuỗi lập luận sinh khi GPT-4o đã biết nhãn đúng; không chia theo người nói; GPT-4o vừa tạo dữ liệu vừa chấm điểm |
+
+**Chọn EmotionThinker**, vì:
+- Bài làm đúng bài toán phân loại và có số so được.
+- Nhắm thẳng vào ngữ điệu, đúng vấn đề của tiếng Việt.
+- Đại diện cho xu hướng mới nhất của hướng LLM.
+
+SECap vẫn được trích như bài mở đầu hướng "mô tả cảm xúc bằng ngôn ngữ".
+
+## 5. Trong nước
+
+Chưa tìm thấy bài nào vừa của nhóm Việt Nam / trên dữ liệu tiếng Việt, vừa đạt chuẩn venue, vừa **tải được toàn văn**. Ngày tra: 29/10/2026. Nguồn: OpenAlex, Semantic Scholar, Crossref, arXiv, Unpaywall. Phần "trong nước" của rubric vì vậy trình bày thành một mục bối cảnh riêng, không tính vào 5 bài:
+
+| Bài | Venue | Nội dung | Dùng thế nào |
+|---|---|---|---|
+| EmoDim (Ta, Le, Huỳnh, Đỗ; ĐH Bách khoa Hà Nội, ĐH Thuỷ lợi) | Information Sciences 2025 (Q1) | Contrastive riêng cho arousal và valence; **77,40 UA trên ViSEC** | **Không có bản mở**: OpenAlex ghi "closed", SSRN từ chối kết nối. Chỉ dùng abstract và code để trích số |
+| Pitch-fusion (Thanh et al.) | ICASSP 2024 (B) | Bài tạo ra ViSEC; nhánh cao độ CNN tăng UA từ 61,7 lên 72,7 | Nguồn của dataset; liên hệ với PCM |
+| ViP-VL | arXiv 2026 | Model tự học biểu diễn cho tiếng Việt; 74,45 UA trên ViSEC | Số tham chiếu |
+| VLSP 2025 shared task | Workshop VLSP | SER tiếng Việt 2 lớp | Bối cảnh cộng đồng trong nước |
+
+Tất cả các bài trên **đều chia ViSEC theo câu**, nên cùng một người nói có ở cả train và test (`code/EXHUBERT.md` mục 5d). Đây là điểm nhóm bổ sung: đánh giá theo người nói.
+
+## 6. Bảng so sánh chung 5 bài
+
+| | ExHuBERT | EmotionThinker | Emo-DNA | PCM | CARE |
+|---|---|---|---|---|---|
+| Đầu vào → model | waveform → HuBERT-L, 48 tầng | waveform → Qwen2.5-Omni-7B | MFCC → CNN + TCN + Bi-LSTM (nhỏ) | waveform + cao độ → wav2vec2-L đóng băng + cross-attention | waveform → encoder 160M, 2 nhánh |
+| Ngôn ngữ dữ liệu | 15 ngôn ngữ (có Quan Thoại, Miến Điện) | Anh | Trung, Đức, Ý, Anh | Anh, Hàn | Anh (đánh giá thêm Pháp, Đức) |
+| Chia theo người nói | Có với bộ trong EmoSet; không ghi rõ với 6 bộ mới | Không mô tả | Khác bộ dữ liệu, nên người nói ở bộ đích là người mới | Có (IEMOCAP, MSP) | Có với bộ nhỏ; MELD thì không |
+| Thước đo | UAR | Accuracy (bài gọi là "unweighted") | WAR, F1 (nhị phân) | CCC | Weighted F1 (+ UAR) |
+| Kết quả chính | 74,2 UAR trung bình 6 bộ mới (HuBERT EmoSet++: 71,1) | 68,89 trung bình 4 bộ (BLSP-Emo: 65,41) | Arousal 74,3 WAR (không thích nghi: 60,0) | IEMOCAP CCC trung bình 0,646 (không cao độ: 0,610) | WF1 trung bình 66,0 trên 8 bộ (HuBERT: 59,5) |
+| Chạy lại được trên Kaggle T4 | ✅ (đã chạy) | 🟡 chỉ chạy suy luận, cần 4-bit | ✅ CPU | ✅ | 🟡 chỉ phần downstream; pretrain không khả thi; không có trọng số |
+| Áp dụng cho tiếng Việt | Model chính; zero-shot 0,387 → fine-tune 0,595 / 0,694 UA | Baseline zero-shot; pipeline trích ngữ điệu | Thay "trừ độ lệch" bằng thích nghi không cần nhãn | Ghép nhánh cao độ vào ExHuBERT (khả năng vượt 73–74% nhất) | Xét xem nội dung lời nói có giúp không khi ViSEC không có transcript |
+
+## 7. Còn phải xác minh
+- Hạng venue lấy theo CORE2023 cho hội nghị; tạp chí chưa tra trực tiếp quartile trên Scimago.
+- EmotionThinker: bài ghi "unweighted accuracy" nhưng cột Avg không bằng trung bình cộng 4 bộ (xem mục 8 của tóm tắt 09).
+- Số trích dẫn của EmotionThinker chưa lấy được (Semantic Scholar giới hạn tốc độ).
