@@ -1,4 +1,4 @@
-# 5 bài đọc chính và lý do chọn (29/10/2026)
+# Danh sách đọc chính (5 + 1 bài) và lý do chọn (29/10/2026)
 
 Rubric (30%): *"Với topic đã chọn, hiện tại trên thế giới (và trong nước) đang giải quyết như thế nào?"* Tìm ít nhất 5 bài Q1/Q2 hoặc A/A\* trong 3–5 năm gần đây, đọc, tóm tắt, phân tích ưu/nhược điểm.
 
@@ -10,23 +10,45 @@ Vì vậy 5 bài phải **đại diện cho các hướng chính mà giới nghi
 - **Lần 1 (25/10):** dùng ISCA và OpenAlex, có lọc venue. Ra 974 bài, sàng tiêu đề còn **196 bài SER lấy audio làm trung tâm, 2024–2026**, gom thành 13 hướng (`screened_2024_2026.csv`).
 - **Lần 2 (29/10):** dùng `scripts/07_lit_search.py`. Tìm theo từ khoá ở 4 nguồn (OpenAlex, Semantic Scholar, Crossref, arXiv) và lần theo trích dẫn từ 8 bài hạt giống. Ra 2.309 bài, trong đó 1.477 bài liên quan (`raw/lit_search_2026-10-29.md`).
 
-**Bước 2: chọn hướng theo đặc điểm bài toán của nhóm.** Bài toán là SER tiếng Việt trên ViSEC, có các đặc điểm:
-- ít dữ liệu (3,18 giờ);
-- **có thanh điệu**;
-- model có sẵn đều train trên ngôn ngữ khác;
-- **chỉ có audio, không có transcript**.
+**Bước 2: chọn hướng bằng quy tắc viết sẵn, có script tính lại được** (`scripts/08_score_directions.py`).
 
-| Hướng (số bài 2024–2026) | Giữ? | Lý do |
-|---|---|---|
-| T1 Model tự học biểu diễn, SSL (17) | ✅ | Cách giải chủ đạo hiện nay; nhóm dùng làm nền |
-| T2 Audio / Speech LLM (18) | ✅ | Hướng tăng nhanh nhất: số bài có nhãn "Audio LLM" theo năm 2023–2026 là 7 → 7 → 23 → 26 (`direction_counts_by_year.csv`) |
-| T4 + T5 Chuyển giữa bộ dữ liệu / ngôn ngữ (20 + 23) | ✅ | Đúng tình huống model có sẵn chạy trên tiếng Việt |
-| T8 Ngữ điệu / cao độ (16) | ✅ | Tiếng Việt có thanh điệu, cao độ vừa mang nghĩa từ vừa mang cảm xúc |
-| T10 Kết hợp âm học + nội dung lời nói (19) | ✅ | Là công thức của các đội dẫn đầu (mục 2b); với ViSEC thì lấy transcript bằng ASR tiếng Việt |
-| T7 Nhiễu, dữ liệu tự nhiên (25) | ❌ | ViSEC là dữ liệu sạch |
-| T3 Nhãn mơ hồ (24) | ❌ | ViSEC chỉ có một nhãn cho mỗi câu, không có nhãn của nhiều người gán |
-| Hội thoại (ERC), đa phương thức | ❌ | ViSEC chỉ có câu đơn, chỉ có audio |
-| T6 Fairness, T9 Benchmark, T11–T13 | ❌ | Không phải cách giải bài toán nhận dạng; benchmark chỉ dùng làm nguồn số liệu |
+Danh sách đọc gồm hai phần, mỗi phần một quy tắc khác nhau.
+
+**Phần A, "thế giới đang giải tốt nhất bằng gì" (2 bài).** Chỉ dùng bằng chứng bên ngoài, không dùng phán đoán của nhóm:
+- **A1. Hướng của đội dẫn đầu sân đánh giá công bằng nhất.** Interspeech 2025 SER Challenge: 93 đội, test kín, chia theo người nói. Theo bài tổng kết, 76% đội top ghép giọng nói + văn bản. Hướng tương ứng là T10, cũng là hướng lớn tăng nhanh nhất: 95% số bài nằm trong 2025–2026.
+- **A2. Hướng lớn tăng nhanh thứ hai** (chỉ xét hướng có ít nhất 10 bài): T2 Audio LLM, 89% số bài nằm trong 2025–2026. T12 có 100% nhưng chỉ 4 bài nên không xét.
+
+**Phần B, "cái gì giải vấn đề của tiếng Việt" (3 bài).** Chấm điểm 13 hướng theo công thức viết trước khi tính:
+- **Điểm = P + A + R**, mỗi thành phần từ 0 đến 1.
+  - **P (độ phổ biến):** số bài của hướng chia cho số bài của hướng lớn nhất.
+  - **A (áp dụng được cho dữ liệu ViSEC):** ViSEC có audio, một nhãn mỗi câu, mã người nói, giới tính, vùng miền, lấy từ YouTube. A = 1 nếu không cần gì ViSEC thiếu; 0,5 nếu cần thứ tạo tự động được (transcript từ ASR); 0 nếu cần thứ ViSEC không có, hoặc không phải phương pháp nhận dạng.
+  - **R (nhắm vào lỗi nhóm đã thấy trên ViSEC):** 1 hoặc 0, dựa trên kết quả trong `code/EXHUBERT.md`.
+- Mỗi giá trị A và R đều có lý do ghi trong script.
+
+| Hướng | Số bài | P | A | R | Điểm | Lỗi đã thấy trên ViSEC |
+|---|---|---|---|---|---|---|
+| **T5 Đa ngôn ngữ / ít tài nguyên** | 23 | 0,92 | 1 | 1 | **2,92** | Model tiếng Anh chạy trên tiếng Việt |
+| **T4 Chuyển giữa bộ dữ liệu** | 20 | 0,80 | 1 | 1 | **2,80** | Zero-shot đoán 61% câu là giận |
+| **T1 SSL** | 17 | 0,68 | 1 | 1 | **2,68** | Model nền quyết định kết quả (0,529 → 0,545 → 0,595) |
+| **T8 Cao độ / ngữ điệu** | 16 | 0,64 | 1 | 1 | **2,64** | Thanh điệu lẫn với cảm xúc (giả thuyết chính D2) |
+| T6 Fairness (giới tính, vùng miền) | 14 | 0,56 | 1 | 1 | 2,56 | Giọng Nam 0,555, thấp hơn Bắc 0,609 / Trung 0,619 |
+| T13 Theo người nói | 7 | 0,28 | 1 | 1 | 2,28 | Một người nói chiếm 42% dữ liệu |
+| T7 Nhiễu, dữ liệu tự nhiên | 25 | 1,00 | 1 | 0 | 2,00 | Chưa thấy lỗi do nhiễu |
+| T2 Audio LLM | 18 | 0,72 | 1 | 0 | 1,72 | (vào qua phần A) |
+| T3 Nhãn mơ hồ | 24 | 0,96 | 0,5 | 0 | 1,46 | Cần nhãn của nhiều người gán |
+| T10 Âm học + văn bản | 19 | 0,76 | 0,5 | 0 | 1,26 | (vào qua phần A) |
+| T11, T9, T12 | 2 / 7 / 4 | | | | ≤ 1,08 | Quá ít bài / không phải phương pháp / cần nhãn arousal–valence |
+
+**Kết quả phần B:** T4 và T5 được **gộp thành một hướng "chuyển miền / chuyển ngôn ngữ"**, vì cùng giải một việc: đưa model sang dữ liệu khác phân bố. Emo-DNA làm cả hai, chuyển giữa 6 bộ thuộc 4 ngôn ngữ. Ba hướng điểm cao nhất sau khi gộp là **T4/T5, T1, T8**.
+
+**Độ nhạy của kết quả, ghi rõ để không giấu:**
+- T8 (2,64) chỉ hơn T6 Fairness (2,56) 0,08 điểm. Đổi trọng số một chút là hai hướng đổi chỗ cho nhau.
+- Phần fairness nhóm vẫn có trong phân tích riêng (UA theo vùng miền, theo giới tính). Nếu thầy muốn thêm một bài thì T6 là hướng kế tiếp.
+- Nếu không gộp T4 với T5 thì phần B là T5, T4, T1, và T8 bị đẩy ra. Lúc đó phải thêm một bài chuyển ngôn ngữ riêng (ví dụ Layer-Anchoring, Interspeech 2024).
+
+**Lý do sai ở bản trước, đã sửa:**
+- Bản trước bỏ T7 vì "ViSEC là dữ liệu sạch". Điều này sai: ViSEC lấy từ YouTube. T7 bị loại vì **chưa thấy lỗi do nhiễu trên ViSEC** (R = 0), không phải vì dữ liệu sạch.
+- Bản trước bỏ T6 vì "không phải cách giải bài toán nhận dạng". Điều này cũng sai: T6 áp dụng được (ViSEC có nhãn vùng miền) và nhắm đúng lỗi đã thấy. T6 chỉ thua T8 rất sát.
 
 **Bước 3: mỗi hướng chọn một bài đại diện.** Tiêu chí theo thứ tự:
 1. Venue A\*/A/Q1/Q2, xuất bản 2023–2026.
@@ -44,6 +66,20 @@ Vì vậy 5 bài phải **đại diện cho các hướng chính mà giới nghi
 | 3 | Chuyển bộ dữ liệu | **Emo-DNA** ([arXiv 2308.02190](https://arxiv.org/abs/2308.02190)) | ACM MM 2023 (A\*) | Tách đặc trưng cảm xúc khỏi đặc trưng bộ dữ liệu bằng contrastive; căn chỉnh hai mức (nhãn giả + MMD); không cần nhãn ở bộ đích | arXiv ✅ / [GitHub](https://github.com/Jiaxin-Ye/Emo-DNA) có checkpoint | [12](summaries/12_EmoDNA.md) |
 | 4 | Cao độ | **PCM** ([PDF](https://www.isca-archive.org/interspeech_2025/ryu25_interspeech.pdf)) | Interspeech 2025 (A) | Đường cao độ làm query của cross-attention trên wav2vec2 đóng băng; cách nhúng cao độ tốt nhất phụ thuộc vào việc có lệch ngôn ngữ hay không | ISCA ✅ / [GitHub](https://github.com/snucclab/PCM) | [13](summaries/13_PCM.md) |
 | 5 | Âm học + nội dung (công thức đang dẫn đầu) | **SAILER** ([PDF](https://www.isca-archive.org/interspeech_2025/feng25_interspeech.pdf)) | Interspeech 2025 (A) | Whisper-large-v3 + RoBERTa ghép nối, học phân bố nhãn bằng KL, trộn audio và bỏ bớt nhãn để xử lý lớp hiếm. **Hạng 2/93 đội** ở Interspeech 2025 SER Challenge | ISCA ✅ / [GitHub](https://github.com/tiantiaf0627/vox-profile-release) 96★, có trọng số (bản chỉ giọng nói) | [14](summaries/14_SAILER.md) |
+
+## 2a. Bài thứ 6: emotion2vec
+
+| Hướng | Bài | Venue | Ý chính | Toàn văn / Code | Tóm tắt |
+|---|---|---|---|---|---|
+| SSL (model nền mặc định của SER) | **emotion2vec** ([arXiv 2312.15185](https://arxiv.org/abs/2312.15185)) | Findings of ACL 2024 | Pretrain tiếp data2vec 2.0 trên 262 giờ giọng cảm xúc không nhãn, loss mức câu + mức khung. Đóng băng + lớp tuyến tính đã vượt WavLM-large trên IEMOCAP | arXiv ✅ / [GitHub](https://github.com/ddlBoJack/emotion2vec), có trọng số | [15](summaries/15_emotion2vec.md) |
+
+**Vì sao thêm:** đây là model SER được dùng làm nền mặc định nhiều nhất hiện nay, và là baseline của nhóm (script 07). Thiếu bài này thì câu trả lời "thế giới đang giải thế nào" có lỗ hổng.
+
+**Vì sao là bài thứ 6, không thay bài nào:** venue Findings of ACL không có hạng CORE riêng. Phân tích trích dẫn cho thấy bài ở Findings tương đương khoảng hạng A ([KInIT](https://kinit.sk/sk/?p=33704)), nhưng đó không phải hạng chính thức. Vì vậy:
+- **5 bài chính đạt chuẩn venue chặt** (ICLR, ACM MM, Interspeech × 3);
+- emotion2vec là bài bổ sung.
+
+Rubric ghi "ít nhất 5 bài", nên dù thầy có chấp nhận Findings hay không, danh sách vẫn đạt yêu cầu.
 
 ## 2b. State-of-the-art của SER hiện nay đứng ở đâu
 
@@ -69,7 +105,7 @@ Vị trí của 5 bài:
 
 | Hướng | Bài được chọn | Bài bị loại | Lý do loại |
 |---|---|---|---|
-| SSL | ExHuBERT | emotion2vec (ACL Findings 2024, 468 trích dẫn) | Findings không có hạng CORE riêng nên khó chứng minh đạt chuẩn venue. Vẫn dùng làm baseline |
+| SSL | ExHuBERT | emotion2vec (ACL Findings 2024) | **Không loại nữa, đưa vào làm bài thứ 6** (mục 2a) |
 | | | Vesper (TAFFC 2024, Q1) | Cùng hướng với ExHuBERT, không công bố trọng số. Trích ở phần liên quan |
 | Audio LLM | EmotionThinker | **SECap** (AAAI 2024, A\*) | Xem mục 4 |
 | | | C²SER (TASLP) | Năm và volume chưa xác minh được trên IEEE Xplore |
@@ -78,7 +114,7 @@ Vị trí của 5 bài:
 | | | NOVA-ARC (ACL 2026) | Mới đăng, không có code |
 | Cao độ | PCM | Pitch-fusion (ICASSP 2024, bài gốc ViSEC) | ICASSP hạng B (CORE2023), không đạt chuẩn. Đưa vào mục "trong nước" |
 | | | Improving PTM-based SER from Low-Level Features (IEEE TMM 2024) | Không đọc được toàn văn (IEEE chặn) |
-| Âm học + nội dung | SAILER | MEDUSA (NTUA, hạng 1, Macro-F1 0,4316) | Ensemble 14 model, khó tái lập; chưa thấy code |
+| Âm học + nội dung | SAILER | MEDUSA (NTUA, hạng 1, Macro-F1 0,4316; code [emopodntua/medusa](https://github.com/emopodntua/medusa)) | Hơn SAILER 0,0035 Macro-F1. Sai số chuẩn trên 3.200 câu test khoảng 0,009, nên hai đội không phân biệt được về thống kê. MEDUSA cần ensemble 14 model và chưa thấy công bố trọng số; SAILER công bố trọng số và có kết quả của một model đơn |
 | | | CARE (TASLP 2025, Q1) | Không đứng đầu sân nào, không công bố trọng số. Trích ở phần liên quan ([tóm tắt 07](summaries/07_CARE.md)) |
 
 ## 4. EmotionThinker hay SECap (cùng hướng Audio LLM)
