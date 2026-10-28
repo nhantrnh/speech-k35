@@ -1,0 +1,26 @@
+{
+ "note": "Seeds for scripts/07_lit_search.py snowballing: method papers on the reading list, the main SSL baselines, and the ViSEC / tonal-language papers. Add new close papers here and rerun until no new candidates appear.",
+ "seeds": [
+  {"name": "Vesper", "arxiv": "2307.10757"},
+  {"name": "ExHuBERT", "arxiv": "2406.10275"},
+  {"name": "emotion2vec", "arxiv": "2312.15185"},
+  {"name": "EmoBox", "arxiv": "2406.07162"},
+  {"name": "wav2vec2-SER-Pepino", "doi": "10.21437/interspeech.2021-703"},
+  {"name": "Dawn-transformer-SER", "doi": "10.1109/tpami.2023.3263585"},
+  {"name": "Pitch-fusion-ViSEC", "doi": "10.1109/icassp48485.2024.10448373"},
+  {"name": "EmoDim", "doi": "10.1016/j.ins.2025.122956"}
+ ],
+ "queries": [
+  "speech emotion recognition",
+  "speech emotion recognition self-supervised",
+  "speech emotion recognition pre-trained model fine-tuning",
+  "speech emotion recognition contrastive learning",
+  "speech emotion recognition prosody pitch",
+  "speech emotion recognition tonal language",
+  "cross-lingual speech emotion recognition",
+  "low-resource speech emotion recognition",
+  "speech emotion recognition knowledge distillation",
+  "speech emotion recognition arousal valence",
+  "Vietnamese speech emotion recognition"
+ ]
+}
