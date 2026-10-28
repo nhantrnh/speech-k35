@@ -265,6 +265,32 @@ Hai cách `center_*` không dùng nhãn nên dùng được ngay trong app với
 - **Cảnh báo về chọn epoch:** loss train giảm đều (1,0 → 0,34) nhưng UA trên validation thường đạt đỉnh ở epoch 2–3. Model bắt đầu học thuộc. Tập validation chỉ có 191–473 câu (16–21 người nói), nên việc chọn epoch có phần may rủi.
 - Chỉ chạy 1 seed. Muốn chắc hơn nên chạy thêm 2 seed nữa, mỗi seed khoảng 5 × 50 phút GPU.
 
+### So với các bài đã công bố: chạy lại theo cách chia theo câu (28/10)
+
+Các bài đã công bố trên ViSEC đều chia **theo câu**, nên cùng một người nói có mặt ở cả train và test. Bài gốc dùng 528 câu test, đúng 10% dữ liệu và giữ tỷ lệ từng cảm xúc. Không bài nào ghi là chia theo người nói. Để so công bằng, `SPLIT=utt` chạy lại đúng công thức trên với cột `fold_utt` (5 fold, chia theo câu, giữ tỷ lệ cảm xúc; validation là 10% số câu của tập train). Kết quả nằm ở `code/results/exhubert_finetune_utt_preds.csv`. Với cách chia này, 99,7% câu test là của người nói đã có trong tập train.
+
+| Cách chia | UA từng fold | UA | WA | F1 macro |
+|---|---|---|---|---|
+| Theo người nói (protocol của nhóm) | 0,516 / 0,657 / 0,618 / 0,630 / 0,554 | 0,595 ± 0,058 | 0,586 | 0,583 |
+| **Theo câu** (như các bài đã công bố) | 0,718 / 0,672 / 0,660 / 0,713 / 0,705 | **0,694 ± 0,026** | 0,698 | 0,696 |
+
+- **Riêng việc chia theo câu đã làm UA tăng gần 10 điểm.** Đây là phần điểm các bài trước được cộng thêm nhờ model đã nghe giọng người nói đó lúc train.
+- Recall theo câu: angry 0,769 · neutral 0,706 · sad 0,695 · happy 0,604. Tăng nhiều nhất là neutral (+21) và happy (+19).
+- Giọng Nam tăng từ 0,555 lên **0,702**. Speaker 0 (giọng Nam, 42% dữ liệu) giờ có mặt trong tập train của mọi fold.
+
+| Bài | Model | UA trên ViSEC | Cách chia |
+|---|---|---|---|
+| Thanh et al., ICASSP 2024 (bài gốc), số do Wang et al. trích lại | wav2vec2-base-vi fine-tune | 61,74 | theo câu, 80/10/10 |
+| | Pitch-fusion | 72,72 | theo câu, 80/10/10 |
+| Wang et al., arXiv 2501.08696 | wav2vec2 + cao độ + MFCC | 73,30 | giống bài gốc |
+| ViP-VL, arXiv 2606.10360 | Wav2vec2-Large-Vi / PhoWhisper-Large / ViP-VL | 73,00 / 72,68 / 74,45 | 5 fold, không ghi chia theo người nói |
+| EmoDim, Information Sciences 2025 | encoder + contrastive theo arousal/valence | 77,40 | 5 fold, không công bố cách chia; repo không có file chia |
+| **Nhóm, theo câu** | ExHuBERT fine-tune (đóng băng nửa model, 4 epoch) | **69,4 ± 2,6** | 5 fold theo câu |
+| **Nhóm, theo người nói** | như trên | **59,5 ± 5,8** | 5 fold theo người nói |
+
+- Khi so cùng kiểu chia theo câu, ExHuBERT **hơn wav2vec2-base-vi của bài gốc (+7,7)** nhưng **còn kém các model tốt nhất 3–8 điểm**. Các model đó dùng encoder đã huấn luyện trước trên tiếng Việt, fine-tune toàn bộ, và train tới 30 epoch.
+- Cách chia của các bài kia không trùng hệt với fold của nhóm (khác seed, có bài dùng 80/10/10), nên chênh lệch dưới khoảng 2 điểm không có ý nghĩa.
+
 ---
 
 ## 6. Lỗi thường gặp
