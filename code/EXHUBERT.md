@@ -291,6 +291,54 @@ Các bài đã công bố trên ViSEC đều chia **theo câu**, nên cùng mộ
 - Khi so cùng kiểu chia theo câu, ExHuBERT **hơn wav2vec2-base-vi của bài gốc (+7,7)** nhưng **còn kém các model tốt nhất 3–8 điểm**. Các model đó dùng encoder đã huấn luyện trước trên tiếng Việt, fine-tune toàn bộ, và train tới 30 epoch.
 - Cách chia của các bài kia không trùng hệt với fold của nhóm (khác seed, có bài dùng 80/10/10), nên chênh lệch dưới khoảng 2 điểm không có ý nghĩa.
 
+## 5e. E1: ExHuBERT có nghe giọng đọc trung tính thành "kích động" không? (script 18, 29/10)
+
+**Câu hỏi:** zero-shot đoán 61% câu ViSEC là giận. Vậy lệch này là do **tiếng Việt** (thanh điệu), do **độ dài câu**, hay do **chính ViSEC** (phim/YouTube, cách thu âm)?
+
+**Cách làm:**
+- Chạy ExHuBERT zero-shot trên giọng **đọc trung tính**, không có cảm xúc:
+  - VIVOS test: 760 câu, 19 người đọc tiếng Việt;
+  - FLEURS dev: **cùng 149 câu** đọc bằng tiếng Việt, tiếng Anh và tiếng Quan Thoại (có thanh điệu, và có trong dữ liệu train của ExHuBERT).
+- Câu FLEURS dài khoảng 10 giây, câu ViSEC khoảng 2 giây, nên mỗi câu được chấm hai lần: nguyên câu, và đoạn 3 giây ở giữa.
+- Kết quả: `code/results/exhubert_neutral_reference.csv`.
+
+**Tỷ lệ câu bị xem là kích động cao** (P(arousal cao) > 0,5). Khoảng tin cậy 95% tính bằng bootstrap theo câu (FLEURS) hoặc theo người nói (VIVOS):
+
+| Tập | Nguyên câu | Đoạn 3 giây |
+|---|---|---|
+| FLEURS tiếng Anh | 1,8% | 13,5% [9,9; 17,2] |
+| FLEURS tiếng Việt | 2,8% | 24,1% [19,3; 28,7] |
+| FLEURS tiếng Quan Thoại | 4,0% | 27,2% [22,6; 31,9] |
+| VIVOS (tiếng Việt, ~3,5 giây) | 51,6% | 57,0% [45,4; 68,6] |
+| *ViSEC, câu neutral (~2 giây)* | *79,0%* (bỏ speaker 0: 71,3%) | |
+
+**So theo cặp cùng một câu FLEURS** (đoạn 3 giây, chênh lệch trung bình P(arousal cao)):
+
+| So sánh | Chênh lệch | Số câu có chiều này |
+|---|---|---|
+| Tiếng Việt − tiếng Anh | **+0,10** [+0,04; +0,15] | 64% số câu |
+| Quan Thoại − tiếng Anh | **+0,13** [+0,08; +0,18] | 69% số câu |
+| Tiếng Việt − Quan Thoại | −0,03 [−0,09; +0,03] | không khác |
+
+**Kết luận: lệch arousal có ít nhất 3 nguồn, và thanh điệu không phải nguồn lớn nhất.**
+
+1. **Độ dài câu ảnh hưởng mạnh nhất.**
+   - Cùng một câu FLEURS: nghe nguyên câu (~10 giây) gần như không bị xem là kích động (2–4%); cắt còn 3 giây thì lên 13–27%.
+   - Trong VIVOS: câu ≤ 2,5 giây bị xem là kích động 66%, câu > 5 giây chỉ 39%.
+   - Câu ViSEC rất ngắn (~2 giây), nên một phần lệch đến từ đây.
+2. **Ngôn ngữ có thanh điệu bị đẩy lên rõ.** Cùng câu, cùng độ dài, tiếng Việt và tiếng Quan Thoại đều cao hơn tiếng Anh khoảng 10–13 điểm, và hai ngôn ngữ này không khác nhau.
+   - Quan Thoại **có trong dữ liệu train** của ExHuBERT mà vẫn bị lệch, nên chỉ thêm dữ liệu ngôn ngữ thanh điệu chưa chắc sửa được.
+   - Kết quả này **khớp với giả thuyết thanh điệu, nhưng chưa chứng minh được**: mỗi ngôn ngữ trong FLEURS do những người đọc khác nhau thu âm, nên ngôn ngữ còn lẫn với người nói và cách thu.
+3. **Khác biệt giữa bộ dữ liệu và người nói rất lớn.**
+   - Cùng là giọng đọc tiếng Việt, cùng đoạn 3 giây: VIVOS 57% so với FLEURS 24%.
+   - Trong VIVOS, từng người đọc dao động từ 15% đến 97%.
+   - ViSEC neutral (79%) còn cao hơn VIVOS. Phần chênh này có thể do miền dữ liệu (phim/YouTube) hoặc do ViSEC "neutral" không thật sự trung tính.
+
+**Hệ quả cho hướng đi:**
+- **Hướng thanh điệu vẫn có cơ sở**, vì có chênh lệch đo được so với tiếng Anh. Nhưng mức tăng kỳ vọng nên **vừa phải**, vì độ dài câu và người nói/bộ dữ liệu ảnh hưởng mạnh hơn.
+- Ablation nhánh cao độ (#1) phải có **biến thể chuẩn hoá theo người nói**. Nếu không, mức tăng có thể chỉ đến từ việc bù chênh lệch giữa người nói, không phải từ xử lý thanh điệu.
+- **App:** cửa sổ 2 giây quá ngắn với ExHuBERT. Khi đưa ExHuBERT vào app nên dùng cửa sổ ≥ 3–5 giây.
+
 ---
 
 ## 6. Lỗi thường gặp

@@ -344,7 +344,7 @@ PDF tải theo link trong [literature/reading_list.md](literature/reading_list.m
 | ExHuBERT | Nhân | 29/10 | ✅ zero-shot, hiệu chỉnh, probe, fine-tune (2 cách chia) | [EXHUBERT.md](code/EXHUBERT.md) |
 | Danh sách đọc 5 + 1 | Nhân | 29/10 | ✅ | [top5_methods.md](literature/top5_methods.md) |
 | N3 | Nhân | 30/10 18:00 | ⬜ | |
-| E1 | Nhân | 30/10 18:00 | ⬜ | |
+| E1 | Nhân | 30/10 18:00 | ✅ 29/10: lệch arousal do độ dài câu > người nói/bộ dữ liệu > ngôn ngữ thanh điệu (+10 điểm so với tiếng Anh) | [EXHUBERT.md §5e](code/EXHUBERT.md) |
 | M2 | Cả nhóm | 30/10 21:00 | ⬜ | |
 
 ---
