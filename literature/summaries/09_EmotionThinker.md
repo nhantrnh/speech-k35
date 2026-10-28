@@ -142,3 +142,8 @@ Vì một người nói chiếm 42% dữ liệu, nên chuẩn hoá prosody theo 
 - Phần text gọi Bảng 6 là "Table 7" (tr. 9). Bảng 4 ghi V5 là "w-progressive" nhưng phần text gọi là "w/o-progressive"; tôi theo cách gọi trong text.
 - Trong bản text trích xuất, chữ in đậm và gạch chân của Bảng 2 bị mất. Ô "57.3072.0063.73" của BLSP-Emo bị dính chữ; tôi tách thành 57,30 / 72,00 / 63,73. Cách tách này có vẻ đúng, nhưng chưa kiểm chứng được với PDF gốc.
 - Bài không báo số lớp của từng thuộc tính prosody, kích thước test set của từng benchmark, phần cứng hay thời gian huấn luyện. Dung lượng 17,9 GB lấy từ đề bài, không có trong paper.
+- **Bổ sung khi đọc lại (29/10/2026):**
+  - **So sánh không cân bằng.** IEMOCAP và MELD có trong dữ liệu train của EmotionThinker (EmotionCoT-35K lấy từ hai bộ này, tr. 4), còn phần lớn baseline chạy zero-shot. Trên hai bộ zero-shot cho mọi model, EmotionThinker đạt 71,56 / 73,96, so với Qwen-Audio-Chat 70,11 / 71,53. Chênh chỉ khoảng 2 điểm, thay vì 12 điểm trên IEMOCAP.
+  - Prompt sinh lập luận có chứa nhãn đúng `{item['emotion']}`, chỉ kèm dòng "Assume you do not know the ground-truth label" (Hình 2, tr. 3).
+  - SFT ngữ điệu nâng khả năng nghe ngữ điệu từ khoảng 26% lên 75%, nhưng accuracy cảm xúc chỉ tăng 1,8 (50,83 → 52,63).
+  - Phân tích chéo: `../analysis_top5.md` mục 2.2.

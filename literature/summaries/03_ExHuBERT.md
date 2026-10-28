@@ -106,3 +106,8 @@
 - Mục 4.1 nói đánh giá trên "26 corpus của EmoSet" nhưng Bảng 1 chỉ có 8 corpus. Cách hiểu "83.7% EmoSet++ = thêm 5 corpus" (tr. 3) trong khi 37 − 26 = 11 corpus chưa được giải thích. Danh sách 37 corpus đã đối chiếu với supp-mat (27/10/2026). Supp-mat chỉ có 1 bảng UAR và tài liệu tham khảo, không có số mẫu từng corpus.
 - Cột "HuBERT XLarge" trong Bảng 1 tôi hiểu là fine-tune trên EmoSet. Thứ tự cột Non-Frozen và XLarge trong Bảng 2 suy ra từ phần text (tr. 3–4).
 - Tổng số tham số của ExHuBERT không được nêu, chỉ có số tham số trainable.
+- **Bổ sung khi đọc lại (29/10/2026):**
+  - Footnote 5–6 (tr. 2) cho thấy baseline HuBERT ở Bảng 1 là checkpoint `hubert-large-ls960-ft`, tức **đã fine-tune cho nhận dạng lời nói**. Whisper được train cùng cấu hình 3.000 bước, lr 1e-5. Kết quả Whisper kém nhất (42%) ngược với EmoBox và SAILER, nơi Whisper-large-v3 mạnh nhất, nên việc chọn HuBERT làm nền chưa được chứng minh chắc chắn.
+  - Mức tăng +3,1 UAR của block mở rộng chủ yếu nhờ SyntAct (giọng tổng hợp, +8,4). Bỏ SyntAct thì chỉ còn +2,1 (68,3 → 70,4).
+  - Huấn luyện tổng cộng 313 giờ trên một RTX-3090 (tr. 4).
+  - Phân tích chéo: `../analysis_top5.md` mục 2.1.
