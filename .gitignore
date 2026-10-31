@@ -17,3 +17,6 @@ papers/
 .vscode/
 .idea/
 .gradio/
+
+# Fine-tuned model weights (~600 MB; from the Kaggle run of script 17 with FINAL=1)
+code/models/*.pt

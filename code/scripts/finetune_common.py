@@ -1,0 +1,238 @@
+"""Shared fine-tuning loop for ViSEC (scripts 17 and 19).
+
+The recipe is the one first used in script 17 for ExHuBERT: random 3 s crops,
+class-weighted cross-entropy, AdamW + OneCycle with a higher learning rate for
+the new head, 15% of the training speakers held out to pick the best epoch, the
+test fold scored once on whole utterances. Folds come from
+code/results/folds_visec.csv so every backbone sees the same split.
+
+A model is used through two callables:
+  build()                 -> (model, body_params, head_params)
+  forward(model, batch)   -> logits;  batch = {"x": waveforms, "f0": pitch or None}
+"""
+import os
+import time
+
+import librosa
+import numpy as np
+import pandas as pd
+import torch
+import torch.nn.functional as F
+from sklearn.metrics import balanced_accuracy_score
+
+CODE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(os.path.dirname(CODE_DIR), "data")
+RESULTS = os.path.join(CODE_DIR, "results")
+SR = 16000
+CROP = 3 * SR
+HOP = 160  # pitch frame hop (10 ms)
+CLASSES = ["angry", "happy", "neutral", "sad"]
+APP_HOLDOUT = {2, 15}  # speakers kept out of the app model (they make the demo examples)
+
+
+def env_int(name, default):
+    return int(os.environ.get(name, default))
+
+
+class Data:
+    """Manifest + folds + cached normalised waveforms (and pitch, if asked)."""
+
+    def __init__(self, fe, split="speaker", limit=0, pitch_norm=None):
+        man = pd.read_csv(os.path.join(DATA_DIR, "manifest.csv"))
+        folds = pd.read_csv(os.path.join(RESULTS, "folds_visec.csv"))
+        assert (folds.idx.values == man.idx.values).all(), "folds file does not match manifest"
+        man["fold"] = (folds.fold if split == "speaker" else folds.fold_utt).values
+        if limit:
+            man = man.head(limit)
+        man["label"] = man.emotion.map(CLASSES.index)
+        self.man, self.fe, self.cache = man, fe, {}
+        self.f0 = pitch_table(man, pitch_norm) if pitch_norm else None
+
+    def wav(self, path):
+        if path not in self.cache:
+            w, _ = librosa.load(os.path.join(DATA_DIR, path), sr=SR)
+            self.cache[path] = self.fe(w, sampling_rate=SR)["input_values"][0].astype(np.float32)
+        return self.cache[path]
+
+    def train_batch(self, rows, rng, device):
+        """Random 3 s crop (zero-pad shorter clips); pitch cropped at the same place."""
+        x = np.zeros((len(rows), CROP), dtype=np.float32)
+        f0 = np.zeros((len(rows), CROP // HOP, 2), dtype=np.float32) if self.f0 is not None else None
+        for j, (path, idx) in enumerate(zip(rows.wav_path, rows.idx)):
+            w = self.wav(path)
+            s = 0
+            if len(w) > CROP:
+                s = rng.integers(0, len(w) - CROP + 1)
+                w = w[s:s + CROP]
+            x[j, :len(w)] = w
+            if f0 is not None:
+                p = self.f0[idx][s // HOP:s // HOP + CROP // HOP]
+                f0[j, :len(p)] = p
+        return {"x": torch.from_numpy(x).to(device),
+                "f0": None if f0 is None else torch.from_numpy(f0).to(device)}
+
+    def one(self, path, idx, device):
+        """Whole utterance, padded to at least 3 s."""
+        w = self.wav(path)
+        n = max(len(w), CROP)
+        x = np.zeros(n, dtype=np.float32)
+        x[:len(w)] = w
+        out = {"x": torch.from_numpy(x).reshape(1, -1).to(device), "f0": None}
+        if self.f0 is not None:
+            p = np.zeros((n // HOP, 2), dtype=np.float32)
+            src = self.f0[idx][:len(p)]
+            p[:len(src)] = src
+            out["f0"] = torch.from_numpy(p).unsqueeze(0).to(device)
+        return out
+
+
+def pitch_table(man, norm):
+    """F0 per utterance at 10 ms (Praat via parselmouth): array [frames, 2] = (value, voiced).
+
+    norm = "utt": z-score of voiced F0 within the utterance (as PCM, Interspeech 2025);
+    norm = "spk": semitones relative to the speaker's median voiced F0 (no labels used).
+    """
+    import parselmouth
+
+    t0, raw = time.time(), {}
+    for r in man.itertuples():
+        snd = parselmouth.Sound(os.path.join(DATA_DIR, r.wav_path))
+        if snd.sampling_frequency != SR:
+            snd = snd.resample(SR)
+        pitch = snd.to_pitch(time_step=HOP / SR, pitch_floor=65, pitch_ceiling=700)
+        f = pitch.selected_array["frequency"]
+        lead = int(round(pitch.xs()[0] * SR / HOP))  # first frame centre -> frame index
+        raw[r.idx] = np.concatenate([np.zeros(lead), f])
+    print(f"pitch for {len(raw)} utterances in {time.time() - t0:.0f}s", flush=True)
+    spk_med = {}
+    if norm == "spk":
+        for spk, g in man.groupby("speaker_id"):
+            v = np.concatenate([raw[i][raw[i] > 0] for i in g.idx])
+            spk_med[spk] = np.median(v) if len(v) else 200.0
+    out = {}
+    for r in man.itertuples():
+        f = raw[r.idx]
+        voiced = f > 0
+        val = np.zeros_like(f)
+        if voiced.any():
+            if norm == "utt":
+                v = f[voiced]
+                val[voiced] = (v - v.mean()) / (v.std() + 1e-6)
+            else:
+                val[voiced] = 12 * np.log2(f[voiced] / spk_med[r.speaker_id]) / 12  # octaves
+        out[r.idx] = np.stack([val, voiced.astype(float)], axis=1).astype(np.float32)
+    return out
+
+
+def predict(model, forward, data, rows, device):
+    model.eval()
+    probs = []
+    with torch.no_grad():
+        for path, idx in zip(rows.wav_path, rows.idx):
+            logits = forward(model, data.one(path, idx, device))
+            probs.append(F.softmax(logits.float(), dim=1)[0].cpu().numpy())
+    return np.stack(probs)
+
+
+def train(model, body, head, forward, data, train_rows, val_rows, rng, device,
+          epochs, batch, lr, head_lr, tag=""):
+    """Train; keep the epoch with the best validation UA (last epoch if no validation set)."""
+    opt = torch.optim.AdamW([{"params": body, "lr": lr}, {"params": head, "lr": head_lr}],
+                            weight_decay=0.01)
+    steps = epochs * int(np.ceil(len(train_rows) / batch))
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=[lr, head_lr], total_steps=steps,
+                                                pct_start=0.1)
+    counts = np.bincount(train_rows.label, minlength=len(CLASSES))
+    weight = torch.tensor(len(train_rows) / (len(CLASSES) * np.maximum(counts, 1)),
+                          dtype=torch.float32, device=device)
+    best_ua, best_state, t0 = -1.0, None, time.time()
+    for epoch in range(epochs):
+        model.train()
+        order = rng.permutation(len(train_rows))
+        losses = []
+        for b in range(0, len(order), batch):
+            rows = train_rows.iloc[order[b:b + batch]]
+            batch_in = data.train_batch(rows, rng, device)
+            yb = torch.tensor(rows.label.values, device=device)
+            loss = F.cross_entropy(forward(model, batch_in).float(), yb, weight=weight)
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            opt.step()
+            sched.step()
+            if not torch.isfinite(loss):
+                raise SystemExit(f"non-finite loss {tag} epoch {epoch + 1} step {b // batch}")
+            losses.append(loss.item())
+        val_ua = (balanced_accuracy_score(val_rows.label, predict(model, forward, data, val_rows,
+                                                                  device).argmax(axis=1))
+                  if len(val_rows) else float("nan"))
+        print(f"{tag} epoch {epoch + 1}: loss {np.mean(losses):.3f}  val UA {val_ua:.3f}  "
+              f"{time.time() - t0:.0f}s", flush=True)
+        if not len(val_rows) or val_ua > best_ua:
+            best_ua = val_ua
+            best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()
+                          if v.dtype.is_floating_point}
+    model.load_state_dict(best_state, strict=False)
+    return best_ua
+
+
+def run_cv(build, forward, data, folds, out_csv, rng, device, epochs, batch, lr, head_lr):
+    """Speaker-independent CV; writes one row per test utterance after every fold."""
+    man, all_preds = data.man, []
+    if os.path.exists(out_csv):
+        all_preds.append(pd.read_csv(out_csv))
+        folds = [f for f in folds if f not in set(all_preds[0].fold)]
+        print(f"resuming, folds left: {folds}")
+    for fold in folds:
+        t0 = time.time()
+        test, train_all = man[man.fold == fold], man[man.fold != fold]
+        split = os.environ.get("SPLIT", "speaker")
+        if split == "speaker":
+            spk = train_all.speaker_id.unique()
+            val_spk = set(rng.choice(spk, size=max(1, int(0.15 * len(spk))), replace=False))
+            is_val = train_all.speaker_id.isin(val_spk)
+        else:
+            is_val = train_all.index.isin(train_all.groupby("label").sample(frac=0.1, random_state=42).index)
+        val, tr = train_all[is_val], train_all[~is_val]
+        print(f"\n=== fold {fold}: train {len(tr)}  val {len(val)} ({val.speaker_id.nunique()} spk)  "
+              f"test {len(test)}", flush=True)
+        model, body, head = build()
+        best = train(model, body, head, forward, data, tr, val, rng, device, epochs, batch, lr,
+                     head_lr, tag=f"fold {fold}")
+        probs = predict(model, forward, data, test, device)
+        pred = probs.argmax(axis=1)
+        print(f"fold {fold} TEST UA {balanced_accuracy_score(test.label, pred):.3f}  "
+              f"(best val UA {best:.3f})  {time.time() - t0:.0f}s", flush=True)
+        out = test[["idx", "speaker_id", "emotion", "gender", "accent", "fold"]].copy()
+        out["pred"] = [CLASSES[k] for k in pred]
+        for k, c in enumerate(CLASSES):
+            out[f"p_{c}"] = probs[:, k]
+        out["best_val_UA"] = best
+        all_preds.append(out)
+        if len(man) > 1000:  # not a LIMIT smoke test
+            os.makedirs(os.path.dirname(out_csv), exist_ok=True)
+            pd.concat(all_preds).to_csv(out_csv, index=False)
+        del model
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+    res = pd.concat(all_preds)
+    per_fold = res.groupby("fold").apply(lambda g: balanced_accuracy_score(g.emotion, g.pred),
+                                         include_groups=False)
+    print("\nTEST UA per fold:", per_fold.round(3).to_dict())
+    print(f"UA {per_fold.mean():.3f} ± {per_fold.std(ddof=1) if len(per_fold) > 1 else 0:.3f}")
+
+
+def train_final(build, forward, data, rng, device, epochs, batch, lr, head_lr, save_path):
+    """Train on every speaker except APP_HOLDOUT for a fixed number of epochs and save the
+    trainable weights (fp16) for the app."""
+    tr = data.man[~data.man.speaker_id.isin(APP_HOLDOUT)]
+    print(f"final model: {len(tr)} utterances, {tr.speaker_id.nunique()} speakers, {epochs} epochs",
+          flush=True)
+    model, body, head = build()
+    train(model, body, head, forward, data, tr, tr.iloc[:0], rng, device, epochs, batch, lr,
+          head_lr, tag="final")
+    keep = {n for n, p in model.named_parameters() if p.requires_grad}
+    state = {k: v.half() for k, v in model.state_dict().items() if k in keep}
+    os.makedirs(os.path.dirname(save_path), exist_ok=True)
+    torch.save(state, save_path)
+    print(f"saved {save_path}  ({sum(v.numel() for v in state.values()) / 1e6:.1f}M params)")
+    return model
