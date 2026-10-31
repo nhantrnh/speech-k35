@@ -107,6 +107,8 @@ def emotion_timeline(wav, mode):
     Returns (centre times, probs[n_windows, n_classes], overall probs, classes).
     """
     kind, _, win_s, hop_s = MODES[mode]
+    # short clips: smaller step so the timeline still has ~8 points (cheap: few windows anyway)
+    hop_s = min(hop_s, max(0.25, (len(wav) / SR - win_s) / 8))
     win, hop = int(win_s * SR), int(hop_s * SR)
     if len(wav) <= win:
         starts, windows = [0], [np.pad(wav, (0, win - len(wav))) if kind == "exhubert" else wav]
@@ -128,7 +130,26 @@ def emotion_timeline(wav, mode):
         padded = np.pad(probs, ((1, 1), (0, 0)), mode="edge")
         probs = np.stack([np.convolve(padded[:, c], kernel, mode="valid") for c in range(probs.shape[1])], axis=1)
     centres = np.array([(s + min(len(windows[0]), len(wav)) / 2) / SR for s in starts])
-    return centres, probs, overall, classes
+    # hold the first / last window's value out to the clip edges so the lines span the whole clip
+    centres = np.concatenate([[0.0], centres, [len(wav) / SR]])
+    probs = np.concatenate([probs[:1], probs, probs[-1:]])
+    return centres, probs, overall, classes, hop_s
+
+
+def clean_f0(wav):
+    """pYIN contour without the usual microphone artefacts: octave jumps (more than ~5
+    semitones from the local median in log-F0) and voiced runs shorter than 50 ms are dropped."""
+    f0, voiced, _ = librosa.pyin(wav, fmin=65, fmax=600, sr=SR, frame_length=1024, hop_length=160)
+    f0 = np.where(voiced, f0, np.nan)
+    logf = np.log2(f0)
+    med = np.array([np.nanmedian(logf[max(0, i - 10):i + 11]) if not np.isnan(logf[i]) else np.nan
+                    for i in range(len(logf))])
+    f0 = np.where(np.abs(logf - med) < 0.4, f0, np.nan)  # ~5 semitones off the local median -> octave error
+    runs = np.diff(np.concatenate([[0], (~np.isnan(f0)).astype(int), [0]]))
+    for a, b in zip(np.where(runs == 1)[0], np.where(runs == -1)[0]):
+        if b - a < 5:
+            f0[a:b] = np.nan
+    return f0, librosa.times_like(f0, sr=SR, hop_length=160)
 
 
 def build_figure(f0_times, f0, centres, probs, classes, selected):
@@ -189,11 +210,10 @@ def analyze(audio_path, mode, selected):
     if duration < 0.5:
         raise gr.Error("Audio quá ngắn (cần ít nhất 0,5 giây).")
 
-    centres, probs, overall, classes = emotion_timeline(wav, mode)
-    _, _, win_s, hop_s = MODES[mode]
+    centres, probs, overall, classes, hop_s = emotion_timeline(wav, mode)
+    win_s = MODES[mode][2]
 
-    f0, _, _ = librosa.pyin(wav, fmin=65, fmax=700, sr=SR, frame_length=1024, hop_length=160)
-    f0_times = librosa.times_like(f0, sr=SR, hop_length=160)
+    f0, f0_times = clean_f0(wav)
 
     result = dict(f0_times=f0_times, f0=f0, centres=centres, probs=probs, classes=classes)
     summary = {DISPLAY[c]: float(p) for c, p in zip(classes, overall)}
@@ -220,6 +240,61 @@ def class_choices(mode):
     return gr.CheckboxGroup(choices=names, value=names)
 
 
+def window_probs(w, mode):
+    """Class probabilities for one window: (probs[n_classes], classes)."""
+    if MODES[mode][0] == "exhubert":
+        return exhubert_probs([w])[0], EXHUBERT_CLASSES
+    clf = _classifiers[mode]
+    return clf.predict_proba(encode_windows([w]))[0], list(clf.classes_)
+
+
+LIVE_STEP_S = 1.0  # one prediction per second of new audio
+LIVE_MAX_S = 120.0
+
+
+def live_reset():
+    return None, None, "Bấm ghi âm và bắt đầu nói."
+
+
+def live_update(chunk, state, mode):
+    """Streaming microphone: append the new chunk, score the latest window once per second."""
+    if chunk is None:
+        return gr.skip(), gr.skip(), gr.skip(), state
+    sr, x = chunk
+    x = x.astype(np.float32)
+    if x.ndim > 1:
+        x = x.mean(axis=1)
+    if np.abs(x).max() > 1.5:  # int16 PCM
+        x = x / 32768.0
+    if sr != SR:
+        x = librosa.resample(x, orig_sr=sr, target_sr=SR)
+    if state is None or state["mode"] != mode:
+        state = dict(mode=mode, buf=np.zeros(0, np.float32), scored=0, centres=[], probs=[],
+                     f0=np.zeros(0), f0_t=np.zeros(0), classes=None)
+    state["buf"] = np.concatenate([state["buf"], x])[-int(LIVE_MAX_S * SR):]
+    buf, win = state["buf"], int(MODES[mode][2] * SR)
+    while len(buf) - state["scored"] >= int(LIVE_STEP_S * SR):
+        state["scored"] += int(LIVE_STEP_S * SR)
+        end = state["scored"]
+        w = buf[max(0, end - win):end]
+        if len(w) < win and MODES[mode][0] == "exhubert":
+            w = np.pad(w, (win - len(w), 0))
+        p, state["classes"] = window_probs(w, mode)
+        state["centres"].append(max(0.0, end - win / 2) / SR if end >= win else end / (2 * SR))
+        state["probs"].append(p)
+        seg = buf[max(0, end - int(LIVE_STEP_S * SR)):end]
+        f0, t = clean_f0(seg)
+        state["f0"] = np.concatenate([state["f0"], f0])
+        state["f0_t"] = np.concatenate([state["f0_t"], t + (end - len(seg)) / SR])
+    if not state["probs"]:
+        return gr.skip(), gr.skip(), f"Đang nghe… {len(buf) / SR:.1f} s", state
+    classes, probs = state["classes"], np.array(state["probs"])
+    fig = build_figure(state["f0_t"], state["f0"], np.array(state["centres"]), probs, classes, classes)
+    last = {DISPLAY[c]: float(v) for c, v in zip(classes, probs[-1])}
+    info = f"{len(buf) / SR:.1f} s · {len(probs)} lần dự đoán · cửa sổ {MODES[mode][2]:g} s gần nhất, mỗi {LIVE_STEP_S:g} s"
+    return fig, last, info, state
+
+
 with gr.Blocks(title="Cảm xúc giọng nói tiếng Việt") as demo:
     gr.Markdown(
         "## Cảm xúc giọng nói tiếng Việt theo thời gian\n"
@@ -229,30 +304,51 @@ with gr.Blocks(title="Cảm xúc giọng nói tiếng Việt") as demo:
     )
     gr.Markdown(
         "**Ví dụ** (ghép từ các câu ViSEC: neutral → angry → neutral; hai người nói này **không** có trong dữ liệu train): "
-        "`spk2` là ca model nhận đúng; `spk15_that_bai` là ca thất bại, model gần như không nhận ra đoạn giận "
-        "(recall angry của người nói này chỉ 17%)."
+        "`spk2`: cả v1 và v2 đều nhận ra đoạn giận. `spk15_that_bai`: v1 (emotion2vec) gần như không nhận ra "
+        "(recall angry của người nói này chỉ 17%), v2 (ExHuBERT) nhận ra đoạn giận ở giữa file."
     )
-    with gr.Row():
-        with gr.Column(scale=1):
-            audio = gr.Audio(sources=["microphone", "upload"], type="filepath", label="Giọng nói")
-            mode = gr.Radio(list(MODES), value=list(MODES)[0], label="Chế độ")
-            default_names = [DISPLAY[c] for c in mode_classes(list(MODES)[0])]
-            # Start with every possible name as a valid choice so requests that arrive before
-            # (or without) the page-load update still validate; mode changes narrow the list.
-            selected = gr.CheckboxGroup(choices=list(dict.fromkeys(DISPLAY.values())), value=default_names,
-                                        label="Hiện đường xác suất cho")
-            run = gr.Button("Phân tích", variant="primary")
-            overall = gr.Label(label="Cảm xúc tổng của cả đoạn")
-            info = gr.Markdown()
-        with gr.Column(scale=2):
-            plot = gr.Plot(label="Dòng thời gian cảm xúc")
+    with gr.Tab("Phân tích file / ghi âm"):
+        with gr.Row():
+            with gr.Column(scale=1):
+                audio = gr.Audio(sources=["microphone", "upload"], type="filepath", label="Giọng nói")
+                mode = gr.Radio(list(MODES), value=list(MODES)[0], label="Chế độ")
+                default_names = [DISPLAY[c] for c in mode_classes(list(MODES)[0])]
+                # Start with every possible name as a valid choice so requests that arrive before
+                # (or without) the page-load update still validate; mode changes narrow the list.
+                selected = gr.CheckboxGroup(choices=list(dict.fromkeys(DISPLAY.values())), value=default_names,
+                                            label="Hiện đường xác suất cho")
+                run = gr.Button("Phân tích", variant="primary")
+                overall = gr.Label(label="Cảm xúc tổng của cả đoạn")
+                info = gr.Markdown()
+            with gr.Column(scale=2):
+                plot = gr.Plot(label="Dòng thời gian cảm xúc")
 
-    examples_dir = os.path.join(ROOT, "examples")
-    if os.path.isdir(examples_dir):
-        gr.Examples(
-            examples=[[os.path.join(examples_dir, f)] for f in sorted(os.listdir(examples_dir)) if f.endswith(".wav")],
-            inputs=[audio],
+        examples_dir = os.path.join(ROOT, "examples")
+        if os.path.isdir(examples_dir):
+            gr.Examples(
+                examples=[[os.path.join(examples_dir, f)] for f in sorted(os.listdir(examples_dir)) if f.endswith(".wav")],
+                inputs=[audio],
+            )
+
+    with gr.Tab("Thời gian thực"):
+        gr.Markdown(
+            "Nói vào micro: cứ mỗi giây model dự đoán trên **cửa sổ gần nhất** (2 s với v1, 3 s với v2) và vẽ nối "
+            "vào đồ thị. v2 (ExHuBERT) chạy trên CPU khoảng 0,5–1 s mỗi lần nên có thể trễ nhẹ; v1 nhanh hơn."
         )
+        with gr.Row():
+            with gr.Column(scale=1):
+                live_mode = gr.Radio(list(MODES), value=list(MODES)[-1], label="Chế độ")
+                live_audio = gr.Audio(sources=["microphone"], streaming=True, type="numpy", label="Micro")
+                live_label = gr.Label(label="Cảm xúc ở cửa sổ gần nhất")
+                live_info = gr.Markdown("Bấm ghi âm và bắt đầu nói.")
+            with gr.Column(scale=2):
+                live_plot = gr.Plot(label="Dòng thời gian cảm xúc (trực tiếp)")
+        live_state = gr.State(None)
+        live_audio.stream(live_update, inputs=[live_audio, live_state, live_mode],
+                          outputs=[live_plot, live_label, live_info, live_state],
+                          stream_every=0.5, time_limit=LIVE_MAX_S)
+        live_audio.start_recording(live_reset, outputs=[live_state, live_label, live_info])
+        live_mode.change(live_reset, outputs=[live_state, live_label, live_info])
 
     result = gr.State(None)
     demo.load(class_choices, inputs=mode, outputs=selected)
