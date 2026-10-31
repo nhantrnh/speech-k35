@@ -335,6 +335,15 @@ Rủi ro: lỗi ASR, lỗi căn thời gian trên câu ngắn ~2 s. Cần kiểm
 - Venue thực tế cho lần đầu: **VLSP workshop** (ACL Anthology) hoặc hội nghị trong nước như RIVF, KSE; nếu kết quả mạnh thì nhắm Interspeech hoặc ICASSP.
 - Trước khi viết: tìm kỹ trên Google Scholar và ISCA Archive để chắc chưa ai tách thanh điệu khỏi F0 cảm xúc trong SER.
 
+### 6.7 Hướng phát triển (đưa vào Phần 5 của báo cáo)
+
+- **App nhiều người nói bằng FastDiar** ([GitHub](https://github.com/microsoft/fastdiar), [paper](https://arxiv.org/pdf/2610.02941), Microsoft 10/2026, MIT).
+  - **FastDiar là gì:** phân tách người nói theo thời gian thực (streaming diarization), trễ 960 ms, model 2,4–10,4M tham số, chạy được trên CPU, có checkpoint và demo Gradio.
+  - **Ứng dụng:** tách hội thoại theo người nói, rồi chạy nhận cảm xúc cho từng người. Ví dụ "người A giận lúc 5–8 giây, người B bình thường". Hợp với tab thời gian thực của app.
+  - **Lợi ích phụ:** cụm người nói của FastDiar có thể dùng để **chuẩn hoá cao độ theo người nói khi chạy app**. Chỉ cần nếu biến thể "chuẩn hoá theo người nói" thắng trong ablation #1.
+  - **Rủi ro khi tích hợp:** FastDiar ghim `torch==2.13` (project dùng 2.14.1) và cần FFmpeg, nên phải cài trong môi trường ảo riêng.
+  - **Trạng thái:** chưa làm. Mới chỉ đọc README, chưa đọc paper.
+
 ## 7. Thứ tự thực hiện
 
 **Hạn nộp 15/11/2026.** Phân công 3 người, lộ trình 3 tuần và kế hoạch chi tiết 3 ngày đầu (26–28/10): [TASKS.md](TASKS.md).
