@@ -30,7 +30,7 @@ systems = {}
 for f in sorted(glob.glob(os.path.join(RESULTS, "*_preds.csv"))):
     name = os.path.basename(f)
     d = load(f)
-    if d is None or "_utt" in name or d.fold.nunique() < 5:
+    if d is None or "finetune_utt" in name or d.fold.nunique() < 5:
         continue  # skip utterance-level splits and unfinished runs
     systems[name] = d
 

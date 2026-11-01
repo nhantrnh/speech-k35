@@ -216,7 +216,11 @@ Rút từ phân tích 5 bài ([literature/analysis_top5.md](literature/analysis_
 
 **#7 đã chạy (E1, 29/10):** ngôn ngữ thanh điệu làm tăng tỷ lệ bị xem là kích động khoảng 10 điểm so với tiếng Anh (cùng câu, cùng độ dài). Độ dài câu và khác biệt người nói/bộ dữ liệu ảnh hưởng mạnh hơn ([code/EXHUBERT.md](code/EXHUBERT.md) §5e). Hướng thanh điệu giữ lại với kỳ vọng vừa phải; #1 bắt buộc có biến thể chuẩn hoá theo người nói.
 
-**Thứ tự tiếp theo:** #1 và #6, sau đó #2 (CPU).
+**#1 và #6 đã chạy (01/11)** ([code/EXHUBERT.md](code/EXHUBERT.md) §5f):
+- **#1, nhánh cao độ:** không cải thiện có ý nghĩa thống kê. Hai biến thể chuẩn hoá theo câu bằng baseline 0,595; biến thể chuẩn hoá theo người nói 0,603 [−0,005; +0,023].
+- **#6, ngôn ngữ pretrain:** wav2vec2 tiếng Việt hơn tiếng Anh +0,032 [+0,008; +0,062], thắng 5/5 fold. Ghép ExHuBERT + wav2vec2-vi đạt **0,622**, tốt nhất.
+
+**Dừng chạy GPU** (quyết định 01/11): đủ kết quả cho báo cáo. #2 (căn chỉnh không cần nhãn, CPU) chỉ làm nếu còn thời gian.
 
 **Quota Kaggle GPU:** hiunhanhu và brbrbrwww còn khoảng 24 giờ mỗi tài khoản trong tuần này; nhantrnh, nhantthh, thnhnhntrng đã hết.
 

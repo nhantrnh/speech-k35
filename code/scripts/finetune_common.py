@@ -175,8 +175,15 @@ def train(model, body, head, forward, data, train_rows, val_rows, rng, device,
     return best_ua
 
 
-def run_cv(build, forward, data, folds, out_csv, rng, device, epochs, batch, lr, head_lr):
-    """Speaker-independent CV; writes one row per test utterance after every fold."""
+def run_cv(build, forward, data, folds, out_csv, rng, device, epochs, batch, lr, head_lr, seed=42):
+    """Speaker-independent CV; writes one row per test utterance after every fold.
+
+    Both RNGs are reset at the start of every fold, so a fold gets the same validation
+    speakers and crop sequence whether it runs alone or after other folds (the reference
+    ExHuBERT run used one process per fold). Without this, the validation draw of later
+    folds depends on what ran before, and speaker 0 (42% of the data) can land in a
+    validation set and halve the training data. Run one fold per process on a 16 GB GPU:
+    ExHuBERT does not release all GPU memory between folds."""
     man, all_preds = data.man, []
     if os.path.exists(out_csv):
         all_preds.append(pd.read_csv(out_csv))
@@ -184,6 +191,8 @@ def run_cv(build, forward, data, folds, out_csv, rng, device, epochs, batch, lr,
         print(f"resuming, folds left: {folds}")
     for fold in folds:
         t0 = time.time()
+        rng = np.random.default_rng(seed)
+        torch.manual_seed(seed)
         test, train_all = man[man.fold == fold], man[man.fold != fold]
         split = os.environ.get("SPLIT", "speaker")
         if split == "speaker":
