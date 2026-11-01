@@ -28,7 +28,7 @@ Tổng quan cho cả nhóm, có link để kiểm tra lại: [PROGRESS.md](PROGR
 | App v2 + tab thời gian thực | ExHuBERT fine-tune; bắt được đoạn giận ở cả hai câu mẫu | [code/app.py](code/app.py) |
 | Phân tích lỗi + điểm yếu về phần đệm | Đã kiểm chứng trên CPU; code sửa + 17 test | [report/report.md](report/report.md) Phần 4 |
 | **Bản nháp báo cáo đủ các phần** (thay N5) | Nguồn `report/report.md`; bản ghép có Phần 1: `report/report_full.{md,docx,pdf}` (24 trang) | [report/](report/) |
-| **Slide** (thay N3 và D4 bản nháp) | 13 slide, có ghi chú cho người trình bày | [report/slides.pptx](report/slides.pptx) |
+| **Slide** (thay N3 và D4 bản nháp) | 13 slide, có ghi chú cho người trình bày | [report/slides.pdf](report/slides.pdf) |
 | Proposal paper (ngoài đồ án) | Kế hoạch ablation có điểm dừng, làm sau 15/11 | [paper/PROPOSAL.md](paper/PROPOSAL.md) |
 
 **Không chạy thêm GPU cho đồ án.**
@@ -37,7 +37,7 @@ Tổng quan cho cả nhóm, có link để kiểm tra lại: [PROGRESS.md](PROGR
 
 | Mã | Người | Việc | Hạn |
 |---|---|---|---|
-| F1 | Nhân | Đọc lại báo cáo và slide; kiểm tra biểu đồ slide 2, 5, 6, 7 bằng PowerPoint (Keynote không hiện) | 5/11 |
+| F1 | Nhân | Đọc lại báo cáo và slide (`report/slides.pdf`; file .pptx chỉ ở máy, tạo lại bằng `report/build/build_slides.js`) | 5/11 |
 | F2 | Nhân | Chia sẻ `code/models/exhubert_finetuned.pt` (673 MB) qua Drive nhóm | 3/11 |
 | F3 | Vỹ | Sửa Phần 2, 3b trong `report/report.md`; ảnh chụp app cho slide 9; video demo ≤ 3 phút | 12/11 (video 13/11) |
 | F4 | Quang | Sửa Phần 3a, 4 trong `report/report.md` | 12/11 |

@@ -365,7 +365,7 @@ Rủi ro: lỗi ASR, lỗi căn thời gian trên câu ngắn ~2 s. Cần kiểm
 - **Bản nháp báo cáo đủ các phần:**
   - nguồn: [report/report.md](report/report.md);
   - bản ghép có Phần 1: `report/report_full.{md,docx,pdf}`, tạo bằng `report/build/build_report.py`.
-- **Slide 13 trang:** [report/slides.pptx](report/slides.pptx).
+- **Slide 13 trang:** [report/slides.pdf](report/slides.pdf).
 - Proposal paper: [paper/PROPOSAL.md](paper/PROPOSAL.md).
 
 Còn lại đến 15/11 (không cần GPU): nhóm đọc và sửa báo cáo, slide; kiểm tra biểu đồ trong slide bằng PowerPoint; ảnh chụp app cho slide 9; video demo; chia sẻ model app qua Drive; nộp bài. Chi tiết: [TASKS.md](TASKS.md) mục 0.

@@ -6,6 +6,8 @@ const pptxgen = require("pptxgenjs");
 const { applyTheme } = require("/Users/nhantt/.claude/skills/synced/8a6c3e14-d477-43ff-bbd5-da79fa0a054b_7d9f625b-a8ba-4755-a7db-200e6892ddea/pptx/scripts/apply_theme.js");
 
 const OUT = process.argv[2];
+// Charts are PNGs from make_charts.py (Keynote and the PDF export drop pptxgenjs charts).
+const chartPng = (n) => require("path").join(__dirname, "charts", `${n}.png`);
 const THEME = {
   name: "ViSEC SER",
   headFontFace: "Calibri",
@@ -87,11 +89,7 @@ box(s, M, 3.55, 6.0, 2.9, HEX.dk1);
 s.addText("42%", tb({ x: M + 0.35, y: 3.75, w: 5.3, h: 1.1, fontSize: 60, bold: true, color: HEX.accent1 }));
 s.addText("số câu đến từ speaker 0 (2.217 câu, nữ, giọng Nam). 58% số câu giận cũng là của người này.",
   tb({ x: M + 0.35, y: 4.9, w: 5.3, h: 1.3, fontSize: 16, color: HEX.lt1, valign: "top" }));
-s.addChart(pres.charts.BAR, [{ name: "Số câu", labels: ["neutral", "angry", "happy", "sad"], values: [1507, 1466, 1228, 1079] }], {
-  x: 7.0, y: 3.55, w: 5.7, h: 2.9, barDir: "bar", chartColors: [EMO.neutral, EMO.angry, EMO.happy, EMO.sad],
-  showValue: true, dataLabelPosition: "outEnd", showLegend: false, showTitle: true, title: "Số câu theo cảm xúc",
-  titleFontSize: 14, titleColor: HEX.dk1, valAxisHidden: true, valGridLine: { style: "none" }, catGridLine: { style: "none" },
-  ...chartText, objectName: "chart_classes" });
+s.addImage({ path: chartPng("classes"), x: 7.0, y: 3.55, w: 5.7, h: 2.9, objectName: "chart_classes" });
 s.addText("Thêm nữa: 75/147 người nói chỉ có 1–2 cảm xúc, nên danh tính người nói gần như tiết lộ nhãn.",
   tb({ x: M, y: 6.6, w: 11.5, h: 0.4, fontSize: 14, italic: true, color: C.text2 }));
 s.addNotes("ViSEC là bộ cảm xúc tiếng Việt công khai lớn nhất nhưng chỉ 3 giờ. Điểm quan trọng nhất: speaker 0 chiếm 42% dữ liệu và phần lớn câu giận. Điều này ảnh hưởng cả cách chia dữ liệu lẫn cách đọc kết quả.");
@@ -145,13 +143,7 @@ s.addNotes("Mỗi bài đại diện một hướng: mở rộng model đa ngữ
 pres.addSection({ title: "Phần 2–3: Demo và ablation" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Phần 2–3: Demo và ablation" });
 s.addText("Fine-tune ExHuBERT tốt nhất khi dùng một model", { placeholder: "title" });
-s.addChart(pres.charts.BAR, [{ name: "UA", labels: ["emotion2vec\ntầng cuối", "emotion2vec\nTB 8 tầng", "ExHuBERT\nzero-shot",
-  "ExHuBERT\nhiệu chỉnh", "ExHuBERT\nprobe", "ExHuBERT\nfine-tune"], values: [0.489, 0.529, 0.387, 0.424, 0.545, 0.595] }], {
-  x: M, y: 1.45, w: 8.3, h: 5.2, barDir: "col", chartColors: [HEX.accent3, HEX.accent3, HEX.accent5, HEX.accent5, HEX.accent5, HEX.accent1],
-  showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.000", showLegend: false, valAxisMinVal: 0, valAxisMaxVal: 0.7,
-  valAxisLabelFormatCode: "0.0", valGridLine: { color: "DDE2EA", size: 0.5 }, catGridLine: { style: "none" },
-  showTitle: true, title: "UA 4 lớp, 5 fold theo người nói (đoán bừa = 0,25)", titleFontSize: 14, titleColor: HEX.dk1,
-  ...chartText, objectName: "chart_demo" });
+s.addImage({ path: chartPng("demo"), x: M, y: 1.45, w: 8.3, h: 5.2, objectName: "chart_demo" });
 box(s, 9.2, 1.6, 3.5, 4.9, HEX.lt2);
 s.addText([
   { text: "Zero-shot đoán 61% câu là giận", options: { bold: true, breakLine: true } },
@@ -168,14 +160,7 @@ s.addNotes("Phần 2: chạy code công khai của hai model hướng cảm xúc
 // 6. Split -------------------------------------------------------------------
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Phần 2–3: Demo và ablation" });
 s.addText("Chia theo câu cho điểm cao hơn khoảng 10 điểm", { placeholder: "title" });
-s.addChart(pres.charts.BAR, [
-  { name: "Chia theo người nói", labels: ["ExHuBERT fine-tune", "Chỉ biết người nói\n(không nghe âm thanh)"], values: [0.595, 0.25] },
-  { name: "Chia theo câu", labels: ["ExHuBERT fine-tune", "Chỉ biết người nói\n(không nghe âm thanh)"], values: [0.694, 0.453] },
-], { x: M, y: 1.45, w: 7.4, h: 5.2, barDir: "col", barGrouping: "clustered", chartColors: [HEX.accent4, HEX.accent1],
-  showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.000", showLegend: true, legendPos: "b", legendFontSize: 13,
-  legendColor: HEX.dk1, valAxisMinVal: 0, valAxisMaxVal: 0.8, valAxisLabelFormatCode: "0.0", valGridLine: { color: "DDE2EA", size: 0.5 },
-  catGridLine: { style: "none" }, showTitle: true, title: "UA trung bình 5 fold", titleFontSize: 14, titleColor: HEX.dk1,
-  ...chartText, objectName: "chart_split" });
+s.addImage({ path: chartPng("split"), x: M, y: 1.45, w: 7.5, h: 5.2, objectName: "chart_split" });
 box(s, 8.4, 1.6, 4.3, 4.9, HEX.lt2);
 s.addText([
   { text: "Khi chia theo câu", options: { bold: true, breakLine: true } },
@@ -192,14 +177,7 @@ s.addNotes("Đây là phát hiện về cách đánh giá. Các bài trước b�
 // 7. E1 ----------------------------------------------------------------------
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Phần 2–3: Demo và ablation" });
 s.addText("Giọng đọc trung tính có bị nghe thành kích động?", { placeholder: "title" });
-s.addChart(pres.charts.BAR, [
-  { name: "Nguyên câu", labels: ["FLEURS tiếng Anh", "FLEURS tiếng Việt", "FLEURS Quan Thoại", "VIVOS tiếng Việt"], values: [1.8, 2.8, 4.0, 51.6] },
-  { name: "Đoạn 3 giây", labels: ["FLEURS tiếng Anh", "FLEURS tiếng Việt", "FLEURS Quan Thoại", "VIVOS tiếng Việt"], values: [13.5, 24.1, 27.2, 57.0] },
-], { x: M, y: 1.45, w: 7.6, h: 5.2, barDir: "col", barGrouping: "clustered", chartColors: [HEX.accent3, HEX.accent1],
-  showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", showLegend: true, legendPos: "b", legendFontSize: 13,
-  legendColor: HEX.dk1, valAxisMinVal: 0, valAxisMaxVal: 70, valGridLine: { color: "DDE2EA", size: 0.5 }, catGridLine: { style: "none" },
-  showTitle: true, title: "% câu bị ExHuBERT zero-shot xem là kích động cao", titleFontSize: 14, titleColor: HEX.dk1,
-  ...chartText, objectName: "chart_e1" });
+s.addImage({ path: chartPng("e1"), x: M, y: 1.45, w: 7.5, h: 5.2, objectName: "chart_e1" });
 const e1 = [["Độ dài câu", "ảnh hưởng mạnh nhất: cắt còn 3 giây thì tăng 5–10 lần"],
   ["Thanh điệu", "cùng câu FLEURS: tiếng Việt +10, Quan Thoại +13 điểm so với tiếng Anh"],
   ["Người nói", "VIVOS 57% so với FLEURS 24%; từng người đọc dao động 15–97%"]];
