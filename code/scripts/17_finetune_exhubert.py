@@ -13,13 +13,18 @@ projection before the 4-class head.
   PITCH_NORM  utt (z-score within the utterance, as PCM) | spk (octaves from the
               speaker's median F0)
 
+Pooling (paper proposal B0/B1, see pooled_models.py):
+  POOL        mean (default, the recipe above) | masked_mean | attn
+              (masked ones pass an attention mask and ignore the zero-padding)
+
 Env vars:
   FOLDS   comma-separated folds (default 0,1,2,3,4);  SPLIT speaker (default) | utt
+  SAVE_FOLDS  directory: also save each fold's trainable weights there
   EPOCHS  default 4;  BATCH default 8;  LR (extension layers) default 2e-5
   LIMIT   use only the first N utterances (smoke test)
   FINAL=1 train on all speakers except 2 and 15 (the demo examples) and save the
           trainable weights to SAVE (default code/models/exhubert_finetuned.pt)
-Writes code/results/exhubert_finetune[_utt|_pitch_<mode>_<norm>]_preds.csv.
+Writes code/results/exhubert_finetune[_utt][_pitch_<mode>_<norm>|_pool_<POOL>]_preds.csv.
 Needs a GPU (T4: roughly 40-60 min per fold).
 """
 import os
@@ -32,6 +37,7 @@ from transformers import Wav2Vec2FeatureExtractor
 
 from exhubert_common import load_exhubert
 from finetune_common import CLASSES, CODE_DIR, RESULTS, Data, env_int, run_cv, train_final
+from pooled_models import POOLS, ExHuBERTPooled
 
 FOLDS = [int(f) for f in os.environ.get("FOLDS", "0,1,2,3,4").split(",")]
 EPOCHS, BATCH, LIMIT = env_int("EPOCHS", 4), env_int("BATCH", 8), env_int("LIMIT", 0)
@@ -39,8 +45,10 @@ LR, HEAD_LR, SEED = float(os.environ.get("LR", 2e-5)), 1e-3, 42
 SPLIT = os.environ.get("SPLIT", "speaker")
 PITCH = os.environ.get("PITCH", "none")
 PITCH_NORM = os.environ.get("PITCH_NORM", "utt")
+POOL = os.environ.get("POOL", "mean")
 assert SPLIT in ("speaker", "utt") and PITCH in ("none", "linear", "cnn") and PITCH_NORM in ("utt", "spk")
-tag = "" if PITCH == "none" else f"_pitch_{PITCH}_{PITCH_NORM}"
+assert POOL in POOLS and (POOL == "mean" or PITCH == "none"), "POOL and PITCH do not combine"
+tag = f"_pitch_{PITCH}_{PITCH_NORM}" if PITCH != "none" else (f"_pool_{POOL}" if POOL != "mean" else "")
 OUT_CSV = os.path.join(RESULTS, f"exhubert_finetune{'_utt' if SPLIT == 'utt' else ''}{tag}_preds.csv")
 SAVE = os.environ.get("SAVE", os.path.join(CODE_DIR, "models", "exhubert_finetuned.pt"))
 CONTOUR = 300  # linear variant: contour resampled to 300 points (3 s at 10 ms)
@@ -84,10 +92,15 @@ def build():
     base.classifier = nn.Linear(base.config.classifier_proj_size, len(CLASSES))
     base.freeze_og_encoder()
     base.freeze_feature_encoder()
-    model = base if PITCH == "none" else PitchFusion(base, PITCH)
-    model = model.to(device)
-    head_mods = [base.projector, base.classifier] if PITCH == "none" else \
-        [base.projector] + [m for n, m in model.named_children() if n != "base"]
+    if POOL != "mean":
+        base.classifier.requires_grad_(False)  # replaced by model.head
+        model = ExHuBERTPooled(base, POOL, len(CLASSES)).to(device)
+        head_mods = [base.projector, model.pool, model.head]
+    else:
+        model = base if PITCH == "none" else PitchFusion(base, PITCH)
+        model = model.to(device)
+        head_mods = [base.projector, base.classifier] if PITCH == "none" else \
+            [base.projector] + [m for n, m in model.named_children() if n != "base"]
     head = [p for m in head_mods for p in m.parameters()]
     ids = {id(p) for p in head}
     body = [p for p in model.parameters() if p.requires_grad and id(p) not in ids]
@@ -95,6 +108,8 @@ def build():
 
 
 def forward(model, batch):
+    if POOL != "mean":
+        return model(batch["x"], batch["len"])
     if PITCH == "none":
         return model(batch["x"]).logits
     return model(batch["x"], batch["f0"])
@@ -102,7 +117,7 @@ def forward(model, batch):
 
 fe = Wav2Vec2FeatureExtractor.from_pretrained("facebook/hubert-base-ls960")
 data = Data(fe, split=SPLIT, limit=LIMIT, pitch_norm=None if PITCH == "none" else PITCH_NORM)
-print(f"device={device}  split={SPLIT}  pitch={PITCH}/{PITCH_NORM}  folds={FOLDS}  "
+print(f"device={device}  split={SPLIT}  pitch={PITCH}/{PITCH_NORM}  pool={POOL}  folds={FOLDS}  "
       f"epochs={EPOCHS}  batch={BATCH}  lr={LR}  final={os.environ.get('FINAL', '0')}", flush=True)
 if os.environ.get("FINAL") == "1":
     train_final(build, forward, data, rng, device, EPOCHS, BATCH, LR, HEAD_LR, SAVE)

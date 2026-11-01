@@ -71,9 +71,18 @@
 - ViP-VL ghi 5 fold, không nói rõ chia theo gì.
 - EmoDim không công bố cách chia.
 - Chỉ ghi đúng những gì từng bài công bố.
-- **Việc còn thiếu:** tìm xem đã có nghiên cứu nào kết hợp biểu diễn hướng cảm xúc với biểu diễn riêng cho một ngôn ngữ trong SER chưa.
-  - Nếu đã có, điểm mới phải nằm ở tiếng Việt, ở cách đánh giá, hoặc ở thiết kế fusion cụ thể, không chỉ ở việc ghép hai encoder.
-  - Dùng lại `literature/scripts/07_lit_search.py`, chỉ cần CPU.
+- **Ghép nhiều model pretrain cho SER đã có người làm** (tìm trên web ngày 01/11; mới đọc tóm tắt, **chưa đọc toàn văn**):
+  - [Wang et al. 2022, arXiv 2211.08237](https://arxiv.org/abs/2211.08237): với mỗi ngôn ngữ, gộp đặc trưng từ nhiều model pretrain bằng cơ chế multi-gating.
+  - [Ensembling multilingual PTMs, arXiv 2309.11014](https://arxiv.org/pdf/2309.11014): ghép 9 model pretrain của nhiều ngôn ngữ, tốt hơn mọi model đơn.
+  - [PARROT, Interspeech 2025](https://www.isca-archive.org/interspeech_2025/phukan25e_interspeech.html): fusion các model SSL, so với fusion đơn giản.
+  - [HuMP-CAT, arXiv 2501.10408](https://arxiv.org/html/2501.10408v1): HuBERT + MFCC + prosody, gộp bằng cross-attention, cho SER khác ngôn ngữ.
+  - [Phukan et al., Interspeech 2024](https://arxiv.org/abs/2402.01579): biểu diễn cận ngôn ngữ (TRILLsson) tốt cho SER ngoài tiếng Anh, vì bắt được cao độ và ngữ điệu.
+- **Chưa thấy** bài nào ghép đúng một encoder **đã fine-tune cho cảm xúc** (ExHuBERT, emotion2vec) với một encoder **pretrain riêng cho một ngôn ngữ có thanh điệu**.
+- **Hệ quả cho cách viết:** không được tuyên bố "ghép hai encoder" là mới. Điểm mới nằm ở:
+  - cặp encoder hướng cảm xúc + encoder tiếng Việt;
+  - tiếng Việt;
+  - ablation có kiểm soát tách được tác dụng của phần đệm, cách gộp frame và fusion, đánh giá theo người nói.
+- **Phải đọc toàn văn** Wang et al. 2022 và PARROT trước khi viết related work, vì đây là hai bài gần nhất.
 
 ### 3.6 Khoảng tin cậy: thuật toán bootstrap
 1. Gộp dự đoán out-of-fold của cả hai model A và B trên cùng tập câu.
@@ -143,12 +152,13 @@ Mỗi cặp so sánh chỉ đổi **một** yếu tố. Mọi dòng dùng cùng 
   - Với câu ngắn, phần đệm làm biểu diễn **đổi rất nhiều**, nhất là với wav2vec2-vi. Điều này làm giả thuyết của B1/B2 mạnh hơn.
   - Số đo dùng trọng số **pretrain**, chưa fine-tune. Model fine-tune đã train cùng kiểu đệm nên có thể đã thích nghi một phần. Chỉ B1/B2 mới cho biết UA thay đổi bao nhiêu.
   - Mọi model trong các so sánh cũ đều đệm giống nhau, nên các so sánh đó vẫn công bằng. Riêng mức tuyệt đối, nhất là của wav2vec2-vi, có thể bị kéo xuống.
-- **Script kiểm tra** (sẽ chuyển vào repo khi viết code B1/B2): `padding_check.py` dùng model nhỏ, `padding_real.py` dùng trọng số thật.
+- **Script kiểm tra:** phần model nhỏ đã thành [test_pooling.py](../code/scripts/test_pooling.py). Phần đo bằng trọng số thật chạy một lần, không đưa vào repo.
+- **Thêm biến thể `masked_mean`:** chỉ sửa phần đệm, vẫn lấy trung bình frame. So `masked_mean` với `mean` cho tác dụng của việc sửa phần đệm; so `attn` với `masked_mean` cho tác dụng của attention pooling. Nếu đủ quota thì chạy cả hai cho mỗi encoder.
 
 | Bước | Việc | Tài nguyên | Đi tiếp khi |
 |---|---|---|---|
 | 1 | Kiểm tra trên CPU: mask, số frame, căn frame, kích thước đầu ra, ảnh hưởng của phần đệm | CPU | ✅ xong (mục 5.1) |
-| 1b | Viết code B1/B2 (mask cho ExHuBERT, không đệm cho wav2vec2-vi, attention pooling); test trên CPU rằng đổi độ dài phần đệm không làm đổi đầu ra; tìm tài liệu liên quan (mục 3.5) | CPU | Test qua |
+| 1b | Viết code B1/B2 (mask cho ExHuBERT, không đệm cho wav2vec2-vi, attention pooling); test trên CPU rằng đổi độ dài phần đệm không làm đổi đầu ra; tìm tài liệu liên quan (mục 3.5) | CPU | ✅ xong: `POOL=mean\|masked_mean\|attn` trong script 17/19, [pooled_models.py](../code/scripts/pooled_models.py), [test_pooling.py](../code/scripts/test_pooling.py) 17/17 test đạt |
 | 2 | Chạy thử 1 lần để chốt số epoch cho từng encoder (mục 3.3) | ~2 giờ GPU | Có số epoch |
 | 3 | Ablation pooling: B0, B0', B1, B2 (lưu checkpoint từng fold), rồi B2', B3 (ghép, không tốn GPU) | ~20 giờ | Luôn đi tiếp, vì kết quả nào cũng dùng được |
 | 4 | Fusion B4, đóng băng encoder (phương án A) | ~2 giờ | B4 hơn B3 |

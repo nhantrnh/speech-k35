@@ -9,7 +9,11 @@ The CNN feature encoder is frozen; all transformer layers and a mean-pool + line
 head are trained.
 
 Env vars: BACKBONE vi | en (required); FOLDS, EPOCHS (default 6), BATCH (8), LR (2e-5), LIMIT
-Writes code/results/w2v2_<backbone>_finetune_preds.csv. GPU advised (~10-15 min per fold on T4).
+  POOL        mean (default, the head above) | masked_mean | attn (paper proposal B0'/B2):
+              the masked ones run every clip unpadded (see pooled_models.py)
+  SAVE_FOLDS  directory: also save each fold's trainable weights there
+Writes code/results/w2v2_<backbone>_finetune[_pool_<POOL>]_preds.csv.
+GPU advised (~10-15 min per fold on T4 with POOL=mean).
 """
 import os
 
@@ -19,6 +23,7 @@ import torch.nn as nn
 from transformers import Wav2Vec2FeatureExtractor, Wav2Vec2Model
 
 from finetune_common import CLASSES, RESULTS, Data, env_int, run_cv
+from pooled_models import POOLS, W2V2Pooled
 
 MODELS = {"vi": "nguyenvulebinh/wav2vec2-base-vi", "en": "facebook/wav2vec2-base"}
 BACKBONE = os.environ["BACKBONE"]
@@ -26,7 +31,9 @@ MODEL_ID = MODELS[BACKBONE]
 FOLDS = [int(f) for f in os.environ.get("FOLDS", "0,1,2,3,4").split(",")]
 EPOCHS, BATCH, LIMIT = env_int("EPOCHS", 6), env_int("BATCH", 8), env_int("LIMIT", 0)
 LR, HEAD_LR, SEED = float(os.environ.get("LR", 2e-5)), 1e-3, 42
-OUT_CSV = os.path.join(RESULTS, f"w2v2_{BACKBONE}_finetune_preds.csv")
+POOL = os.environ.get("POOL", "mean")
+assert POOL in POOLS
+OUT_CSV = os.path.join(RESULTS, f"w2v2_{BACKBONE}_finetune{f'_pool_{POOL}' if POOL != 'mean' else ''}_preds.csv")
 
 torch.manual_seed(SEED)
 rng = np.random.default_rng(SEED)
@@ -45,18 +52,26 @@ class Classifier(nn.Module):
 
 
 def build():
-    model = Classifier().to(device)
-    head = list(model.head.parameters())
+    if POOL == "mean":
+        model = Classifier().to(device)
+        head = list(model.head.parameters())
+    else:
+        encoder = Wav2Vec2Model.from_pretrained(MODEL_ID)
+        encoder.freeze_feature_encoder()
+        model = W2V2Pooled(encoder, POOL, len(CLASSES)).to(device)
+        head = list(model.pool.parameters()) + list(model.head.parameters())
     body = [p for p in model.encoder.parameters() if p.requires_grad]
     return model, body, head
 
 
 def forward(model, batch):
+    if POOL != "mean":
+        return model(batch["x"], batch["len"])
     return model(batch["x"])
 
 
 fe = Wav2Vec2FeatureExtractor.from_pretrained(MODEL_ID)
 data = Data(fe, limit=LIMIT)
 print(f"device={device}  backbone={MODEL_ID}  normalize={fe.do_normalize}  folds={FOLDS}  "
-      f"epochs={EPOCHS}  batch={BATCH}  lr={LR}", flush=True)
+      f"epochs={EPOCHS}  batch={BATCH}  lr={LR}  pool={POOL}", flush=True)
 run_cv(build, forward, data, FOLDS, OUT_CSV, rng, device, EPOCHS, BATCH, LR, HEAD_LR)

@@ -57,6 +57,7 @@ class Data:
     def train_batch(self, rows, rng, device):
         """Random 3 s crop (zero-pad shorter clips); pitch cropped at the same place."""
         x = np.zeros((len(rows), CROP), dtype=np.float32)
+        lens = np.zeros(len(rows), dtype=np.int64)
         f0 = np.zeros((len(rows), CROP // HOP, 2), dtype=np.float32) if self.f0 is not None else None
         for j, (path, idx) in enumerate(zip(rows.wav_path, rows.idx)):
             w = self.wav(path)
@@ -65,19 +66,21 @@ class Data:
                 s = rng.integers(0, len(w) - CROP + 1)
                 w = w[s:s + CROP]
             x[j, :len(w)] = w
+            lens[j] = len(w)
             if f0 is not None:
                 p = self.f0[idx][s // HOP:s // HOP + CROP // HOP]
                 f0[j, :len(p)] = p
-        return {"x": torch.from_numpy(x).to(device),
+        return {"x": torch.from_numpy(x).to(device), "len": torch.from_numpy(lens).to(device),
                 "f0": None if f0 is None else torch.from_numpy(f0).to(device)}
 
     def one(self, path, idx, device):
-        """Whole utterance, padded to at least 3 s."""
+        """Whole utterance, padded to at least 3 s ("len" = real length, for the masked pools)."""
         w = self.wav(path)
         n = max(len(w), CROP)
         x = np.zeros(n, dtype=np.float32)
         x[:len(w)] = w
-        out = {"x": torch.from_numpy(x).reshape(1, -1).to(device), "f0": None}
+        out = {"x": torch.from_numpy(x).reshape(1, -1).to(device),
+               "len": torch.tensor([len(w)], device=device), "f0": None}
         if self.f0 is not None:
             p = np.zeros((n // HOP, 2), dtype=np.float32)
             src = self.f0[idx][:len(p)]
@@ -220,6 +223,9 @@ def run_cv(build, forward, data, folds, out_csv, rng, device, epochs, batch, lr,
         if len(man) > 1000:  # not a LIMIT smoke test
             os.makedirs(os.path.dirname(out_csv), exist_ok=True)
             pd.concat(all_preds).to_csv(out_csv, index=False)
+        if os.environ.get("SAVE_FOLDS"):  # per-fold weights for the frozen-encoder fusion runs
+            save_trainable(model, os.path.join(os.environ["SAVE_FOLDS"],
+                           os.path.basename(out_csv).replace("_preds.csv", f"_fold{fold}.pt")))
         del model
         if device.type == "cuda":
             torch.cuda.empty_cache()
@@ -239,9 +245,14 @@ def train_final(build, forward, data, rng, device, epochs, batch, lr, head_lr, s
     model, body, head = build()
     train(model, body, head, forward, data, tr, tr.iloc[:0], rng, device, epochs, batch, lr,
           head_lr, tag="final")
+    save_trainable(model, save_path)
+    return model
+
+
+def save_trainable(model, save_path):
+    """Save the trainable weights only (fp16); the frozen ones come from the pretrained model."""
     keep = {n for n, p in model.named_parameters() if p.requires_grad}
     state = {k: v.half() for k, v in model.state_dict().items() if k in keep}
-    os.makedirs(os.path.dirname(save_path), exist_ok=True)
+    os.makedirs(os.path.dirname(save_path) or ".", exist_ok=True)
     torch.save(state, save_path)
     print(f"saved {save_path}  ({sum(v.numel() for v in state.values()) / 1e6:.1f}M params)")
-    return model
