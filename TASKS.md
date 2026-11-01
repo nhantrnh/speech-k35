@@ -38,7 +38,7 @@ Tổng quan cho cả nhóm, có link để kiểm tra lại: [PROGRESS.md](PROGR
 | Mã | Người | Việc | Hạn |
 |---|---|---|---|
 | F1 | Nhân | Đọc lại báo cáo và slide (`report/slides.pdf`; file .pptx chỉ ở máy, tạo lại bằng `report/build/build_slides.js`) | 5/11 |
-| F2 | Nhân | Chia sẻ `code/models/exhubert_finetuned.pt` (673 MB) qua Drive nhóm | 3/11 |
+| F2 | Nhân | ✅ Model app đã lên Drive; link gửi trong nhóm chat (không để trên git). App tự tải nếu đặt `EXHUBERT_DRIVE_ID` | 3/11 |
 | F3 | Vỹ | Sửa Phần 2, 3b trong `report/report.md`; ảnh chụp app cho slide 9; video demo ≤ 3 phút | 12/11 (video 13/11) |
 | F4 | Quang | Sửa Phần 3a, 4 trong `report/report.md` | 12/11 |
 | F5 | Nhân | Ghép bản cuối: `python report/build/build_report.py` (cần `pip install pypandoc_binary`, Chrome) | 14/11 |

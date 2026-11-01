@@ -52,7 +52,7 @@ python app.py                                 # mở http://127.0.0.1:7860
 
 Hướng dẫn chạy ExHuBERT (máy cá nhân hoặc Kaggle): [code/EXHUBERT.md](code/EXHUBERT.md).
 
-App chỉ cần `code/models/` và `code/examples/` (đã có trong repo), không cần chạy các script trước.
+App chỉ cần `code/models/` và `code/examples/` (đã có trong repo), không cần chạy các script trước. Chế độ v2 cần thêm `code/models/exhubert_finetuned.pt` (674 MB, không có trong git). Link Drive của file được gửi trong nhóm chat. Có hai cách lấy file: tải tay rồi đặt vào `code/models/`, hoặc chạy `EXHUBERT_DRIVE_ID=<id trong link> python app.py`, khi đó app tự tải ở lần đầu và kiểm tra MD5. Thiếu file thì app vẫn chạy với chế độ v1.
 
 ## Kết quả hiện tại (5-fold chia theo người nói)
 

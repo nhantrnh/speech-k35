@@ -11,8 +11,10 @@ its own, exactly like a training clip.
     emotion2vec): 3 s window, step 1 s. Zero-shot ExHuBERT calls short clips
     aroused far more often than long ones (code/EXHUBERT.md 5e), so windows
     shorter than the 3 s training crops are avoided. Needs
-    models/exhubert_finetuned.pt (Kaggle run of script 17 with FINAL=1);
-    the mode is hidden when the file is missing. Slower on CPU (~1 s per window).
+    models/exhubert_finetuned.pt (Kaggle run of script 17 with FINAL=1, 674 MB):
+    downloaded on first run from the team's Google Drive when EXHUBERT_DRIVE_ID
+    holds the file id from the link shared in the team chat (MD5-checked; the
+    link is not kept in git); the mode is hidden when the file is still missing. Slower on CPU (~1 s per window).
 Encoding the whole file once is faster but gives each frame long-range context
 and file-level normalisation the classifier never saw; on a stitched
 neutral/angry/neutral clip it cut mean P(angry) in the angry part from 0.57 to 0.21.
@@ -35,6 +37,44 @@ from plotly.subplots import make_subplots
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SR = 16000
 EXHUBERT_PT = os.path.join(ROOT, "models", "exhubert_finetuned.pt")
+EXHUBERT_DRIVE_ID = os.environ.get("EXHUBERT_DRIVE_ID", "")  # from the Drive link shared in the team chat
+EXHUBERT_MD5 = "2f32b4730e2dd2c40ead88dabffda5d7"
+
+
+def fetch_exhubert():
+    """Download the fine-tuned ExHuBERT weights from Drive if they are not here yet.
+
+    Written to a .part file and renamed only when the MD5 matches, so an interrupted
+    or wrong download never leaves a broken model behind."""
+    if os.path.exists(EXHUBERT_PT) or os.environ.get("EXHUBERT_DOWNLOAD") == "0":
+        return
+    if not EXHUBERT_DRIVE_ID:
+        print(f"{EXHUBERT_PT} not found and EXHUBERT_DRIVE_ID not set; the v2 mode is hidden. "
+              "Set it to the file id from the team's Drive link, or put the file there by hand.")
+        return
+    import hashlib
+
+    import gdown
+
+    tmp = EXHUBERT_PT + ".part"
+    os.makedirs(os.path.dirname(EXHUBERT_PT), exist_ok=True)
+    print(f"Downloading {os.path.basename(EXHUBERT_PT)} from Google Drive (674 MB, first run only)...")
+    try:
+        gdown.download(id=EXHUBERT_DRIVE_ID, output=tmp, quiet=False)
+        md5 = hashlib.md5()
+        with open(tmp, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                md5.update(chunk)
+        if md5.hexdigest() != EXHUBERT_MD5:
+            raise ValueError(f"MD5 {md5.hexdigest()} != {EXHUBERT_MD5}")
+        os.replace(tmp, EXHUBERT_PT)
+    except Exception as e:  # app still runs with the v1 modes
+        print(f"ExHuBERT download failed ({e}); the v2 mode is hidden.")
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+fetch_exhubert()
 MODES = {  # mode -> (kind, model file, window s, step s)
     "Angry / không angry (v1, emotion2vec)": ("e2v", "angry_vs_other.joblib", 2.0, 0.25),
     "4 cảm xúc (v1, emotion2vec)": ("e2v", "four_class.joblib", 2.0, 0.25),
