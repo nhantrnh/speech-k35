@@ -14,9 +14,9 @@
 |---|---|---|---|---|
 | 1 | 30% | Thế giới và trong nước đang giải quyết thế nào. **≥5 bài Q1/Q2 hoặc hội nghị A/A\*, trong 3–5 năm gần đây**; đọc, tóm tắt, phân tích ưu/nhược điểm | ✅ **Đã chốt 5 + 1 bài** theo quy tắc, đọc toàn văn, có bản nộp [literature/report_part1_papers.md](literature/report_part1_papers.md) (§1.1) + bối cảnh trong nước (§1.2) | §1, §2 |
 | 2 | 20% | Chạy demo (được lấy code trên mạng) | ✅ emotion2vec trên ViSEC (UA 52,9) và **ExHuBERT trên ViSEC** (zero-shot 38,7 → fine-tune 59,5) | §4, §4b |
-| 3a | 30% | Hướng nghiên cứu: ablation study | Đã có: hiệu chỉnh, phân tích theo tầng, fine-tune, chia theo người nói so với theo câu. **Còn: chốt 2–3 ablation trong 7 ứng viên** (§6.0) | §4b, §6 |
-| 3b | | Hướng ứng dụng: web/app chạy được | Web app: ghi âm/upload → đường cảm xúc theo thời gian | §5 |
-| 4 | 20% | Chọn 1 giải pháp, phân tích chuyên sâu, đề xuất cải tiến, hoặc hoàn chỉnh app | **ExHuBERT** là giải pháp phân tích sâu. Đề xuất cải tiến: nhánh cao độ có xử lý thanh điệu (theo PCM) hoặc thích nghi miền không cần nhãn (theo Emo-DNA); app v2 dùng model tốt nhất | §4b, §6, §5 |
+| 3a | 30% | Hướng nghiên cứu: ablation study | ✅ 7 ablation có số: tầng emotion2vec, 4 cách dùng ExHuBERT, chia theo người nói/câu, E1, nhánh cao độ, ngôn ngữ pretrain, ghép model (report Phần 3a) | §4b, §6 |
+| 3b | | Hướng ứng dụng: web/app chạy được | ✅ App v2 (ExHuBERT fine-tune) + tab thời gian thực: ghi âm/upload → đường cảm xúc theo thời gian (report Phần 3b) | §5 |
+| 4 | 20% | Chọn 1 giải pháp, phân tích chuyên sâu, đề xuất cải tiến, hoặc hoàn chỉnh app | ✅ **ExHuBERT** là giải pháp phân tích sâu: phân tích lỗi, ghép với wav2vec2-vi đạt UA 0,622, điểm yếu phần đệm đã kiểm chứng + code sửa (report Phần 4) | §4b, §6, §5 |
 
 ## 1. Related work
 
@@ -358,4 +358,14 @@ Rủi ro: lỗi ASR, lỗi căn thời gian trên câu ngắn ~2 s. Cần kiểm
 - ExHuBERT trên ViSEC: zero-shot, hiệu chỉnh, phân tích theo tầng, fine-tune trên cả hai cách chia (§4b).
 - Tìm tài liệu lại ở nhiều nguồn; chốt 5 + 1 bài theo quy tắc; phân tích chéo; bản nộp Phần 1.
 
-Tiếp theo, làm lần lượt: (1) slide Phần 1 cho M2 → (2) chốt ablation (§6.0) → (3) chạy → (4) đưa model tốt nhất vào app.
+Đã xong 30/10–1/11:
+- Ablation #1 (nhánh cao độ) và #6 (ngôn ngữ pretrain), ghép model đạt **UA 0,622** ([code/EXHUBERT.md](code/EXHUBERT.md) §5f). Dừng chạy GPU cho đồ án.
+- App v2 (ExHuBERT) và tab thời gian thực.
+- Phân tích lỗi; phát hiện điểm yếu về phần đệm, đã kiểm chứng trên CPU; viết code sửa kèm test ([code/scripts/pooled_models.py](code/scripts/pooled_models.py)).
+- **Bản nháp báo cáo đủ các phần:**
+  - nguồn: [report/report.md](report/report.md);
+  - bản ghép có Phần 1: `report/report_full.{md,docx,pdf}`, tạo bằng `report/build/build_report.py`.
+- **Slide 13 trang:** [report/slides.pptx](report/slides.pptx).
+- Proposal paper: [paper/PROPOSAL.md](paper/PROPOSAL.md).
+
+Còn lại đến 15/11 (không cần GPU): nhóm đọc và sửa báo cáo, slide; kiểm tra biểu đồ trong slide bằng PowerPoint; ảnh chụp app cho slide 9; video demo; chia sẻ model app qua Drive; nộp bài. Chi tiết: [TASKS.md](TASKS.md) mục 0.

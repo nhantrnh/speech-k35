@@ -6,7 +6,7 @@
 | **Repo** | https://github.com/nhantrnh/speech-k35 |
 | **Giả định công sức** | ~4 giờ/người/ngày trong tuần, ~6 giờ/người/ngày cuối tuần |
 | **Nguyên tắc** | **Cả nhóm đọc paper trước** (26–27/10), thống nhất khoảng trống rồi mới làm kỹ thuật (từ 28/10) |
-| **Cập nhật gần nhất** | 29/10/2026, xem mục 0 |
+| **Cập nhật gần nhất** | 01/11/2026, xem mục 0 |
 
 | Thành viên | Vai trò | Phụ trách sau giai đoạn đọc |
 |---|---|---|
@@ -16,7 +16,40 @@
 
 ---
 
-## 0. Cập nhật 29/10/2026
+## 0. Cập nhật 01/11/2026
+
+Tổng quan cho cả nhóm, có link để kiểm tra lại: [PROGRESS.md](PROGRESS.md).
+
+### Đã xong (30/10–1/11)
+
+| Việc | Kết quả | Link |
+|---|---|---|
+| Ablation #1 (cao độ), #6 (ngôn ngữ pretrain), ghép model | Cao độ không giúp; tiếng Việt hơn tiếng Anh +3,2 UA; **ghép ExHuBERT + wav2vec2-vi đạt UA 0,622, thắng 5/5 fold** | [code/EXHUBERT.md](code/EXHUBERT.md) §5f |
+| App v2 + tab thời gian thực | ExHuBERT fine-tune; bắt được đoạn giận ở cả hai câu mẫu | [code/app.py](code/app.py) |
+| Phân tích lỗi + điểm yếu về phần đệm | Đã kiểm chứng trên CPU; code sửa + 17 test | [report/report.md](report/report.md) Phần 4 |
+| **Bản nháp báo cáo đủ các phần** (thay N5) | Nguồn `report/report.md`; bản ghép có Phần 1: `report/report_full.{md,docx,pdf}` (24 trang) | [report/](report/) |
+| **Slide** (thay N3 và D4 bản nháp) | 13 slide, có ghi chú cho người trình bày | [report/slides.pptx](report/slides.pptx) |
+| Proposal paper (ngoài đồ án) | Kế hoạch ablation có điểm dừng, làm sau 15/11 | [paper/PROPOSAL.md](paper/PROPOSAL.md) |
+
+**Không chạy thêm GPU cho đồ án.**
+
+### Việc còn lại đến 15/11
+
+| Mã | Người | Việc | Hạn |
+|---|---|---|---|
+| F1 | Nhân | Đọc lại báo cáo và slide; kiểm tra biểu đồ slide 2, 5, 6, 7 bằng PowerPoint (Keynote không hiện) | 5/11 |
+| F2 | Nhân | Chia sẻ `code/models/exhubert_finetuned.pt` (673 MB) qua Drive nhóm | 3/11 |
+| F3 | Vỹ | Sửa Phần 2, 3b trong `report/report.md`; ảnh chụp app cho slide 9; video demo ≤ 3 phút | 12/11 (video 13/11) |
+| F4 | Quang | Sửa Phần 3a, 4 trong `report/report.md` | 12/11 |
+| F5 | Nhân | Ghép bản cuối: `python report/build/build_report.py` (cần `pip install pypandoc_binary`, Chrome) | 14/11 |
+| F6 | Cả nhóm | Tập trình bày theo ghi chú trong slide | 14/11 |
+| F7 | Nhân | Nộp bài | 15/11 23:59 |
+
+**Quy tắc sửa báo cáo:** chỉ sửa `report/report.md` và `literature/report_part1_papers.md`. Các file `report_full.*` được tạo lại bằng script, không sửa tay.
+
+---
+
+## 0b. Cập nhật 29/10/2026
 
 ### Đã xong (26–29/10)
 
