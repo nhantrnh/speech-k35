@@ -10,8 +10,8 @@ const OUT = process.argv[2];
 const chartPng = (n) => require("path").join(__dirname, "charts", `${n}.png`);
 const THEME = {
   name: "ViSEC SER",
-  headFontFace: "Calibri",
-  bodyFontFace: "Calibri",
+  headFontFace: "Arial",
+  bodyFontFace: "Arial",
   colors: {
     dk1: "1B2333", lt1: "FFFFFF", dk2: "3B4A63", lt2: "EEF1F6",
     accent1: "D1495B", // angry
@@ -22,6 +22,9 @@ const THEME = {
     hlink: "1D7A8C", folHlink: "6B7A8F",
   },
 };
+// Every text run names its font: Keynote (and so the PDF export) ignores theme fonts and falls back
+// to Calibri + Helvetica for Vietnamese letters with two diacritics.
+const FONT = "Arial";
 const HEX = THEME.colors;
 const EMO = { angry: HEX.accent1, happy: HEX.accent2, neutral: HEX.accent3, sad: HEX.accent4 };
 
@@ -37,9 +40,9 @@ pres.defineSlideMaster({
   title: "TITLE_DARK",
   background: { color: C.text1 },
   objects: [
-    { placeholder: { options: { name: "title", type: "title", x: M, y: 2.2, w: W - 2 * M, h: 1.6,
+    { placeholder: { options: { name: "title", type: "title", fontFace: FONT, x: M, y: 2.2, w: W - 2 * M, h: 1.6,
       fontSize: 40, bold: true, color: C.background1, valign: "bottom", align: "left" }, text: "" } },
-    { placeholder: { options: { name: "body", type: "body", x: M, y: 4.0, w: W - 2 * M, h: 2.9,
+    { placeholder: { options: { name: "body", type: "body", fontFace: FONT, x: M, y: 4.0, w: W - 2 * M, h: 2.9,
       fontSize: 20, color: C.background2, valign: "top" }, text: "" } },
   ],
 });
@@ -48,14 +51,14 @@ pres.defineSlideMaster({
   background: { color: C.background1 },
   margin: [0.5, 0.6, 0.6, 0.6],
   objects: [
-    { placeholder: { options: { name: "title", type: "title", x: M, y: 0.35, w: W - 2 * M, h: 0.9,
+    { placeholder: { options: { name: "title", type: "title", fontFace: FONT, x: M, y: 0.35, w: W - 2 * M, h: 0.9,
       fontSize: 34, bold: true, color: C.text1, valign: "middle", align: "left" }, text: "" } },
   ],
   slideNumber: { x: W - 1.0, y: 7.0, w: 0.5, h: 0.3, fontSize: 10, color: HEX.accent6 },
 });
 
 let n = 0;
-const tb = (o) => ({ isTextBox: true, margin: 0, objectName: `t${++n}`, ...o });
+const tb = (o) => ({ isTextBox: true, margin: 0, fontFace: FONT, objectName: `t${++n}`, ...o });
 const box = (slide, x, y, w, h, fill) =>
   slide.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, fill: { color: fill }, rectRadius: 0.08,
     line: { type: "none" }, objectName: `s${++n}` });
@@ -192,8 +195,8 @@ s.addNotes("Thí nghiệm E1 trả lời vì sao zero-shot đoán quá nhiều c
 // 8. Ablation ----------------------------------------------------------------
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Phần 2–3: Demo và ablation" });
 s.addText("Chỉ có ghép hai model là cải thiện rõ", { placeholder: "title" });
-const hdr = { bold: true, color: HEX.lt1, fill: { color: HEX.dk1 }, fontSize: 14, valign: "middle" };
-const cell = (t, o = {}) => ({ text: t, options: { fontSize: 14, color: HEX.dk1, valign: "middle", ...o } });
+const hdr = { fontFace: FONT, bold: true, color: HEX.lt1, fill: { color: HEX.dk1 }, fontSize: 14, valign: "middle" };
+const cell = (t, o = {}) => ({ text: t, options: { fontFace: FONT, fontSize: 14, color: HEX.dk1, valign: "middle", ...o } });
 const rows = [
   [{ text: "Hệ thống", options: hdr }, { text: "UA", options: { ...hdr, align: "center" } },
     { text: "So với ExHuBERT [KTC 95%]", options: { ...hdr, align: "center" } }, { text: "Fold thắng", options: { ...hdr, align: "center" } }],
@@ -206,7 +209,7 @@ const rows = [
     cell("+0,027 [+0,012; +0,043]", { align: "center", bold: true, color: HEX.accent1 }), cell("5/5", { align: "center", bold: true, color: HEX.accent1 })],
 ];
 s.addTable(rows, { x: M, y: 1.55, w: 12.1, colW: [5.0, 1.4, 3.9, 1.8], rowH: 0.55, border: { type: "solid", color: "DDE2EA", pt: 0.75 },
-  fill: { color: "FFFFFF" }, fontFace: "Calibri", objectName: "tbl_ablation" });
+  fill: { color: "FFFFFF" }, fontFace: "Arial", objectName: "tbl_ablation" });
 const take = [["Cao độ", "không có ý nghĩa thống kê"], ["Pretrain tiếng Việt", "+3,2 UA so với tiếng Anh, 5/5 fold"], ["Hai model bổ sung nhau", "ExHuBERT tốt ở giận; wav2vec2-vi tốt ở bình thường, buồn"]];
 take.forEach(([h, b], i) => {
   const x = M + i * 4.1;
@@ -237,7 +240,7 @@ const appRows = [
     cell("Bắt được đoạn giận", { align: "center", bold: true, color: HEX.accent4 })],
 ];
 s.addTable(appRows, { x: M, y: 3.35, w: 7.6, colW: [3.6, 2.0, 2.0], rowH: 0.55, border: { type: "solid", color: "DDE2EA", pt: 0.75 },
-  fill: { color: "FFFFFF" }, fontFace: "Calibri", objectName: "tbl_app" });
+  fill: { color: "FFFFFF" }, fontFace: "Arial", objectName: "tbl_app" });
 box(s, 8.6, 3.35, 4.1, 3.3, HEX.lt2);
 s.addText([
   { text: "Tab thời gian thực", options: { bold: true, breakLine: true } },
@@ -246,7 +249,7 @@ s.addText([
   { text: "Bài học thiết kế", options: { bold: true, breakLine: true } },
   { text: "Encode cả file một lần nhanh gấp 10 nhưng sai: P(giận) chỉ 0,21. Encode từng cửa sổ: 0,57." },
 ], tb({ x: 8.85, y: 3.55, w: 3.6, h: 2.9, fontSize: 15, color: C.text1, valign: "top" }));
-s.addText("Chạy: cd code && python app.py  →  http://127.0.0.1:7860", tb({ x: M, y: 5.3, w: 7.6, h: 0.4, fontSize: 13, color: C.text2, fontFace: "Courier New" }));
+s.addText("Chạy: cd code && python app.py  →  http://127.0.0.1:7860", tb({ x: M, y: 5.3, w: 7.6, h: 0.4, fontSize: 13, color: C.text2, fontFace: "Arial" }));
 s.addNotes("Demo trực tiếp ở đây: mở app, chạy hai câu mẫu, rồi thử tab thời gian thực. Nói rõ câu mẫu thành công được chọn, không đại diện cho mọi người nói. Ranh giới cảm xúc trễ khoảng 1 giây do cửa sổ 3 giây.");
 
 // 10. Error analysis ---------------------------------------------------------
@@ -259,10 +262,10 @@ const shade = (v) => (v >= 40 ? HEX.dk1 : v >= 20 ? "8D99AE" : v >= 10 ? "C9D1DD
 const cmRows = [[{ text: "Thật \\ Đoán", options: { ...hdr, fontSize: 13 } },
   ...names.map((c) => ({ text: c, options: { ...hdr, align: "center", fill: { color: EMO[c] } } }))]];
 cm.forEach((r, i) => cmRows.push([{ text: names[i], options: { ...hdr, fill: { color: EMO[names[i]] } } },
-  ...r.map((v) => ({ text: v.toFixed(1).replace(".", ","), options: { fontSize: 16, bold: v >= 20, align: "center", valign: "middle",
+  ...r.map((v) => ({ text: v.toFixed(1).replace(".", ","), options: { fontFace: FONT, fontSize: 16, bold: v >= 20, align: "center", valign: "middle",
     color: v >= 20 ? HEX.lt1 : HEX.dk1, fill: { color: shade(v) } } }))]));
 s.addTable(cmRows, { x: M, y: 1.6, w: 6.6, colW: [1.8, 1.2, 1.2, 1.2, 1.2], rowH: 0.8, border: { type: "solid", color: "FFFFFF", pt: 2 },
-  fontFace: "Calibri", objectName: "tbl_cm" });
+  fontFace: "Arial", objectName: "tbl_cm" });
 s.addText("Ma trận nhầm lẫn của bản ghép (%), hàng là nhãn thật", tb({ x: M, y: 5.75, w: 6.6, h: 0.35, fontSize: 12, italic: true, color: C.text2 }));
 const err = [["62%", "số lỗi là nhầm mức kích động (vui ↔ bình thường, bình thường ↔ giận)"],
   ["0,543", "UA của ExHuBERT trên câu ≤ 1,5 giây, thấp nhất theo độ dài (câu 2–3 giây: 0,594)"],
