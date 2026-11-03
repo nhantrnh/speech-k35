@@ -81,6 +81,9 @@ MODES = {  # mode -> (kind, model file, window s, step s)
 }
 if os.path.exists(EXHUBERT_PT):
     MODES = {"4 cảm xúc (v2, ExHuBERT fine-tune)": ("exhubert", EXHUBERT_PT, 3.0, 1.0), **MODES}
+# Default: emotion2vec. ExHuBERT scores higher on ViSEC but, fine-tuned on film clips, was confidently
+# wrong on the team's own microphone recordings (report 3b.6); the frozen emotion2vec held up better.
+DEFAULT_MODE = "4 cảm xúc (v1, emotion2vec)"
 EXHUBERT_CLASSES = ["angry", "happy", "neutral", "sad"]  # order used by scripts 17 / finetune_common
 COLORS = {
     "angry": "#d62728",
@@ -141,46 +144,85 @@ def encode_windows(windows, batch_size=16):
     return np.concatenate(out)
 
 
+SPEECH_FLOOR_DB = -50.0  # quieter than this is never speech
+SPEECH_REL = 0.1  # a speech frame is at least 10% of the loud (95th percentile) frames' RMS
+MIN_SPEECH = 0.4  # windows with less speech than this are not scored
+
+
+def speech_threshold(wav):
+    """RMS level separating speech from silence / room noise in this recording."""
+    rms = librosa.feature.rms(y=wav, frame_length=400, hop_length=160)[0]
+    return max(SPEECH_REL * np.percentile(rms, 95), 10 ** (SPEECH_FLOOR_DB / 20))
+
+
+def speech_ratio(w, thr):
+    """Share of 10 ms frames in w that are louder than thr."""
+    return float(np.mean(librosa.feature.rms(y=w, frame_length=400, hop_length=160)[0] > thr))
+
+
+def smooth3(probs):
+    """Mean over 3 neighbouring windows, ignoring unscored (NaN) ones."""
+    ok = ~np.isnan(probs[:, 0])
+    vals, cnt = np.nan_to_num(probs), ok.astype(float)
+    k = np.ones(3)
+    num = np.stack([np.convolve(vals[:, c], k, mode="same") for c in range(probs.shape[1])], axis=1)
+    den = np.convolve(cnt, k, mode="same")[:, None]
+    return np.where(ok[:, None], num / np.maximum(den, 1), np.nan)
+
+
 def emotion_timeline(wav, mode):
     """Sliding-window class probabilities.
 
-    Returns (centre times, probs[n_windows, n_classes], overall probs, classes).
+    Windows that are mostly silence or room noise are not scored (NaN, a gap in the
+    plot) and do not count in the overall emotion: each window is normalised on its
+    own, so a near-silent one would otherwise be amplified and classified like speech.
+    Returns (centre times, probs[n_windows, n_classes], overall probs, classes, step, scored, total).
     """
     kind, _, win_s, hop_s = MODES[mode]
     # short clips: smaller step so the timeline still has ~8 points (cheap: few windows anyway)
     hop_s = min(hop_s, max(0.25, (len(wav) / SR - win_s) / 8))
     win, hop = int(win_s * SR), int(hop_s * SR)
     if len(wav) <= win:
-        starts, windows = [0], [np.pad(wav, (0, win - len(wav))) if kind == "exhubert" else wav]
+        # no zero-padding up to the window: it shifts ExHuBERT's pooled features (report 4.3), and on
+        # held-out speakers 2/15, clips < 3 s scored UA 0.616 unpadded vs 0.602 padded
+        starts, windows = [0], [wav]
     else:
         starts = list(range(0, len(wav) - win + 1, hop))
         windows = [wav[s : s + win] for s in starts]
+    thr = speech_threshold(wav)
+    keep = np.array([speech_ratio(wav[s : s + win], thr) >= MIN_SPEECH for s in starts])
+    if not keep.any():  # nothing loud enough: score everything rather than nothing
+        keep[:] = True
+    kept = [w for w, k in zip(windows, keep) if k]
     if kind == "e2v":
         clf = _classifiers[mode]
         classes = list(clf.classes_)
-        embs = encode_windows(windows)
-        probs = clf.predict_proba(embs)
+        embs = encode_windows(kept)
+        scored = clf.predict_proba(embs)
         overall = clf.predict_proba(embs.mean(axis=0, keepdims=True))[0]
     else:
         classes = EXHUBERT_CLASSES
-        probs = exhubert_probs(windows)
-        overall = probs.mean(axis=0)
-    if len(probs) >= 3:  # light smoothing over 3 neighbouring windows
-        kernel = np.ones(3) / 3
-        padded = np.pad(probs, ((1, 1), (0, 0)), mode="edge")
-        probs = np.stack([np.convolve(padded[:, c], kernel, mode="valid") for c in range(probs.shape[1])], axis=1)
+        scored = exhubert_probs(kept)
+        overall = scored.mean(axis=0)
+    probs = np.full((len(windows), len(classes)), np.nan)
+    probs[keep] = scored
+    probs = smooth3(probs)
     centres = np.array([(s + min(len(windows[0]), len(wav)) / 2) / SR for s in starts])
-    # hold the first / last window's value out to the clip edges so the lines span the whole clip
+    # hold the first / last scored window's value out to the clip edges
+    first, last = np.flatnonzero(keep)[[0, -1]]
     centres = np.concatenate([[0.0], centres, [len(wav) / SR]])
-    probs = np.concatenate([probs[:1], probs, probs[-1:]])
-    return centres, probs, overall, classes, hop_s
+    probs = np.concatenate([probs[first:first + 1], probs, probs[last:last + 1]])
+    return centres, probs, overall, classes, hop_s, int(keep.sum()), len(keep)
 
 
-def clean_f0(wav):
-    """pYIN contour without the usual microphone artefacts: octave jumps (more than ~5
-    semitones from the local median in log-F0) and voiced runs shorter than 50 ms are dropped."""
+def clean_f0(wav, thr=None):
+    """pYIN contour without the usual microphone artefacts: frames quieter than the speech
+    threshold, octave jumps (more than ~5 semitones from the local median in log-F0) and
+    voiced runs shorter than 50 ms are dropped."""
     f0, voiced, _ = librosa.pyin(wav, fmin=65, fmax=600, sr=SR, frame_length=1024, hop_length=160)
-    f0 = np.where(voiced, f0, np.nan)
+    rms = librosa.feature.rms(y=wav, frame_length=1024, hop_length=160)[0][:len(f0)]
+    loud = rms > (speech_threshold(wav) if thr is None else thr)
+    f0 = np.where(voiced & loud, f0, np.nan)
     logf = np.log2(f0)
     med = np.array([np.nanmedian(logf[max(0, i - 10):i + 11]) if not np.isnan(logf[i]) else np.nan
                     for i in range(len(logf))])
@@ -203,7 +245,8 @@ def build_figure(f0_times, f0, centres, probs, classes, selected):
     )
 
     # Panel 1: dominant emotion at each pitch frame (probabilities interpolated in time)
-    interp = np.stack([np.interp(f0_times, centres, probs[:, c]) for c in range(len(classes))], axis=1)
+    ok = ~np.isnan(probs[:, 0])  # unscored (silent) windows are skipped
+    interp = np.stack([np.interp(f0_times, centres[ok], probs[ok, c]) for c in range(len(classes))], axis=1)
     dominant = np.array(classes)[interp.argmax(axis=1)]
     for cls in classes:
         mask = dominant == cls
@@ -250,15 +293,15 @@ def analyze(audio_path, mode, selected):
     if duration < 0.5:
         raise gr.Error("Audio quá ngắn (cần ít nhất 0,5 giây).")
 
-    centres, probs, overall, classes, hop_s = emotion_timeline(wav, mode)
+    centres, probs, overall, classes, hop_s, n_scored, n_win = emotion_timeline(wav, mode)
     win_s = MODES[mode][2]
 
     f0, f0_times = clean_f0(wav)
 
     result = dict(f0_times=f0_times, f0=f0, centres=centres, probs=probs, classes=classes)
     summary = {DISPLAY[c]: float(p) for c, p in zip(classes, overall)}
-    info = (f"Độ dài {duration:.1f} s · {len(centres)} cửa sổ {win_s:g} s (bước {hop_s:g} s) · "
-            f"{int(np.sum(~np.isnan(f0)))} khung có cao độ")
+    info = (f"Độ dài {duration:.1f} s · chấm {n_scored}/{n_win} cửa sổ {win_s:g} s (bước {hop_s:g} s; "
+            f"bỏ cửa sổ có dưới {MIN_SPEECH:.0%} tiếng nói) · {int(np.sum(~np.isnan(f0)))} khung có cao độ")
     return summary, redraw(result, selected), info, result
 
 
@@ -313,24 +356,30 @@ def live_update(chunk, state, mode):
                      f0=np.zeros(0), f0_t=np.zeros(0), classes=None)
     state["buf"] = np.concatenate([state["buf"], x])[-int(LIVE_MAX_S * SR):]
     buf, win = state["buf"], int(MODES[mode][2] * SR)
+    thr = speech_threshold(buf)  # from everything heard so far, so a silent second is not rescaled
     while len(buf) - state["scored"] >= int(LIVE_STEP_S * SR):
         state["scored"] += int(LIVE_STEP_S * SR)
         end = state["scored"]
         w = buf[max(0, end - win):end]
-        if len(w) < win and MODES[mode][0] == "exhubert":
-            w = np.pad(w, (win - len(w), 0))
-        p, state["classes"] = window_probs(w, mode)
+        state["classes"] = state["classes"] or mode_classes(mode)
+        if speech_ratio(w, thr) < MIN_SPEECH:  # silence / room noise: leave a gap
+            p = np.full(len(state["classes"]), np.nan)
+        else:  # the first seconds are scored as they are, not padded to the window
+            p, state["classes"] = window_probs(w, mode)
         state["centres"].append(max(0.0, end - win / 2) / SR if end >= win else end / (2 * SR))
         state["probs"].append(p)
         seg = buf[max(0, end - int(LIVE_STEP_S * SR)):end]
-        f0, t = clean_f0(seg)
+        f0, t = clean_f0(seg, thr)
         state["f0"] = np.concatenate([state["f0"], f0])
         state["f0_t"] = np.concatenate([state["f0_t"], t + (end - len(seg)) / SR])
     if not state["probs"]:
         return gr.skip(), gr.skip(), f"Đang nghe… {len(buf) / SR:.1f} s", state
     classes, probs = state["classes"], np.array(state["probs"])
+    scored = ~np.isnan(probs[:, 0])
+    if not scored.any():
+        return gr.skip(), gr.skip(), f"Chưa nghe thấy tiếng nói… {len(buf) / SR:.1f} s", state
     fig = build_figure(state["f0_t"], state["f0"], np.array(state["centres"]), probs, classes, classes)
-    last = {DISPLAY[c]: float(v) for c, v in zip(classes, probs[-1])}
+    last = {DISPLAY[c]: float(v) for c, v in zip(classes, probs[scored][-1])}
     info = f"{len(buf) / SR:.1f} s · {len(probs)} lần dự đoán · cửa sổ {MODES[mode][2]:g} s gần nhất, mỗi {LIVE_STEP_S:g} s"
     return fig, last, info, state
 
@@ -351,8 +400,8 @@ with gr.Blocks(title="Cảm xúc giọng nói tiếng Việt") as demo:
         with gr.Row():
             with gr.Column(scale=1):
                 audio = gr.Audio(sources=["microphone", "upload"], type="filepath", label="Giọng nói")
-                mode = gr.Radio(list(MODES), value=list(MODES)[0], label="Chế độ")
-                default_names = [DISPLAY[c] for c in mode_classes(list(MODES)[0])]
+                mode = gr.Radio(list(MODES), value=DEFAULT_MODE, label="Chế độ")
+                default_names = [DISPLAY[c] for c in mode_classes(DEFAULT_MODE)]
                 # Start with every possible name as a valid choice so requests that arrive before
                 # (or without) the page-load update still validate; mode changes narrow the list.
                 selected = gr.CheckboxGroup(choices=list(dict.fromkeys(DISPLAY.values())), value=default_names,
@@ -377,7 +426,7 @@ with gr.Blocks(title="Cảm xúc giọng nói tiếng Việt") as demo:
         )
         with gr.Row():
             with gr.Column(scale=1):
-                live_mode = gr.Radio(list(MODES), value=list(MODES)[-1], label="Chế độ")
+                live_mode = gr.Radio(list(MODES), value=DEFAULT_MODE, label="Chế độ")
                 live_audio = gr.Audio(sources=["microphone"], streaming=True, type="numpy", label="Micro")
                 live_label = gr.Label(label="Cảm xúc ở cửa sổ gần nhất")
                 live_info = gr.Markdown("Bấm ghi âm và bắt đầu nói.")

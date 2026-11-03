@@ -106,8 +106,8 @@ App có hai model:
 
 | Model | Cách chạy | Cửa sổ / bước | Cần file |
 |---|---|---|---|
-| v2: ExHuBERT fine-tune (mặc định) | trên toàn bộ người nói, trừ speaker 2 và 15 | 3 s / 1 s | `code/models/exhubert_finetuned.pt` (673 MB, **không có trong git**, Nhân gửi qua Drive) |
-| v1: emotion2vec + LogisticRegression | phân loại trên embedding | 2 s / 0,25 s | có sẵn trong repo |
+| v2: ExHuBERT fine-tune | trên toàn bộ người nói, trừ speaker 2 và 15 | 3 s / 1 s | `code/models/exhubert_finetuned.pt` (673 MB, **không có trong git**, Nhân gửi qua Drive) |
+| v1: emotion2vec + LogisticRegression (mặc định) | phân loại trên embedding | 2 s / 0,25 s | có sẵn trong repo |
 
 - **Hai câu mẫu** ở [code/examples/](code/examples/): ghép neutral → angry → neutral của speaker 2 và speaker 15.
 - **Model nào bắt được đoạn angry:**

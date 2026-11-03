@@ -174,8 +174,10 @@ Code: [code/app.py](../code/app.py) (Gradio + Plotly). Chạy: `cd code && pytho
 
 | Chế độ | Model | Cửa sổ / bước | Ghi chú |
 |---|---|---|---|
-| **v2 (mặc định)** | ExHuBERT fine-tune trên mọi người nói trừ speaker 2 và 15 (hai người dùng làm câu mẫu), 4 epoch | 3 giây / 1 giây | Câu ngắn thì tự giảm bước, tối thiểu 0,25 giây; tải model khi cần lần đầu |
-| v1 | emotion2vec+base + LogisticRegression | 2 giây / 0,25 giây | Nhẹ, nhanh |
+| v2 | ExHuBERT fine-tune trên mọi người nói trừ speaker 2 và 15 (hai người dùng làm câu mẫu), 4 epoch | 3 giây / 1 giây | Câu ngắn thì tự giảm bước, tối thiểu 0,25 giây; tải model khi cần lần đầu |
+| **v1 (mặc định)** | emotion2vec+base + LogisticRegression | 2 giây / 0,25 giây | Nhẹ, nhanh; ổn định hơn với giọng thu thật (mục 3b.6) |
+
+v2 đạt UA cao hơn trên ViSEC, nhưng với giọng thu bằng micro thì v1 đúng hơn (mục 3b.6), nên app mặc định dùng v1.
 
 ### 3b.3 Pipeline
 1. Âm thanh được chuyển về 16 kHz, một kênh.
@@ -204,7 +206,21 @@ Hai câu mẫu trong [code/examples/](../code/examples/), ghép neutral → angr
 - Câu mẫu thành công được **chọn**, không đại diện cho mọi người nói.
 - Ranh giới cảm xúc trễ hoặc mờ khoảng ±1 giây, do cửa sổ 2–3 giây.
 - Model 4 lớp đạt UA khoảng 0,6, nên đường xác suất còn nhiễu, nhất là giữa happy và neutral.
-- Đoạn ghi âm ngắn hơn 3 giây được đệm số 0. Phần 4 cho thấy phần đệm làm thay đổi biểu diễn (mục 4.3).
+- Đoạn ghi âm ngắn hơn cửa sổ được chấm nguyên trạng, **không đệm số 0**, vì phần đệm làm thay đổi biểu diễn (mục 4.3). Trên các câu ngắn hơn 3 giây của speaker 2 và 15 (304 câu), không đệm cho UA 0,616, còn đệm cho 0,602.
+- Cửa sổ chủ yếu là im lặng hoặc tiếng ồn (dưới 40% khung có tiếng nói) không được chấm. Mỗi cửa sổ được chuẩn hoá riêng, nên nếu chấm thì tiếng ồn bị khuếch đại và bị phân loại như tiếng nói.
+- **Giọng thu thật (ngoài ViSEC).** Nhóm thử ba đoạn ghi âm bằng micro:
+
+| Đoạn ghi âm | Nhãn | v2 (ExHuBERT) | v1 (emotion2vec, 4 lớp) |
+|---|---|---|---|
+| 73 (1,8 giây) | chưa gán | sad 0,94 | angry 0,56 |
+| 75 (5,9 giây) | happy | **angry 0,67** (sai) | happy 0,28 (đúng, sát nút) |
+| 76 (10,3 giây) | sad | **happy 0,82** (sai) | sad 0,39 (đúng) |
+
+  - ExHuBERT sai và rất tự tin: cả 9 cửa sổ của đoạn 75 đều ra angry, cả 9 cửa sổ của đoạn 76 đều ra happy.
+  - Bỏ cửa sổ im lặng không đổi kết quả, vì các đoạn này gần như toàn tiếng nói. Lỗi nằm ở model, không phải ở app.
+  - **Giải thích khả dĩ:** v2 fine-tune cả encoder trên khoảng 5.000 clip phim nên học cả những dấu hiệu riêng của ViSEC (cách thu, cách mix, lối diễn). v1 giữ nguyên encoder emotion2vec, vốn học từ nhiều nguồn, và chỉ học thêm một bộ phân loại tuyến tính. Điều này khớp với ba quan sát đã có: v2 tự tin quá mức (ECE 0,178, mục 4.1), ExHuBERT nghe giọng đọc tiếng Việt thu bằng micro thành kích động (E1, mục 3a.4), và nhầm happy thành angry là lỗi phổ biến của nó ngay trên ViSEC.
+  - **Giới hạn:** chỉ 3 đoạn ghi âm, nên đây là dấu hiệu, chưa phải kết luận. Cần một bộ vài chục câu thu thật có nhãn để đo UA ngoài miền.
+- Vì vậy UA trong báo cáo là UA **trên ViSEC** (giọng diễn trong phim). Model tốt nhất trên ViSEC chưa chắc là model tốt nhất ngoài đời.
 - App phân tích một người nói. Phân tích hội thoại nhiều người là hướng phát triển (Phần 5).
 
 ---
