@@ -174,7 +174,7 @@ Code: [code/app.py](../code/app.py) (Gradio + Plotly). Chạy: `cd code && pytho
 
 | Chế độ | Model | Cửa sổ / bước | Ghi chú |
 |---|---|---|---|
-| v2 | ExHuBERT fine-tune trên mọi người nói trừ speaker 2 và 15 (hai người dùng làm câu mẫu), 4 epoch | 3 giây / 1 giây | Câu ngắn thì tự giảm bước, tối thiểu 0,25 giây; tải model khi cần lần đầu |
+| v2 | ExHuBERT fine-tune trên mọi người nói trừ speaker 2 và 15 (hai người dùng làm câu mẫu), 3 epoch, không có validation nên giữ epoch cuối (khác model đánh giá 5 fold: 4 epoch, chọn epoch theo validation) | 3 giây / 1 giây | Câu ngắn thì tự giảm bước, tối thiểu 0,25 giây; tải model khi cần lần đầu |
 | **v1 (mặc định)** | emotion2vec+base + LogisticRegression | 2 giây / 0,25 giây | Nhẹ, nhanh; ổn định hơn với giọng thu thật (mục 3b.6) |
 
 v2 đạt UA cao hơn trên ViSEC, nhưng với giọng thu bằng micro thì v1 đúng hơn (mục 3b.6), nên app mặc định dùng v1.

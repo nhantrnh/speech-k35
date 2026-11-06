@@ -360,7 +360,7 @@ Cùng công thức fine-tune ExHuBERT, chỉ đổi cách chia ([exhubert_finetu
 - **Kết luận:** bản tiếng Việt hơn bản tiếng Anh **+0,032 [+0,008; +0,062], thắng 5/5 fold**. Bản tiếng Việt ngang ExHuBERT, dù ExHuBERT lớn hơn khoảng 7 lần và đã học cảm xúc trên 37 bộ dữ liệu.
 
 ## 3a.7 Ghép hai model
-- **Cách làm:** lấy trung bình xác suất của ExHuBERT và wav2vec2-vi, không chỉnh trọng số.
+- **Cách làm:** lấy trung bình xác suất của ExHuBERT và wav2vec2-vi, không chỉnh trọng số ([21_ensemble.py](https://github.com/nhantrnh/speech-k35/blob/main/code/scripts/21_ensemble.py) → [ensemble_exhubert_w2v2vi_preds.csv](https://github.com/nhantrnh/speech-k35/blob/main/code/results/ensemble_exhubert_w2v2vi_preds.csv)).
 - **Kết quả:** **UA 0,622 ± 0,050**, so với ExHuBERT +0,027 [+0,012; +0,043], **thắng 5/5 fold**. Đây là kết quả tốt nhất của nhóm, và là cải tiến duy nhất có ý nghĩa thống kê.
 - **Lưu ý:** quyết định ghép hai model này được đưa ra sau khi đã thấy kết quả từng model, nên đây là phân tích bổ sung, không phải giả thuyết đặt trước.
 
@@ -393,7 +393,7 @@ Code: [code/app.py](https://github.com/nhantrnh/speech-k35/blob/main/code/app.py
 
 | Chế độ | Model | Cửa sổ / bước | Ghi chú |
 |---|---|---|---|
-| v2 | ExHuBERT fine-tune trên mọi người nói trừ speaker 2 và 15 (hai người dùng làm câu mẫu), 4 epoch | 3 giây / 1 giây | Câu ngắn thì tự giảm bước, tối thiểu 0,25 giây; tải model khi cần lần đầu |
+| v2 | ExHuBERT fine-tune trên mọi người nói trừ speaker 2 và 15 (hai người dùng làm câu mẫu), 3 epoch, không có validation nên giữ epoch cuối (khác model đánh giá 5 fold: 4 epoch, chọn epoch theo validation) | 3 giây / 1 giây | Câu ngắn thì tự giảm bước, tối thiểu 0,25 giây; tải model khi cần lần đầu |
 | **v1 (mặc định)** | emotion2vec+base + LogisticRegression | 2 giây / 0,25 giây | Nhẹ, nhanh; ổn định hơn với giọng thu thật (mục 3b.6) |
 
 v2 đạt UA cao hơn trên ViSEC, nhưng với giọng thu bằng micro thì v1 đúng hơn (mục 3b.6), nên app mặc định dùng v1.
@@ -425,15 +425,17 @@ Hai câu mẫu trong [code/examples/](https://github.com/nhantrnh/speech-k35/blo
 - Câu mẫu thành công được **chọn**, không đại diện cho mọi người nói.
 - Ranh giới cảm xúc trễ hoặc mờ khoảng ±1 giây, do cửa sổ 2–3 giây.
 - Model 4 lớp đạt UA khoảng 0,6, nên đường xác suất còn nhiễu, nhất là giữa happy và neutral.
-- Đoạn ghi âm ngắn hơn cửa sổ được chấm nguyên trạng, **không đệm số 0**, vì phần đệm làm thay đổi biểu diễn (mục 4.3). Trên các câu ngắn hơn 3 giây của speaker 2 và 15 (304 câu), không đệm cho UA 0,616, còn đệm cho 0,602.
+- Đoạn ghi âm ngắn hơn cửa sổ được chấm nguyên trạng, **không đệm số 0**, vì phần đệm làm thay đổi biểu diễn (mục 4.3). Trên các câu ngắn hơn 3 giây của speaker 2 và 15 (304 câu), không đệm cho UA 0,616, còn đệm cho 0,602: không tệ hơn; một lần chạy, chưa có khoảng tin cậy ([23_app_padding.py](https://github.com/nhantrnh/speech-k35/blob/main/code/scripts/23_app_padding.py) → [app_padding_spk2_15.csv](https://github.com/nhantrnh/speech-k35/blob/main/code/results/app_padding_spk2_15.csv)).
 - Cửa sổ chủ yếu là im lặng hoặc tiếng ồn (dưới 40% khung có tiếng nói) không được chấm. Mỗi cửa sổ được chuẩn hoá riêng, nên nếu chấm thì tiếng ồn bị khuếch đại và bị phân loại như tiếng nói.
 - **Giọng thu thật (ngoài ViSEC).** Nhóm thử ba đoạn ghi âm bằng micro:
 
 | Đoạn ghi âm | Nhãn | v2 (ExHuBERT) | v1 (emotion2vec, 4 lớp) |
 |---|---|---|---|
-| 73 (1,8 giây) | chưa gán | sad 0,94 | angry 0,56 |
+| 73 (1,8 giây) | chưa gán | sad 0,93 | angry 0,56 |
 | 75 (5,9 giây) | happy | **angry 0,67** (sai) | happy 0,28 (đúng, sát nút) |
 | 76 (10,3 giây) | sad | **happy 0,82** (sai) | sad 0,39 (đúng) |
+
+Nguồn: [24_app_recordings.py](https://github.com/nhantrnh/speech-k35/blob/main/code/scripts/24_app_recordings.py) → [app_recordings.csv](https://github.com/nhantrnh/speech-k35/blob/main/code/results/app_recordings.csv). File ghi âm là ghi âm cá nhân nên không đưa lên repo.
 
   - ExHuBERT sai và rất tự tin: cả 9 cửa sổ của đoạn 75 đều ra angry, cả 9 cửa sổ của đoạn 76 đều ra happy.
   - Bỏ cửa sổ im lặng không đổi kết quả, vì các đoạn này gần như toàn tiếng nói. Lỗi nằm ở model, không phải ở app.
@@ -497,6 +499,8 @@ Chạy forward với trọng số pretrain thật trên 3 câu ViSEC dài 1,3–
 |---|---|---|
 | ExHuBERT (layer norm) | 0,49 / 0,87 / 0,97 | **1,000** |
 | wav2vec2-base-vi (group norm) | **0,08 / 0,18 / 0,31** | 0,89 / 0,96 / 0,96 |
+
+Nguồn: [22_padding_cosine.py](https://github.com/nhantrnh/speech-k35/blob/main/code/scripts/22_padding_cosine.py) → [padding_cosine.csv](https://github.com/nhantrnh/speech-k35/blob/main/code/results/padding_cosine.csv) (có thêm cột đệm nhưng không truyền mask).
 
 - Với câu ngắn, phần đệm làm biểu diễn **thay đổi đáng kể**, nhất là với wav2vec2-vi.
 - **ExHuBERT:** chỉ cần truyền mask là sửa hoàn toàn.
