@@ -51,11 +51,11 @@ Nhóm dùng code và checkpoint công khai của hai model pretrain hướng c�
 | Đặc trưng (5 fold theo người nói) | WA | UA | F1 macro |
 |---|---|---|---|
 | Đoán luôn lớp đông nhất | 28,5 | 25,0 | — |
-| Tầng cuối | 48,94 ± 4,85 | 48,90 ± 4,99 | 48,33 ± 5,38 |
+| Tầng cuối (tầng 8) | 49,52 ± 4,31 | 50,17 ± 5,39 | 49,13 ± 5,49 |
 | Tầng tốt nhất (tầng 7) | 51,31 ± 4,91 | 51,79 ± 5,28 | 50,94 ± 5,94 |
 | **Trung bình 8 tầng** | **52,33 ± 3,74** | **52,94 ± 4,23** | **52,16 ± 4,72** |
 
-Nguồn: [layerwise_probe.csv](../code/results/layerwise_probe.csv). Lỗi nhiều nhất: happy bị đoán thành neutral.
+Nguồn: [layerwise_probe.csv](../code/results/layerwise_probe.csv); mọi dòng cùng cấu hình LogisticRegression (C = 0,1, cân bằng lớp). Baseline ban đầu với C = 1, không cân bằng lớp, đạt UA 48,90 ± 4,99 ([cv_predictions.csv](../code/results/cv_predictions.csv)). Lỗi nhiều nhất: happy bị đoán thành neutral.
 
 ### 2.2 ExHuBERT
 - **Model:** ExHuBERT (Amiriparian et al., Interspeech 2024), checkpoint `amiriparian/ExHuBERT` trên Hugging Face, ghim phiên bản. Đây là HuBERT-large được mở rộng lên 48 tầng và fine-tune trên 37 bộ dữ liệu cảm xúc, đầu ra 6 ô (3 mức kích động × 2 nhóm cảm xúc).
@@ -74,12 +74,12 @@ Nguồn: [layerwise_probe.csv](../code/results/layerwise_probe.csv). Lỗi nhi�
 
 ---
 
-## Phần 3a. Ablation (30%)
+## Phần 3a. Ablation (Phần 3 chiếm 30%, gồm 3a và 3b)
 
 Mỗi ablation trả lời một câu hỏi. Trừ khi ghi khác, mọi kết quả là 5 fold chia theo người nói, 1 seed.
 
 ### 3a.1 Tầng nào của emotion2vec tốt nhất?
-- Tầng 1 (UA 51,6) và tầng 7 (51,8) tốt hơn tầng cuối (48,9). Trung bình 8 tầng tốt nhất (52,9).
+- Tầng 1 (UA 51,6) và tầng 7 (51,8) tốt hơn tầng cuối (50,2). Trung bình 8 tầng tốt nhất (52,9), hơn tầng cuối 2,8 điểm. Cùng cấu hình classifier (2.1).
 - **Kết luận:** thông tin cảm xúc nằm rải rác ở nhiều tầng. Chỉ dùng tầng cuối như mặc định là chưa tối ưu.
 
 ### 3a.2 Nên dùng ExHuBERT thế nào?
@@ -149,19 +149,19 @@ Cùng công thức fine-tune ExHuBERT, chỉ đổi cách chia ([exhubert_finetu
 
 | Câu hỏi | Trả lời | Bằng chứng |
 |---|---|---|
-| Dùng tầng nào của emotion2vec? | Trung bình nhiều tầng tốt hơn tầng cuối | +4,0 UA |
+| Dùng tầng nào của emotion2vec? | Trung bình nhiều tầng tốt hơn tầng cuối | +2,8 UA |
 | Zero-shot có dùng được cho tiếng Việt? | Không; cần ít nhất train lại phần phân loại | 0,387 → 0,545 → 0,595 |
 | Chia theo câu có làm điểm cao hơn? | Có, khoảng 10 điểm (6,2 khi bỏ speaker 0) | 3a.3 |
 | Thanh điệu có làm model nghe thành "kích động"? | Có góp phần, nhưng độ dài câu và người nói ảnh hưởng mạnh hơn | E1 |
 | Thêm nhánh cao độ có giúp? | Không có ý nghĩa thống kê | 3a.5 |
 | Pretrain tiếng Việt có giúp? | Có, +0,044 UA gộp so với tiếng Anh | 3a.6 |
-| Ghép model có giúp? | Có, +2,7 UA, thắng 5/5 fold | 3a.7 |
+| Ghép model có giúp? | Có, +0,032 UA gộp, thắng 5/5 fold | 3a.7 |
 
 Code các ablation: scripts 12–20 trong [code/scripts/](../code/scripts/). Bảng tổng: [finetune_comparison.csv](../code/results/finetune_comparison.csv).
 
 ---
 
-## Phần 3b. Web app (30%)
+## Phần 3b. Web app (thuộc Phần 3)
 
 ### 3b.1 Chức năng
 Người dùng tải file lên, ghi âm, hoặc nói trực tiếp vào micro. App vẽ hai panel chung trục thời gian:
@@ -175,9 +175,9 @@ Code: [code/app.py](../code/app.py) (Gradio + Plotly). Chạy: `cd code && pytho
 | Chế độ | Model | Cửa sổ / bước | Ghi chú |
 |---|---|---|---|
 | v2 | ExHuBERT fine-tune trên mọi người nói trừ speaker 2 và 15 (hai người dùng làm câu mẫu), 3 epoch, không có validation nên giữ epoch cuối (khác model đánh giá 5 fold: 4 epoch, chọn epoch theo validation) | 3 giây / 1 giây | Câu ngắn thì tự giảm bước, tối thiểu 0,25 giây; tải model khi cần lần đầu |
-| **v1 (mặc định)** | emotion2vec+base + LogisticRegression | 2 giây / 0,25 giây | Nhẹ, nhanh; ổn định hơn với giọng thu thật (mục 3b.6) |
+| **v1 (mặc định)** | emotion2vec+base + LogisticRegression | 2 giây / 0,25 giây | Nhẹ, nhanh; dùng tầng cuối (UA 0,502 trên ViSEC); đúng cả 2 ghi âm thật có nhãn (mục 3b.6) |
 
-v2 đạt UA cao hơn trên ViSEC, nhưng với giọng thu bằng micro thì v1 đúng hơn (mục 3b.6), nên app mặc định dùng v1.
+v2 đạt UA cao hơn trên ViSEC, nhưng trên ghi âm thật của nhóm thì v2 sai cả 2 câu có nhãn, còn v1 đúng cả 2 (mục 3b.6). Mới có 2 câu nên đây là dấu hiệu, chưa phải kết luận; app tạm mặc định dùng v1.
 
 ### 3b.3 Pipeline
 1. Âm thanh được chuyển về 16 kHz, một kênh.
@@ -238,7 +238,7 @@ Nguồn: [24_app_recordings.py](../code/scripts/24_app_recordings.py) → [app_r
 
 ## Phần 4. Phân tích sâu ExHuBERT và cải tiến (20%)
 
-Nhóm chọn ExHuBERT làm giải pháp phân tích sâu, vì đây là model mạnh nhất khi dùng đơn lẻ. Phần này trả lời ba câu hỏi: model sai ở đâu, vì sao, và cải tiến thế nào. Mọi phân tích dùng dự đoán out-of-fold, chia theo người nói.
+Nhóm chọn ExHuBERT làm giải pháp phân tích sâu: đây là model pretrain hướng cảm xúc, đã có phân tích zero-shot và E1, và khi dùng đơn lẻ thì ngang wav2vec2-vi (0,595 so với 0,599). Phần này trả lời ba câu hỏi: model sai ở đâu, vì sao, và cải tiến thế nào. Mọi phân tích dùng dự đoán out-of-fold, chia theo người nói.
 
 ### 4.1 Model sai ở đâu
 **Ma trận nhầm lẫn** của bản ghép ExHuBERT + wav2vec2-vi (hàng là nhãn thật, %):
@@ -252,7 +252,7 @@ Nhóm chọn ExHuBERT làm giải pháp phân tích sâu, vì đây là model m�
 
 - **Happy là lớp yếu nhất ở cả ba model.** 31% câu happy bị đoán thành neutral, 15% thành angry. Model hiểu "vui" chủ yếu là "kích động", nên câu vui nhẹ bị đoán thành neutral.
 - **Neutral bị kéo về cả ba phía,** mỗi phía khoảng 15%.
-- **Khoảng 62% lỗi là nhầm mức kích động** (ví dụ happy thành neutral). Chỉ 38% là nhầm tích cực/tiêu cực ở cùng mức kích động.
+- **Khoảng 61–63% lỗi là nhầm mức kích động** (ExHuBERT 61%, bản ghép 63%; ví dụ happy thành neutral). Phần còn lại là nhầm tích cực/tiêu cực ở cùng mức kích động.
 
 **Theo độ dài câu** (UA của ExHuBERT):
 

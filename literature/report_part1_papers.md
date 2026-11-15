@@ -1,4 +1,4 @@
-# Phần 1. Nhận dạng cảm xúc qua giọng nói: thế giới và trong nước đang giải quyết như thế nào
+# Phần 1. Nhận dạng cảm xúc qua giọng nói: thế giới và trong nước đang giải quyết như thế nào (30%)
 
 *Đồ án cuối kỳ môn Xử lý tiếng nói. Đề tài: nhận dạng cảm xúc giọng nói tiếng Việt (SER) trên bộ dữ liệu ViSEC.*
 
@@ -199,11 +199,11 @@ Chưa tìm thấy bài nào của nhóm Việt Nam hoặc trên dữ liệu ti�
 | ViP-VL | arXiv 2026 | 74,45 | Model tự học biểu diễn cho tiếng Việt |
 | VLSP 2025 SER | Workshop | 2 lớp | Shared task trong nước |
 
-**Tất cả các kết quả trên đều chia ViSEC theo câu**, nên cùng người nói có ở cả train và test. Nhóm chạy ExHuBERT fine-tune theo cả hai cách chia: **chia theo câu đạt 0,694, chia theo người nói chỉ 0,595**. Vậy các số công bố trước đây có thể cao hơn thực tế khoảng 10 điểm.
+**Các kết quả trên đều chia ViSEC theo câu hoặc không nói rõ cách chia**; khi chia theo câu, cùng người nói có ở cả train và test. Nhóm chạy ExHuBERT fine-tune theo cả hai cách chia: **chia theo câu đạt 0,694, chia theo người nói chỉ 0,595**. Vậy các số công bố trước đây có thể cao hơn khả năng với người nói mới khoảng 10 điểm (6,2 điểm nếu bỏ speaker 0, mục 3a.3).
 
 ## 1.7 Khoảng trống và hướng của nhóm
 
-1. **Chưa có đánh giá ViSEC theo người nói.** Nhóm là nhóm đầu tiên báo cáo, kèm khoảng tin cậy bootstrap theo người nói.
+1. **Chưa thấy đánh giá ViSEC theo người nói** trong các bài nhóm đã đọc. Nhóm báo cáo kết quả chia theo người nói, kèm khoảng tin cậy bootstrap theo người nói.
 2. **Model đa ngôn ngữ đánh giá quá cao mức kích động của giọng tiếng Việt.** Hiện tượng này chưa được mô tả trong các bài đã đọc.
 3. **Các tuyên bố về cao độ (PCM, EmotionThinker) và thích nghi miền (Emo-DNA) chưa được kiểm chứng trên ngôn ngữ có thanh điệu.** Đây là nội dung ablation và cải tiến ở các phần sau.
 

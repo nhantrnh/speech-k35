@@ -66,7 +66,7 @@ save(fig, "classes.png")
 fig, ax = plt.subplots(figsize=(8.3, 5.2), layout="constrained")
 labels = ["emotion2vec\ntầng cuối", "emotion2vec\nTB 8 tầng", "ExHuBERT\nzero-shot", "ExHuBERT\nhiệu chỉnh",
           "ExHuBERT\nprobe", "ExHuBERT\nfine-tune"]
-vals = [0.489, 0.529, 0.387, 0.424, 0.545, 0.595]
+vals = [0.502, 0.529, 0.387, 0.424, 0.545, 0.595]
 bars = ax.bar(labels, vals, color=[GREY, GREY, BLUE, BLUE, BLUE, EMO["angry"]], width=0.62)
 label(ax, bars, 3)
 ax.axhline(0.25, color=MUTED, linestyle="--", linewidth=1)

@@ -123,8 +123,8 @@ s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Phần 1: Bài báo" }
 s.addText("Năm hướng tiếp cận được chọn đọc sâu", { placeholder: "title" });
 const papers = [
   ["ExHuBERT", "Interspeech 2024", "Mở rộng HuBERT lên 48 tầng, fine-tune trên 37 bộ cảm xúc"],
-  ["EmotionThinker", "2025", "Model âm thanh–ngôn ngữ suy luận cảm xúc, học tăng cường, tăng cường ngữ điệu"],
-  ["Emo-DNA", "2024", "Tách và căn chỉnh đặc trưng cảm xúc khi chuyển bộ dữ liệu"],
+  ["EmotionThinker", "ICLR 2026", "Model âm thanh–ngôn ngữ suy luận cảm xúc, học tăng cường, tăng cường ngữ điệu"],
+  ["Emo-DNA", "ACM MM 2023", "Tách và căn chỉnh đặc trưng cảm xúc khi chuyển bộ dữ liệu"],
   ["PCM", "Interspeech 2025", "Ghép đường cao độ vào model pretrain bằng cross-attention"],
   ["SAILER", "Interspeech 2025", "Hệ thống đơn giản, top đầu SER Challenge 2025"],
   ["emotion2vec", "ACL Findings 2024", "Pretrain tự học cho biểu diễn cảm xúc (bài bổ sung)"],
@@ -145,7 +145,7 @@ s.addNotes("Mỗi bài đại diện một hướng: mở rộng model đa ngữ
 // 5. Demo --------------------------------------------------------------------
 pres.addSection({ title: "Phần 2–3: Demo và ablation" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Phần 2–3: Demo và ablation" });
-s.addText("Fine-tune ExHuBERT tốt nhất khi dùng một model", { placeholder: "title" });
+s.addText("Fine-tune vượt xa zero-shot và linear probe", { placeholder: "title" });
 s.addImage({ path: chartPng("demo"), x: M, y: 1.45, w: 8.3, h: 5.2, objectName: "chart_demo" });
 box(s, 9.2, 1.6, 3.5, 4.9, HEX.lt2);
 s.addText([
@@ -210,7 +210,7 @@ const rows = [
 ];
 s.addTable(rows, { x: M, y: 1.55, w: 12.1, colW: [5.0, 1.4, 3.9, 1.8], rowH: 0.55, border: { type: "solid", color: "DDE2EA", pt: 0.75 },
   fill: { color: "FFFFFF" }, fontFace: "Arial", objectName: "tbl_ablation" });
-const take = [["Cao độ", "không có ý nghĩa thống kê"], ["Pretrain tiếng Việt", "+0,044 UA gộp so với tiếng Anh, 5/5 fold"], ["Hai model bổ sung nhau", "ExHuBERT tốt ở giận; wav2vec2-vi tốt ở bình thường, buồn"]];
+const take = [["Cao độ", "không có ý nghĩa thống kê"], ["Pretrain tiếng Việt", "+0,044 UA gộp so với tiếng Anh, 5/5 fold"], ["Hai model bổ sung nhau", "11,5% câu chỉ ExHuBERT đúng, 13,5% chỉ wav2vec2-vi đúng"]];
 take.forEach(([h, b], i) => {
   const x = M + i * 4.1;
   box(s, x, 5.65, 3.85, 1.15, HEX.lt2);
@@ -223,7 +223,7 @@ s.addNotes("Bảng ablation chính, cùng fold, so theo cặp. Khoảng tin cậ
 pres.addSection({ title: "Phần 3b: Web app" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Phần 3b: Web app" });
 s.addText("Web app vẽ cảm xúc theo thời gian", { placeholder: "title" });
-const steps = ["Ghi âm, tải file\nhoặc nói trực tiếp", "Cửa sổ trượt\n3 s, bước 1 s", "ExHuBERT\nfine-tune", "Xác suất 4 cảm xúc\ntheo thời gian", "Cao độ thật\ntô màu cảm xúc"];
+const steps = ["Ghi âm, tải file\nhoặc nói trực tiếp", "Cửa sổ trượt 2 s,\nbỏ đoạn im lặng", "emotion2vec\n(mặc định)\nhoặc ExHuBERT", "Xác suất 4 cảm xúc\ntheo thời gian", "Cao độ thật\ntô màu cảm xúc"];
 steps.forEach((t, i) => {
   const x = M + i * 2.48;
   box(s, x, 1.6, 2.15, 1.35, i === 2 ? HEX.dk1 : HEX.lt2);
@@ -246,11 +246,14 @@ s.addText([
   { text: "Tab thời gian thực", options: { bold: true, breakLine: true } },
   { text: "Cập nhật mỗi 1 s, cả hai chế độ.", options: { breakLine: true } },
   { text: " ", options: { breakLine: true } },
+  { text: "Vì sao mặc định emotion2vec", options: { bold: true, breakLine: true } },
+  { text: "Trên ghi âm thật, ExHuBERT sai cả 2 câu có nhãn, emotion2vec đúng cả 2.", options: { breakLine: true } },
+  { text: " ", options: { breakLine: true } },
   { text: "Bài học thiết kế", options: { bold: true, breakLine: true } },
   { text: "Encode cả file một lần nhanh gấp 10 nhưng sai: P(giận) chỉ 0,21. Encode từng cửa sổ: 0,57." },
 ], tb({ x: 8.85, y: 3.55, w: 3.6, h: 2.9, fontSize: 15, color: C.text1, valign: "top" }));
 s.addText("Chạy: cd code && python app.py  →  http://127.0.0.1:7860", tb({ x: M, y: 5.3, w: 7.6, h: 0.4, fontSize: 13, color: C.text2, fontFace: "Arial" }));
-s.addNotes("Demo trực tiếp ở đây: mở app, chạy hai câu mẫu, rồi thử tab thời gian thực. Nói rõ câu mẫu thành công được chọn, không đại diện cho mọi người nói. Ranh giới cảm xúc trễ khoảng 1 giây do cửa sổ 3 giây.");
+s.addNotes("Demo trực tiếp ở đây: mở app, chạy hai câu mẫu, rồi thử tab thời gian thực. Nói rõ câu mẫu thành công được chọn, không đại diện cho mọi người nói. Ranh giới cảm xúc trễ khoảng 1 giây do cửa sổ 2–3 giây. App mặc định emotion2vec; ExHuBERT (cửa sổ 3 giây) là tuỳ chọn. Mới thử 2 ghi âm thật có nhãn nên đây là dấu hiệu, chưa phải kết luận.");
 
 // 10. Error analysis ---------------------------------------------------------
 pres.addSection({ title: "Phần 4: Phân tích sâu" });
@@ -267,7 +270,7 @@ cm.forEach((r, i) => cmRows.push([{ text: names[i], options: { ...hdr, fill: { c
 s.addTable(cmRows, { x: M, y: 1.6, w: 6.6, colW: [1.8, 1.2, 1.2, 1.2, 1.2], rowH: 0.8, border: { type: "solid", color: "FFFFFF", pt: 2 },
   fontFace: "Arial", objectName: "tbl_cm" });
 s.addText("Ma trận nhầm lẫn của bản ghép (%), hàng là nhãn thật", tb({ x: M, y: 5.75, w: 6.6, h: 0.35, fontSize: 12, italic: true, color: C.text2 }));
-const err = [["62%", "số lỗi là nhầm mức kích động (vui ↔ bình thường, bình thường ↔ giận)"],
+const err = [["63%", "số lỗi là nhầm mức kích động (vui ↔ bình thường, bình thường ↔ giận)"],
   ["0,543", "UA của ExHuBERT trên câu ≤ 1,5 giây, thấp nhất theo độ dài (câu 2–3 giây: 0,594)"],
   ["0,516", "UA trên speaker 0, so với 0,615 trên những người còn lại"]];
 err.forEach(([v, d], i) => {
