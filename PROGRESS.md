@@ -72,15 +72,15 @@ Các file nằm trong [code/results/](code/results/). Mô tả từng bước �
 
 ### Ablation (so với ExHuBERT fine-tune, cùng fold)
 
-| Hệ thống | UA | Chênh lệch [KTC 95%] | Fold thắng |
+| Hệ thống | UA | Chênh lệch UA gộp [KTC 95%] | Fold thắng |
 |---|---|---|---|
 | ExHuBERT fine-tune (mốc) | 0,595 | — | — |
-| + nhánh cao độ, linear, chuẩn hoá theo câu | 0,595 | ±0 [−0,013; +0,010] | 3/5 |
-| + nhánh cao độ, CNN, chuẩn hoá theo câu | 0,595 | ±0 [−0,016; +0,013] | 2/5 |
-| + nhánh cao độ, CNN, chuẩn hoá theo người nói | 0,603 | +0,008 [−0,005; +0,023] | 4/5 |
-| wav2vec2-base tiếng Anh | 0,568 | −0,027 [−0,046; −0,009] | 0/5 |
+| + nhánh cao độ, linear, chuẩn hoá theo câu | 0,595 | −0,003 [−0,013; +0,010] | 3/5 |
+| + nhánh cao độ, CNN, chuẩn hoá theo câu | 0,595 | −0,002 [−0,016; +0,013] | 2/5 |
+| + nhánh cao độ, CNN, chuẩn hoá theo người nói | 0,603 | +0,005 [−0,005; +0,023] | 4/5 |
+| wav2vec2-base tiếng Anh | 0,568 | −0,026 [−0,046; −0,009] | 0/5 |
 | wav2vec2-base tiếng Việt | 0,599 | +0,004 | 3/5 |
-| **Ghép ExHuBERT + wav2vec2-vi** | **0,622** | **+0,027 [+0,012; +0,043]** | **5/5** |
+| **Ghép ExHuBERT + wav2vec2-vi** | **0,622** | **+0,032 [+0,012; +0,043]** | **5/5** |
 
 **Kết luận:**
 - **Nhánh cao độ:** chỉ biến thể chuẩn hoá theo người nói nhích lên, và chưa có ý nghĩa thống kê.
@@ -100,7 +100,7 @@ Các file nằm trong [code/results/](code/results/). Mô tả từng bước �
 [code/app.py](code/app.py) (Gradio) vẽ đường cảm xúc theo thời gian và đường cao độ. App có hai tab:
 
 - **Phân tích file / ghi âm:** tải file lên hoặc ghi âm trực tiếp.
-- **Thời gian thực:** nói vào micro, kết quả cập nhật liên tục. Độ trễ ≤ 1 giây với model v2, ≤ 0,25 giây với model v1.
+- **Thời gian thực:** nói vào micro, kết quả cập nhật liên tục. Cả hai chế độ cập nhật mỗi 1 giây.
 
 App có hai model:
 

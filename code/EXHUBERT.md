@@ -361,21 +361,21 @@ Các bài đã công bố trên ViSEC đều chia **theo câu**, nên cùng mộ
 | Hệ thống | UA (trung bình ± độ lệch chuẩn) | So với ExHuBERT: chênh lệch UA gộp [khoảng tin cậy 95%] | Thắng |
 |---|---|---|---|
 | ExHuBERT fine-tune (baseline, mục 5d) | 0,595 ± 0,058 | — | — |
-| + cao độ tuyến tính, chuẩn hoá theo câu (như PCM) | 0,595 ± 0,063 | ±0,000 [−0,013; +0,010] | 3/5 |
-| + cao độ CNN, chuẩn hoá theo câu | 0,595 ± 0,042 | ±0,000 [−0,016; +0,013] | 2/5 |
-| + cao độ CNN, **chuẩn hoá theo người nói** | 0,603 ± 0,050 | +0,008 [−0,005; +0,023] | 4/5 |
-| wav2vec2-base **tiếng Anh** (95M) | 0,568 ± 0,055 | −0,027 [−0,046; −0,009] | 0/5 |
-| wav2vec2-base **tiếng Việt** (95M) | 0,599 ± 0,038 | +0,004 [−0,022; +0,036] | 3/5 |
-| **ExHuBERT + wav2vec2-vi** (trung bình xác suất) | **0,622 ± 0,050** | **+0,027 [+0,012; +0,043]** | **5/5** |
+| + cao độ tuyến tính, chuẩn hoá theo câu (như PCM) | 0,595 ± 0,063 | −0,003 [−0,013; +0,010] | 3/5 |
+| + cao độ CNN, chuẩn hoá theo câu | 0,595 ± 0,042 | −0,002 [−0,016; +0,013] | 2/5 |
+| + cao độ CNN, **chuẩn hoá theo người nói** | 0,603 ± 0,050 | +0,005 [−0,005; +0,023] | 4/5 |
+| wav2vec2-base **tiếng Anh** (95M) | 0,568 ± 0,055 | −0,026 [−0,046; −0,009] | 0/5 |
+| wav2vec2-base **tiếng Việt** (95M) | 0,599 ± 0,038 | +0,018 [−0,022; +0,036] | 3/5 |
+| **ExHuBERT + wav2vec2-vi** (trung bình xác suất) | **0,622 ± 0,050** | **+0,032 [+0,012; +0,043]** | **5/5** |
 
-**So sánh tiếng Việt với tiếng Anh** (cùng kiến trúc, cùng cách train): tiếng Việt hơn **+0,032 UA [+0,008; +0,062], thắng 5/5 fold**.
+**So sánh tiếng Việt với tiếng Anh** (cùng kiến trúc, cùng cách train): tiếng Việt hơn **+0,044 UA [+0,008; +0,062], thắng 5/5 fold**.
 
 **Kết luận:**
 1. **Nhánh cao độ không cải thiện ExHuBERT có ý nghĩa thống kê.**
    - Chuẩn hoá theo câu (như PCM): kết quả bằng baseline.
    - Chuẩn hoá theo người nói: nhỉnh hơn một chút (thắng 4/5 fold), nhưng khoảng tin cậy chứa 0.
    - Kết quả này khớp với E1 (thanh điệu chỉ là nguồn lệch nhỏ; người nói/bộ dữ liệu ảnh hưởng mạnh hơn) và với EmotionThinker (nghe được cao độ chưa làm tăng accuracy).
-2. **Pretrain bằng tiếng Việt có giúp.** Cùng 95M tham số, bản tiếng Việt hơn bản tiếng Anh 3,2 điểm và ngang ExHuBERT (lớn hơn khoảng 7 lần, đã học cảm xúc trên 37 bộ dữ liệu). Điều này khớp với nhận định của PCM về việc khớp ngôn ngữ.
+2. **Pretrain bằng tiếng Việt có giúp.** Cùng 95M tham số, bản tiếng Việt hơn bản tiếng Anh 4,4 điểm UA gộp và ngang ExHuBERT (lớn hơn khoảng 7 lần, đã học cảm xúc trên 37 bộ dữ liệu). Điều này khớp với nhận định của PCM về việc khớp ngôn ngữ.
 3. **Hai model bổ sung cho nhau.** ExHuBERT tốt hơn ở giận; wav2vec2-vi tốt hơn ở trung tính và buồn. Ghép hai model cho **0,622, kết quả tốt nhất, thắng ExHuBERT cả 5/5 fold**. Cách ghép là trung bình đơn giản, không chỉnh trọng số. Tuy vậy, việc chọn ghép hai model này là quyết định sau khi đã thấy kết quả, nên cần ghi rõ là phân tích bổ sung.
 4. **Recall của bản ghép:** giận 0,75 · buồn 0,70 · trung tính 0,53 · **vui 0,45 (vẫn yếu nhất)**. Theo vùng miền: Bắc 0,63 · Trung 0,60 · **Nam 0,59**.
 

@@ -199,18 +199,18 @@ const hdr = { fontFace: FONT, bold: true, color: HEX.lt1, fill: { color: HEX.dk1
 const cell = (t, o = {}) => ({ text: t, options: { fontFace: FONT, fontSize: 14, color: HEX.dk1, valign: "middle", ...o } });
 const rows = [
   [{ text: "Hệ thống", options: hdr }, { text: "UA", options: { ...hdr, align: "center" } },
-    { text: "So với ExHuBERT [KTC 95%]", options: { ...hdr, align: "center" } }, { text: "Fold thắng", options: { ...hdr, align: "center" } }],
+    { text: "Δ UA gộp vs ExHuBERT [KTC 95%]", options: { ...hdr, align: "center" } }, { text: "Fold thắng", options: { ...hdr, align: "center" } }],
   [cell("ExHuBERT fine-tune (mốc)"), cell("0,595", { align: "center" }), cell("—", { align: "center" }), cell("—", { align: "center" })],
-  [cell("+ cao độ, chuẩn hoá theo câu (như PCM)"), cell("0,595", { align: "center" }), cell("±0,000 [−0,013; +0,010]", { align: "center" }), cell("3/5", { align: "center" })],
-  [cell("+ cao độ CNN, chuẩn hoá theo người nói"), cell("0,603", { align: "center" }), cell("+0,008 [−0,005; +0,023]", { align: "center" }), cell("4/5", { align: "center" })],
-  [cell("wav2vec2-base tiếng Anh"), cell("0,568", { align: "center" }), cell("−0,027 [−0,046; −0,009]", { align: "center" }), cell("0/5", { align: "center" })],
-  [cell("wav2vec2-base tiếng Việt"), cell("0,599", { align: "center" }), cell("+0,004 [−0,022; +0,036]", { align: "center" }), cell("3/5", { align: "center" })],
+  [cell("+ cao độ, chuẩn hoá theo câu (như PCM)"), cell("0,595", { align: "center" }), cell("−0,003 [−0,013; +0,010]", { align: "center" }), cell("3/5", { align: "center" })],
+  [cell("+ cao độ CNN, chuẩn hoá theo người nói"), cell("0,603", { align: "center" }), cell("+0,005 [−0,005; +0,023]", { align: "center" }), cell("4/5", { align: "center" })],
+  [cell("wav2vec2-base tiếng Anh"), cell("0,568", { align: "center" }), cell("−0,026 [−0,046; −0,009]", { align: "center" }), cell("0/5", { align: "center" })],
+  [cell("wav2vec2-base tiếng Việt"), cell("0,599", { align: "center" }), cell("+0,018 [−0,022; +0,036]", { align: "center" }), cell("3/5", { align: "center" })],
   [cell("Ghép ExHuBERT + wav2vec2-vi", { bold: true, color: HEX.accent1 }), cell("0,622", { align: "center", bold: true, color: HEX.accent1 }),
-    cell("+0,027 [+0,012; +0,043]", { align: "center", bold: true, color: HEX.accent1 }), cell("5/5", { align: "center", bold: true, color: HEX.accent1 })],
+    cell("+0,032 [+0,012; +0,043]", { align: "center", bold: true, color: HEX.accent1 }), cell("5/5", { align: "center", bold: true, color: HEX.accent1 })],
 ];
 s.addTable(rows, { x: M, y: 1.55, w: 12.1, colW: [5.0, 1.4, 3.9, 1.8], rowH: 0.55, border: { type: "solid", color: "DDE2EA", pt: 0.75 },
   fill: { color: "FFFFFF" }, fontFace: "Arial", objectName: "tbl_ablation" });
-const take = [["Cao độ", "không có ý nghĩa thống kê"], ["Pretrain tiếng Việt", "+3,2 UA so với tiếng Anh, 5/5 fold"], ["Hai model bổ sung nhau", "ExHuBERT tốt ở giận; wav2vec2-vi tốt ở bình thường, buồn"]];
+const take = [["Cao độ", "không có ý nghĩa thống kê"], ["Pretrain tiếng Việt", "+0,044 UA gộp so với tiếng Anh, 5/5 fold"], ["Hai model bổ sung nhau", "ExHuBERT tốt ở giận; wav2vec2-vi tốt ở bình thường, buồn"]];
 take.forEach(([h, b], i) => {
   const x = M + i * 4.1;
   box(s, x, 5.65, 3.85, 1.15, HEX.lt2);
@@ -244,7 +244,7 @@ s.addTable(appRows, { x: M, y: 3.35, w: 7.6, colW: [3.6, 2.0, 2.0], rowH: 0.55, 
 box(s, 8.6, 3.35, 4.1, 3.3, HEX.lt2);
 s.addText([
   { text: "Tab thời gian thực", options: { bold: true, breakLine: true } },
-  { text: "Trễ ≤ 1 s với v2, ≤ 0,25 s với v1.", options: { breakLine: true } },
+  { text: "Cập nhật mỗi 1 s, cả hai chế độ.", options: { breakLine: true } },
   { text: " ", options: { breakLine: true } },
   { text: "Bài học thiết kế", options: { bold: true, breakLine: true } },
   { text: "Encode cả file một lần nhanh gấp 10 nhưng sai: P(giận) chỉ 0,21. Encode từng cửa sổ: 0,57." },
@@ -304,7 +304,7 @@ s.addText("Cải tiến: ghép model đạt 0,622, thắng cả 5 fold", { place
 box(s, M, 1.55, 4.6, 5.0, HEX.dk1);
 s.addText("0,622", tb({ x: M + 0.4, y: 1.9, w: 3.9, h: 1.3, fontSize: 66, bold: true, color: HEX.lt1 }));
 s.addText("UA khi ghép ExHuBERT với wav2vec2 tiếng Việt", tb({ x: M + 0.4, y: 3.2, w: 3.9, h: 0.8, fontSize: 16, color: HEX.lt2, valign: "top" }));
-s.addText("+0,027 [+0,012; +0,043] so với ExHuBERT", tb({ x: M + 0.4, y: 4.2, w: 3.9, h: 0.5, fontSize: 15, bold: true, color: HEX.accent2 }));
+s.addText("+0,032 [+0,012; +0,043] so với ExHuBERT", tb({ x: M + 0.4, y: 4.2, w: 3.9, h: 0.5, fontSize: 15, bold: true, color: HEX.accent2 }));
 s.addText("happy 41,9 → 45,4 · neutral 49,2 → 53,4 · sad 66,6 → 69,9", tb({ x: M + 0.4, y: 4.8, w: 3.9, h: 0.8, fontSize: 14, color: HEX.lt2, valign: "top" }));
 const next = [["1", "Gộp frame đúng cách", "Mask cho ExHuBERT, không đệm cho wav2vec2-vi, thử attention pooling. Code và test đã xong."],
   ["2", "Ghép ở mức đặc trưng", "Concatenation, gated fusion, cross-attention, encoder đóng băng để tách tác dụng của fusion."],

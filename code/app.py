@@ -183,8 +183,9 @@ def emotion_timeline(wav, mode):
     hop_s = min(hop_s, max(0.25, (len(wav) / SR - win_s) / 8))
     win, hop = int(win_s * SR), int(hop_s * SR)
     if len(wav) <= win:
-        # no zero-padding up to the window: it shifts ExHuBERT's pooled features (report 4.3), and on
-        # held-out speakers 2/15, clips < 3 s scored UA 0.616 unpadded vs 0.602 padded
+        # no zero-padding up to the window: it shifts ExHuBERT's pooled features (report 4.3). On
+        # held-out speakers 2/15, clips < 3 s: UA 0.616 unpadded, 0.585 normalised then padded as in
+        # training, 0.602 padded then normalised (the old app); no condition is clearly better (3b.6)
         starts, windows = [0], [wav]
     else:
         starts = list(range(0, len(wav) - win + 1, hop))
