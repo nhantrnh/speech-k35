@@ -1,0 +1,129 @@
+﻿H4 diagnose, 2026-11-10: A = exhubert_finetune_preds.csv | B = w2v2_vi_finetune_preds.csv | ENS = trung bình xác suất
+Bootstrap: 1000 lần, lấy mẫu lại theo người nói, seed 0, cùng thủ tục với 20_compare_finetune.py.
+std = độ lệch chuẩn mẫu (n-1) của UA theo fold, như 20_compare_finetune.py (np.std mặc định chia n, nhỏ hơn ~11%).
+
+0. KIỂM TRA ĐẦU VÀO
+  5280 câu, 147 người nói, 5 fold
+  fold      n  người nói |   angry    happy  neutral      sad
+     0   2217          1 |     855      418      513      431   <- chỉ có speaker 0
+     1    763         40 |     151      202      248      162
+     2    764         35 |     152      202      248      162
+     3    772         34 |     157      203      250      162
+     4    764         37 |     151      203      248      162
+  speaker 0: 2217 câu = 42.0% dữ liệu; 38.6% câu của speaker 0 là angry; speaker 0 giữ 58.3% tổng số câu angry của cả bộ
+  A, B cùng idx / speaker_id / emotion / fold: OK (main đã kiểm, lệch là dừng)
+  A: tổng p mỗi hàng lệch tối đa 1.6e-07; pred != argmax(p): 0 câu; best_val_UA hằng số trong mỗi fold: OK
+  B: tổng p mỗi hàng lệch tối đa 1.4e-07; pred != argmax(p): 0 câu; best_val_UA hằng số trong mỗi fold: OK
+  ENS tự tính so với ensemble_exhubert_w2v2vi_preds.csv: pred giống hệt = True; max|Δp| = 1.1e-16
+
+1. UA THEO FOLD (mỗi fold là tập người nói chưa thấy; UA = recall trung bình 4 lớp)
+  fold      n    UA_A    UA_B  UA_ENS |    B-A   ENS-A
+     0   2217  0.5162  0.5633  0.5490 | +0.0471  +0.0327
+     1    763  0.6567  0.6226  0.6660 | -0.0340  +0.0093
+     2    764  0.6175  0.5952  0.6195 | -0.0223  +0.0020
+     3    772  0.6298  0.6508  0.6718 | +0.0209  +0.0420
+     4    764  0.5543  0.5649  0.6016 | +0.0106  +0.0473
+
+                                       UA TB fold ± std     UA gộp [KTC95 theo người nói]   UA gộp bỏ spk0
+  A  exhubert_finetune               0.5949 ± 0.0578   0.5763 [0.5445; 0.6353]           0.6146
+  B  w2v2_vi_finetune                0.5994 ± 0.0377   0.5945 [0.5769; 0.6271]           0.6087
+  ENS (A+B)/2                        0.6216 ± 0.0504   0.6084 [0.5783; 0.6585]           0.6399
+
+2. SO VỚI BASELINE A
+  Δ UA TB fold = trung bình các hiệu số UA theo fold. Δ UA gộp = hiệu UA gộp trên toàn bộ câu.
+  KTC của Δ UA gộp: bootstrap 1000 lần theo người nói, ghép cặp (cùng mẫu cho A, B, ENS).
+                                     Δ UA TB fold  fold thắng   Δ UA gộp   KTC95 của Δ UA gộp
+  B  w2v2_vi_finetune                     +0.0045        3/5    +0.0182   [-0.0225; +0.0357]
+  ENS (A+B)/2                             +0.0267        5/5    +0.0321   [+0.0115; +0.0425]
+
+3. RECALL TỪNG LỚP VÀ MA TRẬN NHẦM LẪN (gộp mọi fold)
+  recall, mọi người nói              angry    happy  neutral      sad
+    A  exhubert_finetune             0.728    0.419    0.492    0.666
+    B  w2v2_vi_finetune              0.718    0.408    0.560    0.692
+    ENS (A+B)/2                      0.748    0.454    0.534    0.699
+  recall, bỏ speaker 0 (3063 câu)     angry    happy  neutral      sad
+    A  exhubert_finetune             0.763    0.465    0.531    0.699
+    B  w2v2_vi_finetune              0.700    0.474    0.553    0.707
+    ENS (A+B)/2                      0.740    0.517    0.566    0.736
+
+  Ma trận nhầm lẫn A  exhubert_finetune (hàng = thật, cột = đoán, chuẩn hoá theo hàng)
+              angry    happy  neutral      sad
+     angry    0.728    0.105    0.112    0.055   (n = 1466)
+     happy    0.192    0.419    0.305    0.085   (n = 1228)
+   neutral    0.186    0.162    0.492    0.159   (n = 1507)
+       sad    0.065    0.048    0.221    0.666   (n = 1079)
+
+  Ma trận nhầm lẫn B  w2v2_vi_finetune (hàng = thật, cột = đoán, chuẩn hoá theo hàng)
+              angry    happy  neutral      sad
+     angry    0.718    0.105    0.111    0.066   (n = 1466)
+     happy    0.163    0.408    0.334    0.095   (n = 1228)
+   neutral    0.117    0.181    0.560    0.142   (n = 1507)
+       sad    0.034    0.050    0.223    0.692   (n = 1079)
+
+  Ma trận nhầm lẫn ENS (A+B)/2 (hàng = thật, cột = đoán, chuẩn hoá theo hàng)
+              angry    happy  neutral      sad
+     angry    0.748    0.087    0.113    0.053   (n = 1466)
+     happy    0.154    0.454    0.309    0.084   (n = 1228)
+   neutral    0.152    0.169    0.534    0.145   (n = 1507)
+       sad    0.052    0.032    0.217    0.699   (n = 1079)
+
+4. TƯƠNG QUAN best_val_UA (dùng để chọn epoch) VỚI UA TEST THEO FOLD: chỉ 5 điểm
+  A  exhubert_finetune
+    val : 0.578  0.541  0.601  0.567  0.534
+    test: 0.516  0.657  0.618  0.630  0.554
+    Pearson r = -0.064 (p = 0.92) | Spearman = -0.20 | bỏ fold chứa speaker 0 (n = 4): r = +0.245 (p = 0.75)
+  B  w2v2_vi_finetune
+    val : 0.598  0.529  0.648  0.554  0.630
+    test: 0.563  0.623  0.595  0.651  0.565
+    Pearson r = -0.684 (p = 0.20) | Spearman = -0.50 | bỏ fold chứa speaker 0 (n = 4): r = -0.768 (p = 0.23)
+  ENS: không có best_val_UA (không train riêng).
+
+5. ECE (độ tự tin top-1 so với độ đúng; 'acc' là accuracy thường, không phải UA)
+  ECE = tổng theo bin của (n_bin / N) * |acc_bin - conf_bin|, bin (lo, hi] đều nhau.
+  Nếu mọi bin đều quá tự tin thì ECE = conf TB - acc và không phụ thuộc số bin.
+                                       ECE10   ECE15  conf TB    acc  conf-acc  ECE10 bỏ spk0
+  A  exhubert_finetune                0.1778  0.1778    0.753  0.576    +0.177         0.1073
+  B  w2v2_vi_finetune                 0.1386  0.1386    0.734  0.595    +0.139         0.1426
+  ENS (A+B)/2                         0.0892  0.0889    0.697  0.608    +0.089         0.0523
+
+  Bảng độ tin cậy 10 bin, A  exhubert_finetune
+    độ tự tin (lo, hi]       n   conf TB    acc    acc-conf
+    (0.2, 0.3]           3     0.279   0.000     -0.279
+    (0.3, 0.4]         167     0.367   0.383     +0.016
+    (0.4, 0.5]         566     0.457   0.394     -0.063
+    (0.5, 0.6]         718     0.547   0.448     -0.099
+    (0.6, 0.7]         653     0.650   0.542     -0.108
+    (0.7, 0.8]         665     0.749   0.514     -0.235
+    (0.8, 0.9]         731     0.852   0.618     -0.234
+    (0.9, 1.0]        1777     0.966   0.723     -0.243
+
+  Bảng độ tin cậy 10 bin, ENS (A+B)/2
+    độ tự tin (lo, hi]       n   conf TB    acc    acc-conf
+    (0.2, 0.3]           4     0.288   0.500     +0.212
+    (0.3, 0.4]         180     0.367   0.328     -0.039
+    (0.4, 0.5]         753     0.457   0.429     -0.028
+    (0.5, 0.6]         981     0.548   0.483     -0.064
+    (0.6, 0.7]         825     0.652   0.565     -0.087
+    (0.7, 0.8]         754     0.751   0.631     -0.119
+    (0.8, 0.9]         741     0.851   0.696     -0.155
+    (0.9, 1.0]        1042     0.957   0.859     -0.098
+
+6. ĐỐI CHIẾU VỚI CHECKPOINT APP (3a-checkpoint-app.md)
+  người nói [2, 15]: 360 câu, trong đó < 3 s: 304, >= 3 s: 56
+  phần còn lại (train của checkpoint): 4920 câu, 145 người nói
+  nhãn trong nhóm < 3 s: angry 39 · happy 76 · neutral 116 · sad 73   (theo người nói: {2: 99, 15: 205})
+  tỉ lệ câu < 3 s trong cả bộ dữ liệu: 84.6% (trung vị 1.94 s)
+  fold CV của họ (dự đoán out-of-fold): speaker 2 -> fold 1, speaker 15 -> fold 2
+  UA out-of-fold của các model CV trên hai người này:
+                                           < 3 s: UA [KTC95 theo câu]      SD   cả 360 câu
+    A  exhubert_finetune               0.568 [0.511; 0.627]   0.030        0.571
+    B  w2v2_vi_finetune                0.512 [0.452; 0.569]   0.030        0.528
+    ENS (A+B)/2                        0.554 [0.495; 0.613]   0.031        0.571
+  Model CV khác checkpoint app (khác dữ liệu train, cách chọn epoch): đây là mốc bối cảnh,
+  không phải phép đo của checkpoint. KTC theo câu chỉ có 2 người nói nên không đại diện cho người nói mới.
+
+GHI CHÚ ĐỌC SỐ
+  - KTC chỉ phản ánh biến thiên giữa người nói. Mọi số là một seed. Nếu cặp (A, B) được chọn sau khi đã thấy
+    kết quả thì KTC của ENS - A lạc quan.
+  - Fold 0 chỉ có speaker 0 (42% số câu): UA fold 0 là UA của một người; 'UA TB fold' cho nó trọng số 1/5,
+    còn 'UA gộp' cho nó trọng số 42% số câu.
