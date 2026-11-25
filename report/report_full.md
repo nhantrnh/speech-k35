@@ -424,9 +424,14 @@ Cùng công thức fine-tune ExHuBERT, chỉ đổi cách chia ([exhubert_finetu
 - **Kết luận:** bản tiếng Việt hơn bản tiếng Anh **+0,044 [+0,008; +0,062], thắng 5/5 fold**. Bản tiếng Việt ngang ExHuBERT, dù ExHuBERT lớn hơn khoảng 7 lần và đã học cảm xúc trên 37 bộ dữ liệu.
 
 ## 3a.7 Ghép hai model
+- **Vì sao ghép:**
+  - ExHuBERT và wav2vec2-vi ngang nhau về UA (0,595 và 0,599) nhưng khác bản chất. ExHuBERT pretrain tiếng Anh và đã học cảm xúc trên 37 bộ dữ liệu; wav2vec2-vi pretrain 13.000 giờ tiếng Việt, chưa học cảm xúc.
+  - Vì khác nguồn tri thức, hai model sai ở các câu khác nhau: 11,5% số câu chỉ ExHuBERT đúng, 13,5% chỉ wav2vec2-vi đúng (mục 4.4). Ghép lại thì mỗi model bù chỗ sai của model kia.
+  - Lấy trung bình xác suất là cách đơn giản nhất: không train thêm và không có trọng số phải chỉnh. Nhóm không có tập validation riêng cho bước ghép, nên chỉnh trọng số dễ vô tình chỉnh theo tập test.
 - **Cách làm:** lấy trung bình xác suất của ExHuBERT và wav2vec2-vi, không chỉnh trọng số ([21_ensemble.py](https://github.com/nhantrnh/speech-k35/blob/main/code/scripts/21_ensemble.py) → [ensemble_exhubert_w2v2vi_preds.csv](https://github.com/nhantrnh/speech-k35/blob/main/code/results/ensemble_exhubert_w2v2vi_preds.csv)).
 - **Kết quả:** **UA 0,622 ± 0,050**, so với ExHuBERT +0,032 [+0,012; +0,043], **thắng 5/5 fold**. Đây là kết quả tốt nhất của nhóm, và là cải tiến duy nhất có ý nghĩa thống kê.
-- **Lưu ý:** quyết định ghép hai model này được đưa ra sau khi đã thấy kết quả từng model, nên đây là phân tích bổ sung, không phải giả thuyết đặt trước.
+- **Đối chứng: ghép với wav2vec2 tiếng Anh.** Cùng cách lấy trung bình, ExHuBERT + wav2vec2 tiếng Anh chỉ hơn ExHuBERT +0,007 [−0,008; +0,021], thắng 3/5 fold, khoảng tin cậy chứa 0 ([diagnose_exhubert_w2v2en.txt](https://github.com/nhantrnh/speech-k35/blob/main/code/results/diagnose_exhubert_w2v2en.txt)). Vậy mức tăng không đến từ việc ghép model nói chung, mà từ việc thêm một encoder nghe đúng ngôn ngữ.
+- **Lưu ý:** quyết định ghép hai model này được đưa ra sau khi đã thấy kết quả từng model, nên đây là phân tích bổ sung, không phải giả thuyết đặt trước. Phép đối chứng với wav2vec2 tiếng Anh cũng được tính sau.
 
 ## 3a.8 Tóm tắt ablation
 
@@ -587,7 +592,7 @@ Nguồn: [22_padding_cosine.py](https://github.com/nhantrnh/speech-k35/blob/main
 |---|---|---|
 | Nhánh cao độ (PCM) | Giả thuyết thanh điệu | Không có ý nghĩa thống kê (3a.5) |
 | Pretrain tiếng Việt thay tiếng Anh | Khớp ngôn ngữ | +0,044 UA gộp, 5/5 fold (3a.6) |
-| **Ghép ExHuBERT + wav2vec2-vi** | Hai model đúng ở các câu khác nhau: 11,5% câu chỉ ExHuBERT đúng, 13,5% chỉ wav2vec2-vi đúng | **UA 0,622, +2,7, 5/5 fold**; ECE giảm một nửa |
+| **Ghép ExHuBERT + wav2vec2-vi** | Hai model đúng ở các câu khác nhau: 11,5% câu chỉ ExHuBERT đúng, 13,5% chỉ wav2vec2-vi đúng | **UA 0,622, +0,032 UA gộp, 5/5 fold**; ECE giảm một nửa |
 
 - Bản ghép cải thiện đúng các lớp yếu: so với ExHuBERT, recall happy 41,9 → 45,4, neutral 49,2 → 53,4, sad 66,6 → 69,9.
 - Nếu biết chọn đúng model cho từng câu thì đạt 71%. Đây là giới hạn trên lý thuyết (phải biết nhãn mới chọn được), không phải hiệu năng đạt được. Nó cho thấy cách ghép còn nhiều chỗ để cải thiện.
