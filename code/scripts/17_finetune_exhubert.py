@@ -21,6 +21,8 @@ Env vars:
   FOLDS   comma-separated folds (default 0,1,2,3,4);  SPLIT speaker (default) | utt
   SAVE_FOLDS  directory: also save each fold's trainable weights there
   EPOCHS  default 4;  BATCH default 8;  LR (extension layers) default 2e-5
+  KEEP    best (default: epoch with the best validation UA) | last (paper protocol: fixed epochs)
+  SEED    default 42; KEEP=last and SEED != 42 add _last / _seed<SEED> to the output name
   LIMIT   use only the first N utterances (smoke test)
   FINAL=1 train on all speakers except 2 and 15 (the demo examples) and save the
           trainable weights to SAVE (default code/models/exhubert_finetuned.pt)
@@ -36,12 +38,12 @@ import torch.nn.functional as F
 from transformers import Wav2Vec2FeatureExtractor
 
 from exhubert_common import load_exhubert
-from finetune_common import CLASSES, CODE_DIR, RESULTS, Data, env_int, run_cv, train_final
+from finetune_common import CLASSES, CODE_DIR, KEEP, RESULTS, SEED, Data, env_int, run_cv, run_tag, train_final
 from pooled_models import POOLS, ExHuBERTPooled
 
 FOLDS = [int(f) for f in os.environ.get("FOLDS", "0,1,2,3,4").split(",")]
 EPOCHS, BATCH, LIMIT = env_int("EPOCHS", 4), env_int("BATCH", 8), env_int("LIMIT", 0)
-LR, HEAD_LR, SEED = float(os.environ.get("LR", 2e-5)), 1e-3, 42
+LR, HEAD_LR = float(os.environ.get("LR", 2e-5)), 1e-3
 SPLIT = os.environ.get("SPLIT", "speaker")
 PITCH = os.environ.get("PITCH", "none")
 PITCH_NORM = os.environ.get("PITCH_NORM", "utt")
@@ -49,7 +51,7 @@ POOL = os.environ.get("POOL", "mean")
 assert SPLIT in ("speaker", "utt") and PITCH in ("none", "linear", "cnn") and PITCH_NORM in ("utt", "spk")
 assert POOL in POOLS and (POOL == "mean" or PITCH == "none"), "POOL and PITCH do not combine"
 tag = f"_pitch_{PITCH}_{PITCH_NORM}" if PITCH != "none" else (f"_pool_{POOL}" if POOL != "mean" else "")
-OUT_CSV = os.path.join(RESULTS, f"exhubert_finetune{'_utt' if SPLIT == 'utt' else ''}{tag}_preds.csv")
+OUT_CSV = os.path.join(RESULTS, f"exhubert_finetune{'_utt' if SPLIT == 'utt' else ''}{tag}{run_tag()}_preds.csv")
 SAVE = os.environ.get("SAVE", os.path.join(CODE_DIR, "models", "exhubert_finetuned.pt"))
 CONTOUR = 300  # linear variant: contour resampled to 300 points (3 s at 10 ms)
 
@@ -118,7 +120,8 @@ def forward(model, batch):
 fe = Wav2Vec2FeatureExtractor.from_pretrained("facebook/hubert-base-ls960")
 data = Data(fe, split=SPLIT, limit=LIMIT, pitch_norm=None if PITCH == "none" else PITCH_NORM)
 print(f"device={device}  split={SPLIT}  pitch={PITCH}/{PITCH_NORM}  pool={POOL}  folds={FOLDS}  "
-      f"epochs={EPOCHS}  batch={BATCH}  lr={LR}  final={os.environ.get('FINAL', '0')}", flush=True)
+      f"epochs={EPOCHS}  batch={BATCH}  lr={LR}  keep={KEEP}  seed={SEED}  final={os.environ.get('FINAL', '0')}",
+      flush=True)
 if os.environ.get("FINAL") == "1":
     train_final(build, forward, data, rng, device, EPOCHS, BATCH, LR, HEAD_LR, SAVE)
 else:

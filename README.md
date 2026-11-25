@@ -68,7 +68,7 @@ python app.py                                 # mở http://127.0.0.1:7860
 Hướng dẫn chạy ExHuBERT (máy cá nhân hoặc Kaggle): [code/EXHUBERT.md](code/EXHUBERT.md).
 
 - **Script cần GPU** (thực tế chạy trên Kaggle T4): 12, 14, 17, 18, 19. Script 17 và 19 nên chạy **mỗi fold một tiến trình** (`FOLDS=0`, `FOLDS=1`, …), chạy liền 5 fold trong một tiến trình dễ hết bộ nhớ GPU.
-- **Biến môi trường của script 17/19:** `FOLDS` (mặc định 0,1,2,3,4), `SPLIT=speaker|utt`, `EPOCHS`, `BATCH`, `LR`, `POOL=mean|masked_mean|attn`, `PITCH=none|linear|cnn` và `PITCH_NORM=utt|spk` (chỉ script 17), `FINAL=1` (train model cho app, bỏ speaker 2 và 15), `SAVE_FOLDS` (lưu trọng số từng fold), `LIMIT` (chạy thử nhỏ). Mô tả đầy đủ ở docstring đầu mỗi script.
+- **Biến môi trường của script 17/19:** `FOLDS` (mặc định 0,1,2,3,4), `SPLIT=speaker|utt`, `EPOCHS`, `BATCH`, `LR`, `POOL=mean|masked_mean|attn`, `PITCH=none|linear|cnn` và `PITCH_NORM=utt|spk` (chỉ script 17), `FINAL=1` (train model cho app, bỏ speaker 2 và 15), `SAVE_FOLDS` (lưu trọng số từng fold), `KEEP=best|last` (giữ epoch có UA validation cao nhất, hoặc epoch cuối theo protocol của paper), `SEED` (mặc định 42), `LIMIT` (chạy thử nhỏ). Mô tả đầy đủ ở docstring đầu mỗi script.
 
 App chỉ cần `code/models/` và `code/examples/` (đã có trong repo), không cần chạy các script trước. Chế độ v2 cần thêm `code/models/exhubert_finetuned.pt` (674 MB, không có trong git). Link Drive của file được gửi trong nhóm chat. Có hai cách lấy file: tải tay rồi đặt vào `code/models/`, hoặc chạy `EXHUBERT_DRIVE_ID=<id trong link> python app.py`, khi đó app tự tải ở lần đầu và kiểm tra MD5. Thiếu file thì app vẫn chạy với chế độ v1.
 

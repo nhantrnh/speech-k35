@@ -12,6 +12,8 @@ Env vars: BACKBONE vi | en (required); FOLDS, EPOCHS (default 6), BATCH (8), LR 
   POOL        mean (default, the head above) | masked_mean | attn (paper proposal B0'/B2):
               the masked ones run every clip unpadded (see pooled_models.py)
   SAVE_FOLDS  directory: also save each fold's trainable weights there
+  KEEP        best (default) | last (paper protocol: fixed epochs);  SEED (default 42)
+              non-default values add _last / _seed<SEED> to the output name
 Writes code/results/w2v2_<backbone>_finetune[_pool_<POOL>]_preds.csv.
 GPU advised (~10-15 min per fold on T4 with POOL=mean).
 """
@@ -22,7 +24,7 @@ import torch
 import torch.nn as nn
 from transformers import Wav2Vec2FeatureExtractor, Wav2Vec2Model
 
-from finetune_common import CLASSES, RESULTS, Data, env_int, run_cv
+from finetune_common import CLASSES, KEEP, RESULTS, SEED, Data, env_int, run_cv, run_tag
 from pooled_models import POOLS, W2V2Pooled
 
 MODELS = {"vi": "nguyenvulebinh/wav2vec2-base-vi", "en": "facebook/wav2vec2-base"}
@@ -30,10 +32,10 @@ BACKBONE = os.environ["BACKBONE"]
 MODEL_ID = MODELS[BACKBONE]
 FOLDS = [int(f) for f in os.environ.get("FOLDS", "0,1,2,3,4").split(",")]
 EPOCHS, BATCH, LIMIT = env_int("EPOCHS", 6), env_int("BATCH", 8), env_int("LIMIT", 0)
-LR, HEAD_LR, SEED = float(os.environ.get("LR", 2e-5)), 1e-3, 42
+LR, HEAD_LR = float(os.environ.get("LR", 2e-5)), 1e-3
 POOL = os.environ.get("POOL", "mean")
 assert POOL in POOLS
-OUT_CSV = os.path.join(RESULTS, f"w2v2_{BACKBONE}_finetune{f'_pool_{POOL}' if POOL != 'mean' else ''}_preds.csv")
+OUT_CSV = os.path.join(RESULTS, f"w2v2_{BACKBONE}_finetune{f'_pool_{POOL}' if POOL != 'mean' else ''}{run_tag()}_preds.csv")
 
 torch.manual_seed(SEED)
 rng = np.random.default_rng(SEED)
@@ -73,5 +75,5 @@ def forward(model, batch):
 fe = Wav2Vec2FeatureExtractor.from_pretrained(MODEL_ID)
 data = Data(fe, limit=LIMIT)
 print(f"device={device}  backbone={MODEL_ID}  normalize={fe.do_normalize}  folds={FOLDS}  "
-      f"epochs={EPOCHS}  batch={BATCH}  lr={LR}  pool={POOL}", flush=True)
+      f"epochs={EPOCHS}  batch={BATCH}  lr={LR}  pool={POOL}  keep={KEEP}  seed={SEED}", flush=True)
 run_cv(build, forward, data, FOLDS, OUT_CSV, rng, device, EPOCHS, BATCH, LR, HEAD_LR)

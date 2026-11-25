@@ -107,13 +107,13 @@ Phân tích lỗi theo lớp và theo người nói dùng để **giải thích*
 - Bài gốc ViSEC (ICASSP 2024) chia theo câu, 80/10/10. ViP-VL ghi 5 fold, không nói chia theo gì. EmoDim không công bố cách chia.
 - **Ghép nhiều model pretrain cho SER đã có người làm.** Hai bài gần nhất đã đọc toàn văn (25/11, ghi chú: [related_work_notes.md](related_work_notes.md)); các bài còn lại mới đọc tóm tắt:
   - [Wang et al. 2022, arXiv 2211.08237](https://arxiv.org/abs/2211.08237): gộp Allosaurus, wav2vec, GE2E, BYOL, MFCC bằng multi-gating; IEMOCAP, EmoDB, CaFE chia ngẫu nhiên. Không có encoder cảm xúc, encoder theo ngôn ngữ, đối chứng ngôn ngữ, trung bình xác suất hay phân tích phần đệm.
-  - [Ensembling multilingual PTMs, arXiv 2309.11014](https://arxiv.org/pdf/2309.11014): ghép 9 model pretrain nhiều ngôn ngữ.
+  - [Atmaja & Sasou, APSIPA 2023, arXiv 2309.11014](https://arxiv.org/abs/2309.11014) (đọc toàn văn 25/11): **trùng nhiều nhất.** Lấy trung bình dự đoán của 9 encoder đóng băng, gồm một wav2vec2 **đã fine-tune cho cảm xúc** và các XLS-R **đã fine-tune riêng cho tiếng Anh hoặc Tây Ban Nha**; chia theo người nói; hồi quy emotion share. Không có đối chứng cùng kiến trúc khác ngôn ngữ, không so các cách ghép, không nhắc phần đệm.
   - [PARROT, Interspeech 2025](https://www.isca-archive.org/interspeech_2025/phukan25e_interspeech.html): ghép hai model SSL đóng băng (Mamba và Transformer, tiếng Anh hoặc MMS) bằng Hadamard + optimal transport; baseline duy nhất là concatenation; CREMA-D, EMO-DB, MESD, 5 fold không nói chia theo người nói. Không có encoder cảm xúc, đối chứng ngôn ngữ, trung bình xác suất hay phân tích phần đệm. Trên MESD không fusion nào hơn model đơn.
-  - Wu et al., APSIPA 2023 (PARROT trích): ghép nhiều model pretrain cho SER. **Chưa đọc.**
+  - Wu et al., *Investigation of ensemble of self-supervised models for speech emotion recognition*, APSIPA ASC 2023, tr. 988–995. **Chưa đọc được** (chỉ có trên IEEE Xplore); cần tải PDF thủ công.
   - [HuMP-CAT, arXiv 2501.10408](https://arxiv.org/html/2501.10408v1): HuBERT + MFCC + prosody, cross-attention.
   - [Phukan et al., Interspeech 2024](https://arxiv.org/abs/2402.01579): biểu diễn cận ngôn ngữ cho SER ngoài tiếng Anh.
-- **Kết quả đọc toàn văn (25/11):** cả Wang et al. 2022 và PARROT đều **không** trả lời câu hỏi của paper: không có encoder fine-tune cho cảm xúc, không có encoder riêng cho một ngôn ngữ, không có đối chứng ngôn ngữ, không đánh giá theo người nói, không so với trung bình xác suất, không nhắc phần đệm hay mask. Đóng góp 1 giữ nguyên. **Trùng lặp phải ghi nhận:** ghép model pretrain đóng băng cho SER, concatenation làm baseline, gated fusion. Trước khi viết related work: đọc thêm Wu et al. 2023 và arXiv 2309.11014.
-- Điểm mới dự kiến: cặp encoder hướng cảm xúc + encoder tiếng Việt, có đối chứng tiếng Anh cùng kiến trúc; tiếng Việt; tách được tác dụng của phần đệm, cách gộp frame và fusion dưới đánh giá theo người nói.
+- **Kết quả đọc toàn văn (25/11):** cả Wang et al. 2022 và PARROT đều **không** trả lời câu hỏi của paper: không có encoder fine-tune cho cảm xúc, không có encoder riêng cho một ngôn ngữ, không có đối chứng ngôn ngữ, không đánh giá theo người nói, không so với trung bình xác suất, không nhắc phần đệm hay mask. **Sau khi đọc thêm Atmaja & Sasou 2023: đóng góp 1 phải thu hẹp.** Ghép (kể cả lấy trung bình dự đoán) encoder cảm xúc với encoder chuyên ngôn ngữ, đánh giá theo người nói, **đã có**. Điểm mới còn lại: (1) đối chứng cùng kiến trúc, chỉ khác ngôn ngữ pretrain; (2) trung bình xác suất so với fusion đặc trưng trên cùng checkpoint đóng băng; (3) ảnh hưởng của phần đệm và cách gộp frame; (4) tiếng Việt có thanh điệu, báo cáo theo fold, lớp và người nói lớn. **Trùng lặp phải ghi nhận:** ghép model pretrain đóng băng cho SER, trung bình dự đoán, concatenation, gated fusion. Chi tiết: [related_work_notes.md](related_work_notes.md). Còn Wu et al. 2023 chưa đọc.
+- Điểm mới dự kiến (sau bước 2b): đối chứng tiếng Anh cùng kiến trúc; so sánh trung bình xác suất với fusion đặc trưng trên cùng checkpoint; tách được tác dụng của phần đệm và cách gộp frame; tiếng Việt, đánh giá theo người nói. Bản thân việc ghép encoder cảm xúc với encoder theo ngôn ngữ **không** còn là điểm mới.
 
 ### 3.6 Khoảng tin cậy và quy tắc kết luận
 **Bootstrap theo người nói (mỗi seed):**
@@ -215,13 +215,28 @@ Mỗi cặp so sánh chỉ đổi **một** yếu tố. Mọi dòng dùng cùng 
 | 1 | Kiểm tra trên CPU: mask, số frame, ảnh hưởng của phần đệm | CPU | ✅ (5.1) |
 | 1b | Code `POOL=mean\|masked_mean\|attn` trong script 17/19, 17 test CPU | CPU | ✅ |
 | 2 | Chốt số epoch | ~2 giờ GPU | ✅ (5.2) |
-| 2b | Đọc toàn văn Wang et al. 2022 và PARROT; chốt lại đóng góp 1 | Không | ✅ 25/11 ([related_work_notes.md](related_work_notes.md)); còn Wu et al. 2023, arXiv 2309.11014 |
+| 2b | Đọc toàn văn Wang et al. 2022 và PARROT; chốt lại đóng góp 1 | Không | ✅ 25/11 ([related_work_notes.md](related_work_notes.md)): Wang, PARROT, Atmaja & Sasou; còn Wu et al. 2023 (cần PDF thủ công) |
 | 3 | B0, B0', B1, B2 (5 fold, seed 42, lưu checkpoint B1/B2 từng fold); rồi B2', B3 (không tốn GPU) | ~16–18 giờ | Luôn đi tiếp: kết quả nào cũng dùng được (4.1) |
 | 3b | wav2vec2-en theo protocol mới (cho B4-en) | ~5 giờ | Cùng đợt bước 3 nếu còn quota |
 | 4 | B4 và B4-en, encoder đóng băng | ~2–3 giờ | Luôn đi tiếp; kết quả viết theo 4.1 |
 | 5 | Cấu hình chính: thêm seed 2 và 3 (5 seed nếu còn quota) cho B0, B0', B1, B2, B4 | ~15–20 giờ (3 seed) | — |
 | 6 | B5, B6 | ~4 giờ | **Chỉ khi** B4 có tín hiệu qua các seed. Không có thì bỏ, viết theo 4.1 |
 | 7 | (Nếu còn quota) phương án B, độ nhạy ±1 epoch trên 4 fold không dùng để chọn | ~10 giờ | — |
+
+**Cấu hình chạy của bước 3** (mỗi fold một tiến trình, `FOLDS=k`; `KEEP=last` giữ epoch cuối; tập validation 15% người nói vẫn được tách ra như ở bước 2, chỉ để ghi log):
+
+| ID | Lệnh | File kết quả |
+|---|---|---|
+| B0 | `POOL=mean EPOCHS=4 KEEP=last python code/scripts/17_finetune_exhubert.py` | `exhubert_finetune_last_preds.csv` |
+| B1 | `POOL=masked_mean EPOCHS=4 KEEP=last SAVE_FOLDS=… python code/scripts/17_finetune_exhubert.py` | `exhubert_finetune_pool_masked_mean_last_preds.csv` |
+| B0' | `BACKBONE=vi POOL=mean EPOCHS=9 KEEP=last python code/scripts/19_finetune_wav2vec2.py` | `w2v2_vi_finetune_last_preds.csv` |
+| B2 | `BACKBONE=vi POOL=masked_mean EPOCHS=9 KEEP=last SAVE_FOLDS=… python code/scripts/19_finetune_wav2vec2.py` | `w2v2_vi_finetune_pool_masked_mean_last_preds.csv` |
+| 3b (cho B4-en) | như B2 với `BACKBONE=en` | `w2v2_en_finetune_pool_masked_mean_last_preds.csv` |
+
+- Tên file có hậu tố `_last` nên không trùng và không "chạy tiếp" từ file kết quả cũ (lỗi đã gặp: `run_cv` bỏ qua fold đã có trong file cùng tên).
+- wav2vec2-en chưa có số epoch chốt riêng; dùng 9 như bản tiếng Việt cùng kiến trúc, ghi rõ trong paper.
+- B0 và B1 khác nhau ở cách gộp frame; ngoài ra B1 chạy qua lớp bọc `ExHuBERTPooled` (cùng phép tính với đường cũ khi không có mask, theo `test_pooling.py`) và đầu phân loại khởi tạo với trạng thái ngẫu nhiên khác. Ghi rõ trong paper.
+- Code: `KEEP` và `SEED` thêm ngày 25/11 (mặc định giữ nguyên hành vi cũ); thử trên CPU bằng model nhỏ.
 
 **Ước tính:** khoảng 40–45 giờ GPU nếu đi hết bước 6 với 3 seed, cộng dự phòng 20–30%. Nếu dừng sau bước 4: khoảng 25 giờ. Không đầu tư GPU vào B5/B6 trước khi B4 được xác nhận qua seed. Mỗi đợt chỉ dùng 1–2 tài khoản Kaggle; đọc lại code, chạy thử nhỏ và duyệt trước khi tốn GPU.
 

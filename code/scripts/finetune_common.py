@@ -34,6 +34,18 @@ def env_int(name, default):
     return int(os.environ.get(name, default))
 
 
+# Paper protocol (paper/PROPOSAL.md 3.3, 3.6): a fixed number of epochs keeping the last one,
+# and several seeds. Defaults keep the course runs as they were (best validation epoch, seed 42).
+KEEP = os.environ.get("KEEP", "best")
+SEED = env_int("SEED", 42)
+assert KEEP in ("best", "last")
+
+
+def run_tag():
+    """Output-name suffix for non-default KEEP/SEED, so a new run never resumes an old CSV."""
+    return ("_last" if KEEP == "last" else "") + (f"_seed{SEED}" if SEED != 42 else "")
+
+
 class Data:
     """Manifest + folds + cached normalised waveforms (and pitch, if asked)."""
 
@@ -138,8 +150,9 @@ def predict(model, forward, data, rows, device):
 
 
 def train(model, body, head, forward, data, train_rows, val_rows, rng, device,
-          epochs, batch, lr, head_lr, tag=""):
-    """Train; keep the epoch with the best validation UA (last epoch if no validation set)."""
+          epochs, batch, lr, head_lr, tag="", keep="best"):
+    """Train; keep the epoch with the best validation UA, or the last epoch when keep="last"
+    or there is no validation set. Returns the validation UA of the kept epoch."""
     opt = torch.optim.AdamW([{"params": body, "lr": lr}, {"params": head, "lr": head_lr}],
                             weight_decay=0.01)
     steps = epochs * int(np.ceil(len(train_rows) / batch))
@@ -170,7 +183,7 @@ def train(model, body, head, forward, data, train_rows, val_rows, rng, device,
                   if len(val_rows) else float("nan"))
         print(f"{tag} epoch {epoch + 1}: loss {np.mean(losses):.3f}  val UA {val_ua:.3f}  "
               f"{time.time() - t0:.0f}s", flush=True)
-        if not len(val_rows) or val_ua > best_ua:
+        if keep == "last" or not len(val_rows) or val_ua > best_ua:
             best_ua = val_ua
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()
                           if v.dtype.is_floating_point}
@@ -178,7 +191,8 @@ def train(model, body, head, forward, data, train_rows, val_rows, rng, device,
     return best_ua
 
 
-def run_cv(build, forward, data, folds, out_csv, rng, device, epochs, batch, lr, head_lr, seed=42):
+def run_cv(build, forward, data, folds, out_csv, rng, device, epochs, batch, lr, head_lr, seed=SEED,
+           keep=KEEP):
     """Speaker-independent CV; writes one row per test utterance after every fold.
 
     Both RNGs are reset at the start of every fold, so a fold gets the same validation
@@ -209,11 +223,11 @@ def run_cv(build, forward, data, folds, out_csv, rng, device, epochs, batch, lr,
               f"test {len(test)}", flush=True)
         model, body, head = build()
         best = train(model, body, head, forward, data, tr, val, rng, device, epochs, batch, lr,
-                     head_lr, tag=f"fold {fold}")
+                     head_lr, tag=f"fold {fold}", keep=keep)
         probs = predict(model, forward, data, test, device)
         pred = probs.argmax(axis=1)
         print(f"fold {fold} TEST UA {balanced_accuracy_score(test.label, pred):.3f}  "
-              f"(best val UA {best:.3f})  {time.time() - t0:.0f}s", flush=True)
+              f"({keep} epoch, val UA {best:.3f})  {time.time() - t0:.0f}s", flush=True)
         out = test[["idx", "speaker_id", "emotion", "gender", "accent", "fold"]].copy()
         out["pred"] = [CLASSES[k] for k in pred]
         for k, c in enumerate(CLASSES):

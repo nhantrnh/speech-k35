@@ -1,4 +1,4 @@
-# Ghi chú đọc toàn văn: hai bài gần nhất (bước 2b, 25/11/2026)
+# Ghi chú đọc toàn văn các bài gần nhất (bước 2b, 25/11/2026)
 
 Mục đích: chốt điểm mới của paper (PROPOSAL mục 3.5) trước khi làm fusion. Hai bài được đọc qua bản HTML trên arXiv; bản PDF không trích được chữ, nên các chi tiết dưới đây chưa đối chiếu với bản in chính thức.
 
@@ -26,18 +26,42 @@ Mục đích: chốt điểm mới của paper (PROPOSAL mục 3.5) trước khi
 - **Đáng dùng:** concatenation của PARROT là tiền lệ trực tiếp cho nhánh B4. Kết quả MESD (fusion không hơn model đơn) là khoảng trống mà paper có thể bàn.
 - **Bài cần đọc thêm:** PARROT trích Wu et al., APSIPA 2023 (ghép nhiều model pretrain cho SER, tài liệu tham khảo số 17).
 
-## 3. Kết luận cho PROPOSAL
+## 3. Atmaja & Sasou 2023 (arXiv 2309.11014, đọc 25/11)
+
+- **Bài:** *Ensembling Multilingual Pre-Trained Models for Predicting Multi-Label Regression Emotion Share from Speech.* B. T. Atmaja, A. Sasou (AIST). arXiv 20/9/2023; ghi "accepted in APSIPA-ASC 2023" (chưa kiểm tra kỷ yếu). Đọc qua bản HTML.
+- **Model:** 9 encoder dùng làm bộ trích đặc trưng (có vẻ đóng băng): `audeering/wav2vec2-large-robust-12-ft-emotion-msp-dim` (**đã fine-tune cho cảm xúc**), XLS-R 53/300M/1B/2B (đa ngôn ngữ), và 4 bản XLS-R **đã fine-tune riêng cho tiếng Anh hoặc tiếng Tây Ban Nha** (theo tên trên HuggingFace, nhiều khả năng là fine-tune ASR; bài không nói).
+- **Ghép:** mỗi encoder một LinearSVR, rồi **lấy trung bình dự đoán**. Không có concatenation, gating, cross-attention; không so các cách ghép; không ablation tập con.
+- **Dữ liệu:** ComParE 2023 Emotion Share (Hume AI), hồi quy 9 cảm xúc, tiếng Anh và Tây Ban Nha; 1.004 người nói, **chia theo người nói** (train/dev/test, không phải 5 fold). Metric Spearman.
+- **Kết quả:** test 0,537 (ghép 9) so với 0,514 (wav2vec2 cảm xúc, model đơn tốt nhất). Trên dev, model đơn tốt nhất 0,502 gần bằng bản ghép 0,524. Một lần chạy, không có độ lệch hay kiểm định.
+- **Đối chứng ngôn ngữ:** không có đối chứng cùng kiến trúc. So sánh EN/SP với XLS-R gốc lẫn cả ngôn ngữ lẫn việc fine-tune. Không có ngôn ngữ thanh điệu. Không nhắc phần đệm hay cách gộp frame.
+- **Mức trùng lặp: cao nhất trong ba bài.** Ý "lấy trung bình dự đoán của encoder cảm xúc và encoder chuyên ngôn ngữ, đánh giá theo người nói, thì hơn model đơn" **đã có ở bài này**.
+
+## 4. Wu et al., APSIPA 2023: chưa đọc được
+
+- Tham chiếu (lấy từ danh mục của PARROT): Y. Wu, P. Yue, C. Cheng, T. Li. *Investigation of ensemble of self-supervised models for speech emotion recognition.* APSIPA ASC 2023, tr. 988–995.
+- Không có bản arXiv cùng tên; IEEE Xplore chặn truy cập tự động. **Cần tải PDF thủ công** (qua tài khoản thư viện trường) rồi đọc.
+- PARROT chỉ trích bài này như bằng chứng rằng ghép model pretrain giúp SER vì hành vi bổ sung nhau, và nói các bài trước chỉ ghép model attention. Phương pháp, dữ liệu và cách chia chưa rõ.
+
+## 5. Kết luận cho PROPOSAL (cập nhật sau khi đọc thêm)
 
 **Trùng lặp (không được tuyên bố là mới):**
 - Ghép nhiều model pretrain/SSL cho SER, kể cả khi đóng băng encoder.
 - Concatenation làm baseline fusion; gated fusion (Wang et al.).
 - Gộp frame bằng trung bình; cross-validation 5 fold trên nhiều bộ dữ liệu.
 
-**Chưa thấy ở hai bài này (điểm mới có thể bảo vệ, cần kiểm tra thêm Wu et al. 2023 và arXiv 2309.11014):**
+**Chưa thấy ở Wang et al. và PARROT (trước khi đọc Atmaja & Sasou; xem mục 5 để biết kết luận cuối):**
 - Ghép encoder **fine-tune cho cảm xúc** (ExHuBERT) với encoder **pretrain riêng cho một ngôn ngữ có thanh điệu** (tiếng Việt).
 - **Đối chứng cùng kiến trúc, khác ngôn ngữ pretrain** (wav2vec2-base vi so với en).
 - **Đánh giá theo người nói** với báo cáo theo fold, theo lớp và ảnh hưởng của một người nói lớn.
 - So sánh **trung bình xác suất** với fusion đặc trưng trên **cùng checkpoint encoder đóng băng**.
 - Ảnh hưởng của **phần đệm và cách gộp frame có mask** lên biểu diễn và lên kết luận về fusion.
 
-**Hệ quả:** đóng góp 1 của PROPOSAL giữ nguyên, nhưng phải viết rõ "ghép model pretrain cho SER đã có (Wang et al. 2022; PARROT; Wu et al. 2023)", điểm mới nằm ở cặp encoder, đối chứng ngôn ngữ, đánh giá theo người nói và phân tích phần đệm. Cả hai bài đều không có độ lệch chuẩn hay kiểm định; protocol của nhóm (KTC theo người nói, nhiều seed) là điểm khác biệt về độ chặt, nhưng không nên viết thành đóng góp chính.
+**Hệ quả (sửa sau khi đọc Atmaja & Sasou 2023):** đóng góp 1 phải **thu hẹp**.
+- **Không được** viết là mới: ghép (kể cả lấy trung bình dự đoán) encoder đã fine-tune cho cảm xúc với encoder chuyên một ngôn ngữ, đánh giá theo người nói, cho kết quả hơn model đơn. Atmaja & Sasou 2023 đã làm điều này (trên tiếng Anh/Tây Ban Nha, bài toán hồi quy).
+- **Còn lại điểm mới có thể bảo vệ:**
+  1. **Đối chứng cùng kiến trúc, chỉ khác ngôn ngữ pretrain** (wav2vec2-base vi so với en), trong khi Atmaja & Sasou lẫn ngôn ngữ với việc fine-tune.
+  2. **So sánh trung bình xác suất với fusion đặc trưng trên cùng checkpoint encoder đóng băng.** Cả ba bài đều chỉ có một kiểu ghép, hoặc chỉ so với concatenation.
+  3. **Ảnh hưởng của phần đệm và cách gộp frame** lên biểu diễn và lên kết luận về tính bổ sung. Không bài nào nhắc tới.
+  4. **Ngôn ngữ có thanh điệu (tiếng Việt)**, đánh giá theo người nói với báo cáo theo fold, theo lớp và ảnh hưởng của một người nói lớn.
+- Insight mục tiêu (tính bổ sung bề ngoài nhạy với cách gộp frame và thành phần người nói) càng trở thành trọng tâm, vì đây là phần không bài nào chạm tới.
+- Vẫn phải đọc Wu et al. 2023 trước khi viết related work. Cả hai bài đều không có độ lệch chuẩn hay kiểm định; protocol của nhóm (KTC theo người nói, nhiều seed) là điểm khác biệt về độ chặt, nhưng không nên viết thành đóng góp chính.
