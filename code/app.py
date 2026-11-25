@@ -1,4 +1,4 @@
-"""Vietnamese speech emotion timeline demo (app v2).
+"""Vietnamese speech emotion timeline demo.
 
 Record or upload speech -> two time-aligned panels:
   1. the real pitch (F0) contour, coloured by the emotion predicted at each moment
@@ -7,8 +7,8 @@ Record or upload speech -> two time-aligned panels:
 Emotion over time: a window slides over the audio and each window is scored on
 its own, exactly like a training clip.
   - emotion2vec+base + linear classifier (v1): 2 s window, step 0.25 s.
-  - ExHuBERT fine-tuned on ViSEC (v2, UA 0.595 speaker-independent vs 0.529 for
-    emotion2vec): 3 s window, step 1 s. Zero-shot ExHuBERT calls short clips
+  - ExHuBERT fine-tuned on ViSEC (v2, UA 0.595 speaker-independent vs 0.502 for
+    the last-layer emotion2vec probe of v1; optional, v1 is the default): 3 s window, step 1 s. Zero-shot ExHuBERT calls short clips
     aroused far more often than long ones (code/EXHUBERT.md 5e), so windows
     shorter than the 3 s training crops are avoided. Needs
     models/exhubert_finetuned.pt (Kaggle run of script 17 with FINAL=1, 674 MB):
@@ -286,6 +286,9 @@ def build_figure(f0_times, f0, centres, probs, classes, selected):
     return fig
 
 
+MAX_ANALYZE_S = 120.0  # longer uploads are cut to their first 2 minutes
+
+
 def analyze(audio_path, mode, selected):
     if not audio_path:
         raise gr.Error("Hãy ghi âm hoặc upload một file audio.")
@@ -293,6 +296,10 @@ def analyze(audio_path, mode, selected):
     duration = len(wav) / SR
     if duration < 0.5:
         raise gr.Error("Audio quá ngắn (cần ít nhất 0,5 giây).")
+    cut = ""
+    if duration > MAX_ANALYZE_S:  # v2 scores ~1 s per window on CPU: a 10 min file would block the UI
+        wav, cut = wav[: int(MAX_ANALYZE_S * SR)], f" · chỉ phân tích {MAX_ANALYZE_S:g} s đầu (file dài {duration:.0f} s)"
+        duration = MAX_ANALYZE_S
 
     centres, probs, overall, classes, hop_s, n_scored, n_win = emotion_timeline(wav, mode)
     win_s = MODES[mode][2]
@@ -302,7 +309,7 @@ def analyze(audio_path, mode, selected):
     result = dict(f0_times=f0_times, f0=f0, centres=centres, probs=probs, classes=classes)
     summary = {DISPLAY[c]: float(p) for c, p in zip(classes, overall)}
     info = (f"Độ dài {duration:.1f} s · chấm {n_scored}/{n_win} cửa sổ {win_s:g} s (bước {hop_s:g} s; "
-            f"bỏ cửa sổ có dưới {MIN_SPEECH:.0%} tiếng nói) · {int(np.sum(~np.isnan(f0)))} khung có cao độ")
+            f"bỏ cửa sổ có dưới {MIN_SPEECH:.0%} tiếng nói) · {int(np.sum(~np.isnan(f0)))} khung có cao độ{cut}")
     return summary, redraw(result, selected), info, result
 
 

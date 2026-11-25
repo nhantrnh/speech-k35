@@ -2,25 +2,31 @@
 
 Đồ án cuối kỳ môn Xử lý tiếng nói. Dataset: [ViSEC](https://huggingface.co/datasets/Dennis290/ViSEC) (CC-BY-4.0). Model: [ExHuBERT](https://huggingface.co/amiriparian/ExHuBERT) (giải pháp phân tích chính), [emotion2vec+base](https://github.com/ddlBoJack/emotion2vec) (baseline, đang dùng trong app).
 
-Kế hoạch và kết quả: [PLAN.md](PLAN.md). Phân công: [TASKS.md](TASKS.md). Phần bài báo (bản nộp): [literature/report_part1_papers.md](literature/report_part1_papers.md). Kết quả ExHuBERT: [code/EXHUBERT.md](code/EXHUBERT.md).
+**Bản nộp (15/11/2026):** báo cáo [report/report_full.pdf](report/report_full.pdf) (nguồn: [report/report.md](report/report.md) và [literature/report_part1_papers.md](literature/report_part1_papers.md)), slide [report/slides.pdf](report/slides.pdf).
+
+Kế hoạch: [PLAN.md](PLAN.md). Phân công: [TASKS.md](TASKS.md). Tổng hợp tiến độ: [PROGRESS.md](PROGRESS.md). Chi tiết thí nghiệm ExHuBERT: [code/EXHUBERT.md](code/EXHUBERT.md). Proposal paper (sau đồ án): [paper/PROPOSAL.md](paper/PROPOSAL.md).
 
 ## Cấu trúc
 
 ```
 ├── PLAN.md                 kế hoạch + kết quả
 ├── TASKS.md                phân công nhóm + lộ trình đến hạn nộp 15/11
+├── report/                 báo cáo, slide (PDF) và script dựng (report/build/)
+├── paper/                  proposal paper (ngoài đồ án)
 ├── literature/             tìm tài liệu, 5 + 1 bài chính, tóm tắt, phân tích, bản nộp Phần 1, dataset
 ├── code/
-│   ├── app.py              web app (Gradio): đường cảm xúc theo thời gian
+│   ├── app.py              web app (Gradio): đường cảm xúc theo thời gian, mặc định emotion2vec
 │   ├── scripts/            pipeline dữ liệu và thí nghiệm (chạy theo thứ tự số)
 │   ├── examples/           audio mẫu cho app (ghép từ ViSEC)
-│   ├── models/             classifier đã train cho app
+│   ├── models/             classifier đã train cho app (exhubert_finetuned.pt không có trong git)
 │   └── results/            kết quả thí nghiệm (CSV)
 ├── data/                   không có trong git, tạo bằng các script 00–05
 └── papers/                 PDF các bài (không có trong git; link trong literature/reading_list.md)
 ```
 
 ## Cài đặt
+
+Python 3.14 (bản nhóm dùng: 3.14.4).
 
 ```bash
 python3 -m venv .venv
@@ -46,24 +52,48 @@ python scripts/13_exhubert_calibration.py     # hiệu chỉnh đầu ra ExHuBER
 python scripts/14_extract_exhubert_layers.py  # embedding từng tầng ExHuBERT (GPU)
 python scripts/15_exhubert_layer_probe.py     # linear probe theo tầng
 python scripts/16_make_folds.py               # ghi file chia fold (theo người nói + theo câu)
-python scripts/17_finetune_exhubert.py        # fine-tune ExHuBERT (GPU; SPLIT=utt để chia theo câu)
+python scripts/17_finetune_exhubert.py        # fine-tune ExHuBERT (GPU)
+python scripts/18_exhubert_neutral_reference.py # E1: giọng đọc trung tính VIVOS/FLEURS (GPU)
+python scripts/19_finetune_wav2vec2.py        # fine-tune wav2vec2-base vi/en (GPU; BACKBONE=vi|en)
+python scripts/20_compare_finetune.py         # so sánh theo cặp, KTC bootstrap theo người nói
+python scripts/21_ensemble.py                 # ghép ExHuBERT + wav2vec2-vi (trung bình xác suất)
+python scripts/diagnose_preds.py ...          # ECE, tương quan val–test, theo lớp/độ dài (lệnh đầy đủ trong docstring)
+python scripts/22_padding_cosine.py           # ảnh hưởng của phần đệm lên biểu diễn (CPU)
+python scripts/23_app_padding.py              # app: đệm hay không đệm câu ngắn (CPU, cần .pt)
+python scripts/measure_short_ua.py            # như trên, so với cách đệm lúc train (CPU, cần .pt)
+python scripts/test_pooling.py                # 17 test CPU cho cách gộp frame có mask
 python app.py                                 # mở http://127.0.0.1:7860
 ```
 
 Hướng dẫn chạy ExHuBERT (máy cá nhân hoặc Kaggle): [code/EXHUBERT.md](code/EXHUBERT.md).
 
+- **Script cần GPU** (thực tế chạy trên Kaggle T4): 12, 14, 17, 18, 19. Script 17 và 19 nên chạy **mỗi fold một tiến trình** (`FOLDS=0`, `FOLDS=1`, …), chạy liền 5 fold trong một tiến trình dễ hết bộ nhớ GPU.
+- **Biến môi trường của script 17/19:** `FOLDS` (mặc định 0,1,2,3,4), `SPLIT=speaker|utt`, `EPOCHS`, `BATCH`, `LR`, `POOL=mean|masked_mean|attn`, `PITCH=none|linear|cnn` và `PITCH_NORM=utt|spk` (chỉ script 17), `FINAL=1` (train model cho app, bỏ speaker 2 và 15), `SAVE_FOLDS` (lưu trọng số từng fold), `LIMIT` (chạy thử nhỏ). Mô tả đầy đủ ở docstring đầu mỗi script.
+
 App chỉ cần `code/models/` và `code/examples/` (đã có trong repo), không cần chạy các script trước. Chế độ v2 cần thêm `code/models/exhubert_finetuned.pt` (674 MB, không có trong git). Link Drive của file được gửi trong nhóm chat. Có hai cách lấy file: tải tay rồi đặt vào `code/models/`, hoặc chạy `EXHUBERT_DRIVE_ID=<id trong link> python app.py`, khi đó app tự tải ở lần đầu và kiểm tra MD5. Thiếu file thì app vẫn chạy với chế độ v1.
 
-## Kết quả hiện tại (5-fold chia theo người nói)
+- **App mặc định chế độ v1 (emotion2vec).** Lý do ở mục 3b.6 của báo cáo: trên ghi âm thật của nhóm, v2 sai và rất tự tin.
+- **Lần đầu chọn v2, app còn tải ExHuBERT gốc (khoảng 2,7 GB) và feature extractor `facebook/hubert-base-ls960` từ HuggingFace,** nên cần mạng. Trước buổi demo, chạy thử v2 một lần để tải sẵn.
+- `EXHUBERT_DOWNLOAD=0` tắt việc tự tải file `.pt` từ Drive. File `.pt` đặt tay vào `code/models/` thì không được kiểm tra MD5.
+- File upload dài hơn 2 phút chỉ được phân tích 2 phút đầu.
 
-| Đặc trưng | UA (4 lớp) |
+## Kết quả (5-fold chia theo người nói)
+
+UA trung bình ± độ lệch chuẩn theo fold. Bảng so sánh theo cặp có khoảng tin cậy: [code/results/finetune_comparison.csv](code/results/finetune_comparison.csv) và báo cáo mục 3a.
+
+| Hệ thống | UA (4 lớp) |
 |---|---|
-| emotion2vec+base, tầng cuối | 50,17 ± 5,39 |
+| emotion2vec+base, tầng cuối (C = 0,1, cân bằng lớp) | 50,17 ± 5,39 |
 | emotion2vec+base, trung bình 8 tầng | 52,94 ± 4,23 |
-| angry / không-angry (nhị phân, tầng cuối) | 73,83 ± 2,43 |
 | ExHuBERT zero-shot (ánh xạ 6 ô → 4 lớp) | 38,7 |
-| ExHuBERT, linear probe trên tầng tốt nhất | 54,9 |
-| **ExHuBERT fine-tune** | **59,5 ± 5,8** |
+| ExHuBERT, linear probe (trung bình các tầng) | 54,5 |
+| ExHuBERT fine-tune | 59,5 ± 5,8 |
+| wav2vec2-base tiếng Anh, fine-tune | 56,8 ± 5,5 |
+| wav2vec2-base tiếng Việt, fine-tune | 59,9 ± 3,8 |
+| ExHuBERT + nhánh cao độ (tốt nhất trong 3 biến thể) | 60,3 ± 5,0 |
+| **Ghép ExHuBERT + wav2vec2 tiếng Việt** (trung bình xác suất) | **62,2 ± 5,0** |
 | ExHuBERT fine-tune, **chia theo câu** (như các bài đã công bố) | 69,4 ± 2,6 |
+
+Bài toán nhị phân angry / không angry (chế độ phụ của app): script 04 cho UA 69,4 ± 6,2 (C = 1, không cân bằng lớp; [cv_predictions.csv](code/results/cv_predictions.csv)).
 
 Chi tiết và cách chạy: [code/EXHUBERT.md](code/EXHUBERT.md).

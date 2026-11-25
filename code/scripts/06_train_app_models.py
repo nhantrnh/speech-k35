@@ -1,7 +1,8 @@
 """Train the classifiers used by the web app on ViSEC and save them.
 
-- angry_vs_other.joblib: app v1 (class_weight=balanced, C=0.1; best UA in 5-fold CV)
-- four_class.joblib:     app v2 placeholder until the improved model from §6 is ready
+- angry_vs_other.joblib: app mode "Angry / không angry (v1)"
+- four_class.joblib:     app mode "4 cảm xúc (v1)", the app's default
+Both: last-layer emotion2vec embedding, StandardScaler + LogisticRegression(C=0.1, balanced).
 
 Speakers 2 and 15 are held out so the demo clips in examples/ are unseen by the app models.
 """

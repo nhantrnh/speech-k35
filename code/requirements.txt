@@ -16,6 +16,8 @@ gdown==6.5.1  # app: fetches models/exhubert_finetuned.pt from Drive on first ru
 plotly==7.1.0
 # optional: export figures to PNG
 kaleido==1.5.0
-# prosody features (task C1)
-opensmile
-praat-parselmouth
+# pitch contour for the pitch-branch ablation (finetune_common.py, PITCH=linear|cnn)
+praat-parselmouth==0.4.7
+# report and slide build (report/build/*.py); slides also need Node and pptxgenjs@3.12.0
+matplotlib==3.11.2
+pypandoc_binary==1.17

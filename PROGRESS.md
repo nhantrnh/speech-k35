@@ -1,6 +1,8 @@
-# Cập nhật tiến độ: 01/11/2026
+# Cập nhật tiến độ: 25/11/2026
 
-Phần kỹ thuật đã xong. Model tốt nhất đạt **UA 0,622**: ghép ExHuBERT với wav2vec2-vi, chia 5 fold theo người nói. Phần còn thiếu là **báo cáo (phần 0, 2–5) và slide**. Hạn nộp là 15/11, bản báo cáo đủ cần xong trước 12/11.
+**Đã nộp đồ án ngày 15/11/2026.** Bản nộp: báo cáo [report/report_full.pdf](report/report_full.pdf), slide [report/slides.pdf](report/slides.pdf). Câu hỏi vấn đáp dự kiến: [report/QA_van_dap.md](report/QA_van_dap.md). Sau ngày nộp, repo chỉ có các sửa nhỏ trong báo cáo (lý do ghép model ở 3a.7) và dọn README.
+
+Phần dưới là bản tổng hợp ngày 01/11, giữ lại để tra cứu. Model tốt nhất: **UA 0,622**, ghép ExHuBERT với wav2vec2-vi, chia 5 fold theo người nói. App hiện mặc định chế độ v1 (emotion2vec), xem báo cáo 3b.6.
 
 Mọi thứ dưới đây đã có trên `main` từ commit `1940a31`. Mỗi mục ghi file để kiểm tra lại.
 

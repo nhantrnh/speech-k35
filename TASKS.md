@@ -6,7 +6,7 @@
 | **Repo** | https://github.com/nhantrnh/speech-k35 |
 | **Giả định công sức** | ~4 giờ/người/ngày trong tuần, ~6 giờ/người/ngày cuối tuần |
 | **Nguyên tắc** | **Cả nhóm đọc paper trước** (26–27/10), thống nhất khoảng trống rồi mới làm kỹ thuật (từ 28/10) |
-| **Cập nhật gần nhất** | 03/11/2026, xem mục 0 |
+| **Cập nhật gần nhất** | 25/11/2026: **đã nộp**, xem mục 0 |
 
 | Thành viên | Vai trò | Phụ trách sau giai đoạn đọc |
 |---|---|---|
@@ -16,7 +16,19 @@
 
 ---
 
-## 0. Cập nhật 03/11/2026: review toàn repo, việc tuần này (đến CN 08/11)
+## 0. Cập nhật 25/11/2026: đã nộp
+
+- **Đã nộp ngày 15/11/2026.** Bản nộp: [report/report_full.pdf](report/report_full.pdf), [report/slides.pdf](report/slides.pdf).
+- **Trạng thái các việc ở mục 0a (03/11):**
+  - Xong: Q1, Q2 (PR #1 của Quang + `21_ensemble.py`), Q3, Q5, Q6, Q8 (README ghi số tái tạo được 69,4), V1–V7, N1, N2, N7.
+  - Một phần: N3 (đã sửa năm ở slide 4; phễu tìm tài liệu ở 1.1 vẫn trộn hai lần tìm), N4 (đã sửa đề mục %, chưa có danh mục tài liệu chung cuối bài, chưa thêm câu về fold 0 ở 0.3).
+  - Chưa làm: Q4 (ghi chú transductive ở 3a.5: đã có trong [QA_van_dap.md](report/QA_van_dap.md) câu 8, chưa vào báo cáo), Q7/V8 (trích dẫn), Q9, N5 (repo vẫn private), N6 (thảo luận ở Phần 5), F3 (video demo).
+- **Chuẩn bị vấn đáp:** [report/QA_van_dap.md](report/QA_van_dap.md).
+- **Sau đồ án:** paper, xem [paper/PROPOSAL.md](paper/PROPOSAL.md).
+
+---
+
+## 0a. Cập nhật 03/11/2026: review toàn repo, việc tuần này (đến CN 08/11)
 
 ### Kết quả review
 - **Số liệu đúng.** Mọi UA chính trong báo cáo đã được tính lại từ `code/results/*_preds.csv` và đều khớp: fine-tune 0,595; w2v2-vi 0,599; ghép 0,622; ma trận nhầm lẫn; ECE; kết quả theo độ dài câu. Không có người nói nào nằm ở hai fold; 17 test CPU đều qua; không có link Drive hay khoá bí mật trong git.
@@ -75,11 +87,11 @@
 | N6 | **Phần 5:** thêm thảo luận so với các bài ở Phần 1 và một đoạn kết luận. Thống nhất thuật ngữ (neutral: "bình thường" hay "trung tính"; UA hay UAR; nguồn ViSEC là "YouTube" hay "phim"). | 10/11 |
 | N7 | **Cập nhật PROGRESS, PLAN** (còn ghi app mặc định v2, "chưa có báo cáo", 24 trang). ✅ Script 21–24 và CSV kết quả cho 3a.7, 3b.6, 4.3 (05/11). Merge PR của Quang và Vỹ, dựng lại `report_full` và `slides.pdf`. | CN 08/11 |
 
-Sau 08/11, giữ lịch F3–F7 ở mục 0a.
+Sau 08/11, giữ lịch F3–F7 ở mục 0b.
 
 ---
 
-## 0a. Cập nhật 01/11/2026
+## 0b. Cập nhật 01/11/2026
 
 Tổng quan cho cả nhóm, có link để kiểm tra lại: [PROGRESS.md](PROGRESS.md).
 
@@ -112,7 +124,7 @@ Tổng quan cho cả nhóm, có link để kiểm tra lại: [PROGRESS.md](PROGR
 
 ---
 
-## 0b. Cập nhật 29/10/2026
+## 0c. Cập nhật 29/10/2026
 
 ### Đã xong (26–29/10)
 
