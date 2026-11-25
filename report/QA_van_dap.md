@@ -39,7 +39,7 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi về báo cáo. M�
 **7. Vì sao ghép ExHuBERT với wav2vec2 tiếng Việt?**
 - Hai model ngang nhau về UA nhưng khác bản chất (một bên học cảm xúc bằng tiếng Anh, một bên học tiếng Việt), và sai ở các câu khác nhau: 11,5% câu chỉ ExHuBERT đúng, 13,5% chỉ wav2vec2-vi đúng.
 - Kết quả: UA 0,622, hơn ExHuBERT +0,032 UA gộp [+0,012; +0,043], thắng 5/5 fold.
-- Đối chứng: ghép với wav2vec2 tiếng Anh chỉ được +0,007 [−0,008; +0,021]. Mức tăng đến từ encoder tiếng Việt, không phải từ việc ghép nói chung.
+- Đối chứng: ghép với wav2vec2 tiếng Anh chỉ được +0,007 [−0,008; +0,021]. Trong thiết lập này, encoder tiếng Việt hữu ích hơn encoder tiếng Anh cùng kiến trúc khi ghép. Không nói "chứng minh do ngôn ngữ": hai checkpoint còn khác nhau ở dữ liệu và quy trình pretrain.
 - Lấy trung bình xác suất vì không có trọng số nào phải chỉnh theo tập test.
 - **Nói rõ:** quyết định ghép được đưa ra sau khi thấy kết quả, nên đây là phân tích bổ sung.
 - Mục 3a.7.

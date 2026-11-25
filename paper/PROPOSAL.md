@@ -1,4 +1,4 @@
-# Proposal paper (bản nháp 5, 25/11/2026)
+# Proposal paper (bản nháp 6, 25/11/2026)
 
 **Hướng:** nghiên cứu thực nghiệm về tính bổ sung giữa biểu diễn hướng cảm xúc (ExHuBERT) và biểu diễn pretrain tiếng Việt cho SER tiếng Việt, đánh giá theo người nói. **Không** đề xuất phương pháp fusion mới.
 
@@ -9,13 +9,28 @@
 2. **Tính đúng của biểu diễn theo thời gian:** kết quả có bị ảnh hưởng bởi phần đệm và cách gộp frame không?
 3. **Tổng quát hoá:** lợi ích có còn khi đánh giá trên người nói chưa thấy không?
 
+**Định nghĩa "tính bổ sung" (theo nghĩa thực nghiệm):** *We operationalize complementarity as a measurable improvement from combining representations beyond the stronger individual encoder, under matched speaker-independent evaluation.* Paper **không** tuyên bố hai biểu diễn mã hoá hai nguồn thông tin độc lập. Mỗi loại bằng chứng chỉ cho biết một điều:
+
+| Bằng chứng | Điều nó thực sự cho biết |
+|---|---|
+| Hai model sai ở các câu khác nhau | Hai model có hành vi dự đoán khác nhau |
+| Trung bình xác suất hơn model mạnh hơn | Kết hợp **dự đoán** có ích |
+| Fusion đặc trưng hơn trung bình xác suất | Bộ phân loại khai thác được **kết hợp embedding** tốt hơn |
+| Đối chứng tiếng Anh cùng kiến trúc | Encoder tiếng Việt hữu ích hơn **một** encoder tiếng Anh cùng kiến trúc trong bài toán này |
+
+Phân tích lỗi theo lớp và theo người nói dùng để **giải thích** mức cải thiện, không để chứng minh cơ chế.
+
+**Insight mục tiêu (nếu dữ liệu ủng hộ):** *the apparent complementarity between emotion-oriented and language-specific speech representations is sensitive to temporal aggregation and speaker composition.* Đây là câu chuyện của paper, không phải "ghép hai model và tăng UA".
+
 **Giới hạn của bằng chứng hiện có:**
 - Hai model sai ở những câu khác nhau **không đồng nghĩa** biểu diễn của chúng bổ sung thông tin cho nhau.
 - Trung bình xác suất tốt hơn từng model **không chứng minh** fusion ở mức đặc trưng tốt hơn.
 - Fusion đặc trưng tốt hơn trung bình xác suất cũng **chưa tự chứng minh** tính bổ sung theo nghĩa cơ chế. Cần xem cùng lúc kết quả fusion, ablation và phân tích lỗi theo lớp và theo người nói.
 - Mọi kết luận chỉ giới hạn trong cặp encoder, bộ dữ liệu, protocol và cấu hình đã thử.
 
-*Thay đổi so với bản nháp 4 (01/11):* đổi tên và câu hỏi theo hướng nghiên cứu thực nghiệm; sửa các chênh lệch thành chênh lệch UA gộp (khớp với KTC); thêm đối chứng ghép với wav2vec2 tiếng Anh và kết quả bước 2; B1/B2 dùng `masked_mean` làm biến thể chính; thêm quy tắc gộp kết quả qua seed, báo cáo theo fold và theo lớp, bảng kịch bản kết luận; bỏ B7.
+*Thay đổi ở bản nháp 6 (theo review bản 5):* định nghĩa tính bổ sung theo nghĩa thực nghiệm; xử lý fold 1 như fold đã tham gia chọn cấu hình; quy tắc qua seed chuyển thành mô tả độ nhất quán, không phải kiểm định; đối chứng tiếng Anh diễn đạt theo "hữu ích hơn", không theo nhân quả về ngôn ngữ; thêm seed trước B5/B6.
+
+*Thay đổi ở bản nháp 5 (so với bản 4, 01/11):* đổi tên và câu hỏi theo hướng nghiên cứu thực nghiệm; sửa các chênh lệch thành chênh lệch UA gộp (khớp với KTC); thêm đối chứng ghép với wav2vec2 tiếng Anh và kết quả bước 2; B1/B2 dùng `masked_mean` làm biến thể chính; thêm quy tắc gộp kết quả qua seed, báo cáo theo fold và theo lớp, bảng kịch bản kết luận; bỏ B7.
 
 ## 1. Tín hiệu sơ bộ (chia theo người nói, cùng fold, 1 seed)
 
@@ -23,7 +38,7 @@
 |---|---|---|
 | wav2vec2-base-vi hơn wav2vec2-base-en: +0,044 UA gộp [+0,008; +0,062], thắng 5/5 fold | Khá chắc | Pretrain đúng ngôn ngữ có ích |
 | Trung bình xác suất ExHuBERT + wav2vec2-vi: UA 0,622, +0,032 UA gộp so với ExHuBERT [+0,012; +0,043], thắng 5/5 fold | Có tiềm năng | 11,5% câu chỉ ExHuBERT đúng, 13,5% câu chỉ wav2vec2-vi đúng. Quyết định ghép đưa ra sau khi thấy kết quả |
-| **Đối chứng:** ExHuBERT + wav2vec2-**en**, cùng cách ghép: +0,007 [−0,008; +0,021], thắng 3/5 fold | Có tiềm năng | Mức tăng đến từ encoder tiếng Việt, không phải từ việc ghép nói chung. Cũng tính sau khi thấy kết quả ([diagnose_exhubert_w2v2en.txt](../code/results/diagnose_exhubert_w2v2en.txt)) |
+| **Đối chứng:** ExHuBERT + wav2vec2-**en**, cùng cách ghép: +0,007 [−0,008; +0,021], thắng 3/5 fold | Có tiềm năng | Trong thiết lập này, ghép với encoder tiếng Việt hữu ích hơn ghép với encoder tiếng Anh cùng kiến trúc. Chưa phải bằng chứng nhân quả về ngôn ngữ. Cũng tính sau khi thấy kết quả ([diagnose_exhubert_w2v2en.txt](../code/results/diagnose_exhubert_w2v2en.txt)) |
 | Câu ≤ 1,5 giây có UA thấp nhất (ExHuBERT 0,543, so với 0,594 cho câu 2–3 giây) | Cần kiểm tra | Có thể do phần đệm, cũng có thể câu ngắn vốn khó hơn |
 | Model app, 304 câu < 3 giây của speaker 2 và 15: không đệm 0,616, đệm như lúc train 0,585; B − A = −0,032 [−0,075; +0,010] | Yếu | 2 người nói, KTC theo câu nên còn lạc quan ([short_ua_A_vs_B.csv](../code/results/short_ua_A_vs_B.csv)) |
 | **Bước 2, fold 1:** attention pooling **không hơn** mean pooling (ExHuBERT 0,633 so với 0,657; wav2vec2-vi 0,613 so với 0,623) | Tín hiệu âm, 1 fold | Một fold có khoảng 40 người nói; chưa thử `masked_mean` |
@@ -32,8 +47,8 @@
 
 ## 2. Đóng góp dự kiến
 
-1. **Representation complementarity:** an empirical investigation of whether emotion-oriented and Vietnamese-pretrained speech representations carry complementary information for speaker-independent Vietnamese SER, with a same-architecture English control.
-2. **Temporal representation validity:** a controlled analysis of how zero-padding and frame pooling change utterance representations and downstream results, described per encoder configuration (layer-norm vs group-norm feature extractor), and of whether conclusions about fusion survive correct aggregation.
+1. **Representation complementarity:** an empirical investigation, under the operational definition above, of whether combining emotion-oriented and Vietnamese-pretrained speech representations improves speaker-independent Vietnamese SER beyond the stronger encoder; the comparison with an architecture-matched English-pretrained encoder examines whether the Vietnamese-pretrained encoder provides greater utility in this setting.
+2. **Temporal representation validity:** a controlled analysis of how zero-padding and frame pooling change utterance representations and downstream results, described per encoder configuration (layer-norm vs group-norm feature extractor), and of whether conclusions about fusion survive correct aggregation. The cosine measurements so far (3 utterances, pretrained weights) are diagnostic only; B1/B2 test whether the effect reaches UA.
 3. **Reproducible speaker-independent evaluation:** speaker-grouped folds, per-fold and per-class reporting, a separate account of speaker-sampling and training (seed) uncertainty, and the influence of one dominant speaker.
 
 **Cách diễn đạt:**
@@ -53,7 +68,8 @@
 | **Theo lớp** | Recall từng lớp, đặc biệt angry (fold 0 có 39% angry, các fold khác khoảng 20%) |
 | Speaker 0 | UA riêng speaker 0; UA gộp bỏ speaker 0 |
 | So sánh 2 model | Chênh lệch UA gộp; KTC 95% bằng paired bootstrap theo người nói (mục 3.6) |
-| Độ ổn định | Mean ± SD qua 3 seed; chênh lệch giữa hai phương pháp **trên cùng seed** |
+| Độ ổn định | Mean ± SD qua 3 seed (5 nếu còn quota); chênh lệch giữa hai phương pháp **trên cùng seed** |
+| **Bỏ fold đã dùng để chọn** | UA gộp và chênh lệch trên fold 0, 2, 3, 4 (bỏ fold 1, mục 3.3) |
 
 - Mọi bảng báo cáo đủ các dòng trên, kể cả khi chúng cho kết luận khác nhau. Không chọn chỉ số theo kết quả đẹp.
 - **Hai nguồn bất định được trình bày riêng:**
@@ -72,7 +88,13 @@
 - **Số epoch đã chốt ở bước 2 (01/11), theo UA validation của fold 1:**
   - ExHuBERT: **4 epoch** (validation 0,547 ở cả 4 và 6 epoch; chọn số nhỏ hơn).
   - wav2vec2-base-vi: **9 epoch** (validation 0,562 so với 0,537 ở 6 epoch).
-  - **Công khai:** lượt chạy thử này có in UA test của fold 1. Số epoch chọn theo validation, nhưng người chọn đã nhìn thấy số test. Paper ghi rõ điều này.
+  - **Hạn chế thật, không chỉ là ghi chú:** lượt chạy thử này có in UA test của fold 1, và người chọn đã nhìn thấy số đó. Kết quả fold 1 vì vậy **không còn hoàn toàn độc lập** với quá trình chọn cấu hình.
+  - **Cách xử lý:**
+    - Giữ nguyên số epoch đã chốt, để không tiếp tục điều chỉnh theo test.
+    - Trong mọi bảng, đánh dấu fold 1 là fold đã tham gia chọn cấu hình.
+    - Báo cáo thêm UA gộp và chênh lệch trên **4 fold còn lại (0, 2, 3, 4)**, nơi test chưa được dùng để chọn gì. Kết luận chính phải đứng được trên 4 fold này.
+    - Độ nhạy ±1 epoch đo trên 4 fold này.
+    - Nếu còn thời gian: chọn epoch bằng validation lồng (nested), độc lập với mọi fold test.
 - Từ đây **không đổi số epoch sau khi xem kết quả test**. Mọi fold, seed và biến thể pooling/fusion của cùng encoder dùng chung số epoch đó.
 - Module fusion (encoder đóng băng) có số epoch riêng, chốt bằng cùng quy tắc trên fold 1 trước khi chạy 5 fold.
 - Nếu còn quota: độ nhạy ±1 epoch cho cấu hình chính.
@@ -101,11 +123,16 @@
 - Đại lượng ước lượng: UA theo trọng số câu. Không dùng UA theo trọng số người nói, vì 35 người nói chỉ có 1 lớp.
 - Code: [20_compare_finetune.py](../code/scripts/20_compare_finetune.py), [diagnose_preds.py](../code/scripts/diagnose_preds.py).
 
-**Quy tắc kết luận qua 3 seed (chốt trước):**
-- Báo cáo chênh lệch UA gộp và KTC của **từng seed**, cùng trung bình chênh lệch qua 3 seed.
-- Chỉ viết "A tốt hơn B" khi: trung bình chênh lệch dương, **và** ít nhất 2/3 seed có KTC không chứa 0, **và** chênh lệch vẫn dương ở UA bỏ speaker 0.
+**Báo cáo qua seed (chốt trước):**
+- Với mỗi cặp so sánh, báo cáo:
+  - chênh lệch UA gộp của **từng seed**;
+  - **mean ± SD của chênh lệch** qua các seed (bất định do train);
+  - KTC bootstrap theo người nói của từng seed, gọi đúng tên là **bất định theo tập người nói**, không phải kiểm định độ ổn định qua seed.
+- Hai nguồn bất định không được gộp thành một phép kiểm định. Số seed có KTC không chứa 0 chỉ được dùng như **mô tả độ nhất quán**, ghi rõ đó không phải kiểm định thống kê.
+- Cách viết kết luận: "A hơn B" chỉ khi chênh lệch dương ở mọi seed, trên 4 fold không dùng để chọn cấu hình (mục 3.3), và ở UA bỏ speaker 0; kèm đủ các con số trên để người đọc tự đánh giá. Trường hợp khác viết là "có xu hướng" hoặc "không khác biệt", kèm số.
+- Số seed: 3 là tối thiểu do giới hạn GPU; **5 seed** cho cấu hình chính nếu còn quota. Paper ghi rõ 3 seed chưa đủ để nói nhiều về độ ổn định.
 - Không chọn seed tốt nhất để phân tích sâu; phân tích lỗi dùng seed 42 (seed của mọi kết quả hiện có), ghi rõ.
-- Trước khi có 3 seed (bước 3–5), mọi kết luận ghi là "1 seed, tạm thời".
+- Trước khi có đủ seed, mọi kết luận ghi là "1 seed, tạm thời".
 
 ## 4. Ablation
 
@@ -120,7 +147,7 @@ Mỗi cặp so sánh chỉ đổi **một** yếu tố. Mọi dòng dùng cùng 
 | B2' | B0 + B0' | như B0, B0' | trung bình xác suất | mốc fusion (0,622), chạy lại theo số epoch mới | Cao |
 | B3 | B1 + B2 | như B1, B2 | trung bình xác suất | B3 so với B2': sửa phần đệm có giúp khi ghép? | Cao |
 | B4 | ExHuBERT + wav2vec2-vi (đóng băng, từ B1, B2) | như B1, B2 | concatenation + MLP | B4 so với B3: fusion đặc trưng có hơn trung bình xác suất? | Rất cao |
-| B4-en | ExHuBERT + wav2vec2-**en** | như B4 | như B4 | đối chứng: mức tăng của B4 có đến từ encoder tiếng Việt? | Cao |
+| B4-en | ExHuBERT + wav2vec2-**en** | như B4 | như B4 | đối chứng: encoder tiếng Việt có hữu ích hơn encoder tiếng Anh cùng kiến trúc khi ghép? | Cao |
 | B5 | như B4 | như B4 | gated fusion | B5 so với B4: fusion thích nghi có hơn? | Trung bình |
 | B6 | như B4 | như B4 | cross-attention | B6 so với B4: tương tác giữa hai biểu diễn có cần? | Trung bình |
 | B1a, B2a | như B1, B2 | attention có mask | — | attention có hơn `masked_mean`? | Thấp (bước 2 cho tín hiệu âm) |
@@ -129,6 +156,7 @@ Mỗi cặp so sánh chỉ đổi **một** yếu tố. Mọi dòng dùng cùng 
 - **`masked_mean` là biến thể chính của B1/B2**, vì nó chỉ sửa phần đệm, đúng một yếu tố. Attention pooling (B1a/B2a) thêm tham số mới và đã cho tín hiệu âm ở bước 2, nên chỉ chạy nếu còn quota.
 - **B2', B3 không tốn GPU train thêm:** chỉ ghép dự đoán.
 - **B4-en** cần wav2vec2-base-en chạy lại theo protocol mới (cùng cách xử lý phần đệm như B2). Thiếu dòng này thì không tách được "encoder tiếng Việt" khỏi "thêm một encoder bất kỳ".
+- **Giới hạn của B4-en:** hai checkpoint khác nhau không chỉ ở ngôn ngữ mà còn ở dữ liệu pretrain (độ lớn, chất lượng), quy trình pretrain và chất lượng biểu diễn âm học nói chung. Vì vậy B4 hơn B4-en chỉ cho phép viết: *the Vietnamese-pretrained encoder provides greater utility than an architecture-matched English-pretrained counterpart in this Vietnamese SER setting*. Không viết "chứng minh lợi ích đến từ ngôn ngữ".
 - **Bỏ B7 (encoder tiếng Việt lớn hơn).** PhoWhisper và wav2vec2-large-vi có mục tiêu pretrain khác nhau; thêm vào làm paper trả lời thêm câu hỏi về kiến trúc thay vì tập trung vào tính bổ sung. Để dành cho bài sau.
 - **Xử lý phần đệm** (theo kết quả bước 1, mục 5.1):
   - ExHuBERT (layer norm): truyền `attention_mask`, chỉ gộp trên frame thật.
@@ -146,9 +174,11 @@ Mỗi cặp so sánh chỉ đổi **một** yếu tố. Mọi dòng dùng cùng 
 | B1/B2 không hơn B0/B0' | Model fine-tune đã thích nghi với kiểu đệm cũ; sửa phần đệm không đổi kết luận so sánh |
 | B4 tốt hơn B3 | Fusion đặc trưng có lợi hơn trung bình xác suất **trong thiết lập này** |
 | B4 không hơn B3 | Fusion đặc trưng phức tạp hơn chưa chứng minh được lợi ích |
-| B4 hơn B4-en rõ | Phần bổ sung đến từ encoder tiếng Việt, không chỉ từ việc thêm encoder |
+| B4 hơn B4-en rõ | Encoder tiếng Việt hữu ích hơn encoder tiếng Anh cùng kiến trúc khi ghép, trong thiết lập này (không phải kết luận nhân quả về ngôn ngữ) |
 | B5/B6 không hơn B4 | Tương tác thích nghi chưa có giá trị bổ sung so với concatenation |
 | Mức tăng chỉ có ở speaker 0 | Cải thiện phụ thuộc mạnh vào phân phối của một người nói |
+| Mức tăng chỉ có ở fold 1 | Không kết luận được, vì fold 1 đã tham gia chọn cấu hình (mục 3.3) |
+| Mức tăng mất đi sau khi sửa phần đệm (B3 không hơn B1) | Tính bổ sung bề ngoài nhạy với cách gộp frame: ủng hộ insight mục tiêu |
 | Fusion không hơn ensemble | Hai model sai ở các câu khác nhau, nhưng chưa có bằng chứng rằng kết hợp ở mức đặc trưng khai thác được điều đó |
 
 ## 5. Thứ tự làm và điểm dừng
@@ -187,18 +217,18 @@ Mỗi cặp so sánh chỉ đổi **một** yếu tố. Mọi dòng dùng cùng 
 | 2b | **Đọc toàn văn Wang et al. 2022 và PARROT**; chốt lại đóng góp 1 | Không | Trước bước 4 |
 | 3 | B0, B0', B1, B2 (5 fold, seed 42, lưu checkpoint B1/B2 từng fold); rồi B2', B3 (không tốn GPU) | ~16–18 giờ | Luôn đi tiếp: kết quả nào cũng dùng được (4.1) |
 | 3b | wav2vec2-en theo protocol mới (cho B4-en) | ~5 giờ | Cùng đợt bước 3 nếu còn quota |
-| 4 | B4 và B4-en, encoder đóng băng | ~2–3 giờ | B4 so với B3 có tín hiệu (theo quy tắc 3.6, 1 seed) |
-| 5 | B5, B6 | ~4 giờ | Bước 4 có tín hiệu. Không có thì vẫn viết theo 4.1 |
-| 6 | Cấu hình chính: thêm seed 2 và 3 cho B0/B0'/B1/B2/B4 | ~15–20 giờ | — |
-| 7 | (Nếu còn quota) phương án B, độ nhạy ±1 epoch | ~10 giờ | — |
+| 4 | B4 và B4-en, encoder đóng băng | ~2–3 giờ | Luôn đi tiếp; kết quả viết theo 4.1 |
+| 5 | Cấu hình chính: thêm seed 2 và 3 (5 seed nếu còn quota) cho B0, B0', B1, B2, B4 | ~15–20 giờ (3 seed) | — |
+| 6 | B5, B6 | ~4 giờ | **Chỉ khi** B4 có tín hiệu qua các seed. Không có thì bỏ, viết theo 4.1 |
+| 7 | (Nếu còn quota) phương án B, độ nhạy ±1 epoch trên 4 fold không dùng để chọn | ~10 giờ | — |
 
-**Ước tính:** khoảng 40–45 giờ GPU nếu đi hết bước 6, cộng dự phòng 20–30%. Nếu dừng sau bước 4: khoảng 25 giờ. Mỗi đợt chỉ dùng 1–2 tài khoản Kaggle; đọc lại code, chạy thử nhỏ và duyệt trước khi tốn GPU.
+**Ước tính:** khoảng 40–45 giờ GPU nếu đi hết bước 6 với 3 seed, cộng dự phòng 20–30%. Nếu dừng sau bước 4: khoảng 25 giờ. Không đầu tư GPU vào B5/B6 trước khi B4 được xác nhận qua seed. Mỗi đợt chỉ dùng 1–2 tài khoản Kaggle; đọc lại code, chạy thử nhỏ và duyệt trước khi tốn GPU.
 
 ## 6. Lịch
 
 | Thời gian | Việc |
 |---|---|
 | 25/11–1/12 | Bước 2b (đọc bài); chạy thử nhỏ cho bước 3; bước 3 nếu được duyệt |
-| 2–8/12 | Bước 3b, 4; bước 5 tuỳ tín hiệu |
-| 9–22/12 | Bước 6; viết bản nháp |
-| Sau đó | Chọn hội nghị/workshop speech theo phạm vi chủ đề và hạn nộp. Theo review: khả năng hợp nhất là workshop hoặc hội nghị chuyên ngành; hội nghị lớn cần một insight khái quát hơn về tính bổ sung hoặc biểu diễn theo thời gian |
+| 2–8/12 | Bước 3b, 4 |
+| 9–22/12 | Bước 5 (thêm seed); bước 6 nếu B4 có tín hiệu; viết bản nháp |
+| Sau đó | Chọn hội nghị/workshop speech theo phạm vi chủ đề và hạn nộp. Theo review: phù hợp nhất là workshop chuyên ngành speech/emotion; Interspeech có thể thử nếu kết quả rõ và related work xác nhận điểm mới; hội nghị lớn về ML/AI hiện chưa đủ |
