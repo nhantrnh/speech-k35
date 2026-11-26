@@ -43,6 +43,8 @@ Phân tích lỗi theo lớp và theo người nói dùng để **giải thích*
 | Model app, 304 câu < 3 giây của speaker 2 và 15: không đệm 0,616, đệm như lúc train 0,585; B − A = −0,032 [−0,075; +0,010] | Yếu | 2 người nói, KTC theo câu nên còn lạc quan ([short_ua_A_vs_B.csv](../code/results/short_ua_A_vs_B.csv)) |
 | **Bước 2, fold 1:** attention pooling **không hơn** mean pooling (ExHuBERT 0,633 so với 0,657; wav2vec2-vi 0,613 so với 0,623) | Tín hiệu âm, 1 fold | Một fold có khoảng 40 người nói; chưa thử `masked_mean` |
 
+**Các tín hiệu trên lấy từ lượt chạy cũ (chọn epoch theo validation, đệm như cũ). Kết quả theo protocol mới ở mục 5.3; sau khi sửa phần đệm, ghép không còn hơn rõ model đơn mạnh hơn.**
+
 **Phân tích sơ bộ, không đưa vào bảng kết quả chính.** Nếu chọn đúng model cho từng câu thì đạt 71%. Con số này giả định đã biết nhãn đúng, nên chỉ là *oracle upper bound*.
 
 ## 2. Đóng góp dự kiến
@@ -164,6 +166,13 @@ Mỗi cặp so sánh chỉ đổi **một** yếu tố. Mọi dòng dùng cùng 
   - wav2vec2 (group norm): **không đệm**; mỗi câu chạy forward riêng, cộng dồn gradient.
   - Số frame hợp lệ tính bằng `_get_feat_extract_output_lengths`. Không thêm VAD.
 - **Fusion, phương án A (chính):** đóng băng encoder đã fine-tune của B1 và B2 ở từng fold, chỉ train module fusion và đầu phân loại. B3 và B4 dùng **cùng checkpoint encoder**, nên B4 − B3 phản ánh tác dụng của fusion đặc trưng, không lẫn với tác dụng của việc train chung. Lưu checkpoint từng fold (khoảng 0,7 GB mỗi fold với ExHuBERT) trên Kaggle output.
+- **Thiết kế B4 chốt trước khi có kết quả (26/11):**
+  - Đặc trưng: vector gộp mà đầu phân loại của checkpoint từng fold nhìn thấy (ExHuBERT: đầu ra projector, `masked_mean`; wav2vec2: last hidden state, không đệm), chạy nguyên câu như lúc test ([26_extract_fold_features.py](../code/scripts/26_extract_fold_features.py)). Script dừng nếu fold test không ra lại dự đoán của bước 3.
+  - Đầu fusion ([27_fusion.py](../code/scripts/27_fusion.py)): z-score theo từng encoder, nối lại, Linear(d, 256) – ReLU – Dropout 0,3 – Linear(256, 4); cross-entropy có trọng số lớp, AdamW (lr 1e-3, weight decay 1e-2), batch 64, seed 42.
+  - **Đối chứng bắt buộc:** cùng loại đầu nhưng chỉ một encoder (H-ex, H-vi, H-en), train y hệt. B4 − H-vi tách tác dụng của việc ghép khỏi tác dụng của việc train lại đầu. B3 tính lại từ xác suất của **cùng** checkpoint fp16 (B3r).
+  - So sánh chính: B4 − B3r (fusion đặc trưng so với trung bình xác suất), B4 − B2r và B4 − H-vi (so với model đơn mạnh hơn), B4 − B4-en.
+  - **Dữ liệu train đầu fusion:** kết quả chính dùng câu của **người nói train** của fold (phương án A ban đầu; đặc trưng là in-sample vì encoder đã fine-tune trên chính các câu này, nên có thể thiên về encoder khớp train nhất). **Phân tích độ nhạy** dùng **người nói validation** (15%, 191–473 câu mỗi fold, encoder chưa thấy). Báo cáo cả hai, bất kể kết quả.
+  - Số epoch: chốt một lần trên UA validation fold 1 (`SELECT=1`, không in số test), dùng chung cho mọi đầu, mọi fold và cả hai cách chọn dữ liệu train.
 - **Fusion, phương án B:** fine-tune chung hai encoder. Chỉ làm nếu phương án A có tín hiệu; báo cáo tách riêng.
 - **Căn frame:** hai encoder cùng phần conv đầu vào (bước 320 mẫu, khoảng 20 ms); câu 1,5 giây cho 74 frame ở cả hai. Cross-attention không cần nội suy.
 
@@ -179,7 +188,11 @@ Mỗi cặp so sánh chỉ đổi **một** yếu tố. Mọi dòng dùng cùng 
 | B5/B6 không hơn B4 | Tương tác thích nghi chưa có giá trị bổ sung so với concatenation |
 | Mức tăng chỉ có ở speaker 0 | Cải thiện phụ thuộc mạnh vào phân phối của một người nói |
 | Mức tăng chỉ có ở fold 1 | Không kết luận được, vì fold 1 đã tham gia chọn cấu hình (mục 3.3) |
-| Mức tăng mất đi sau khi sửa phần đệm (B3 không hơn B1) | Tính bổ sung bề ngoài nhạy với cách gộp frame: ủng hộ insight mục tiêu |
+| Mức tăng mất đi sau khi sửa phần đệm (B3 không hơn **model đơn mạnh hơn**, ở bước 3 là B2) | Tính bổ sung bề ngoài nhạy với cách gộp frame: ủng hộ insight mục tiêu |
+| B4 hơn model đơn mạnh hơn (B2) | Có tính bổ sung theo định nghĩa thực nghiệm (mục đầu), ở mức kết hợp embedding |
+| B4 không hơn B2 | Trong thiết lập này chưa có bằng chứng về tính bổ sung, kể cả ở mức đặc trưng |
+
+- Theo định nghĩa ở đầu, tính bổ sung luôn được đo so với **model đơn mạnh hơn** của cặp (theo UA gộp, cùng cấu hình gộp frame). So với model yếu hơn chỉ cho biết ghép không làm hại. Bản nháp 6 ghi "B3 không hơn B1" là sai; sửa 26/11 sau khi bước 3 cho thấy B2 mạnh hơn B1.
 | Fusion không hơn ensemble | Hai model sai ở các câu khác nhau, nhưng chưa có bằng chứng rằng kết hợp ở mức đặc trưng khai thác được điều đó |
 
 ## 5. Thứ tự làm và điểm dừng
@@ -208,7 +221,44 @@ Mỗi cặp so sánh chỉ đổi **một** yếu tố. Mọi dòng dùng cùng 
 - Kernel Kaggle `speech-k35-s2-*` (tài khoản nguyennn2501, nguyennn251). File dự đoán chưa đưa vào repo.
 - Hệ quả: chốt số epoch (mục 3.3); attention pooling xuống ưu tiên thấp; `masked_mean` thành biến thể chính.
 
-### 5.3 Các bước
+### 5.3 Kết quả bước 3 (GPU, 25–26/11, 5 fold, seed 42, tạm thời)
+
+Kernel Kaggle `speech-k35-s3-f{0..4}` (avanrager, nguyennn2603), một kernel một fold, khoảng 16 giờ GPU. Mọi job trả về mã 0. Dự đoán: `code/results/*_last_preds.csv`; bảng: [step3_systems.csv](../code/results/step3_systems.csv), [step3_pairs.csv](../code/results/step3_pairs.csv); script [25_step3_compare.py](../code/scripts/25_step3_compare.py). Checkpoint từng fold của B1, B2 và wav2vec2-en nằm trong output của các kernel trên.
+
+**Kiểm tra:** các cấu hình theo cách cũ cho lại gần đúng số cũ (UA gộp B0 0,577 so với 0,576; B0' 0,594 so với 0,594; wav2vec2-en 0,551 so với 0,550; B2' 0,606 so với 0,608), dù lần trước chọn epoch theo validation còn lần này giữ epoch cuối.
+
+| Hệ thống | UA gộp [KTC 95%] | UA TB fold ± SD | Fold 0 / 1* / 2 / 3 / 4 | Bỏ spk 0 | Fold 0, 2, 3, 4 |
+|---|---|---|---|---|---|
+| B0 ExHuBERT, đệm | 0,577 [0,547; 0,631] | 0,592 ± 0,044 | 0,516 / 0,624 / 0,610 / 0,619 / 0,592 | 0,611 | 0,570 |
+| B1 ExHuBERT, `masked_mean` | 0,581 [0,548; 0,643] | 0,602 ± 0,048 | 0,521 / 0,625 / 0,642 / 0,618 / 0,603 | 0,622 | 0,575 |
+| B0' wav2vec2-vi, đệm | 0,594 [0,569; 0,634] | 0,600 ± 0,039 | 0,545 / 0,621 / 0,602 / 0,648 / 0,584 | 0,614 | 0,588 |
+| B2 wav2vec2-vi, không đệm | **0,611** [0,586; 0,651] | 0,619 ± 0,041 | 0,561 / 0,650 / 0,607 / 0,665 / 0,614 | 0,634 | 0,604 |
+| wav2vec2-en, không đệm | 0,551 [0,513; 0,612] | 0,572 ± 0,057 | 0,475 / 0,598 / 0,579 / 0,625 / 0,582 | 0,597 | 0,542 |
+| B2' = B0 + B0' | 0,606 [0,572; 0,660] | 0,620 ± 0,050 | 0,536 / 0,650 / 0,633 / 0,663 / 0,619 | 0,641 | 0,599 |
+| B3 = B1 + B2 | **0,614** [0,582; 0,669] | 0,630 ± 0,046 | 0,549 / 0,646 / 0,651 / 0,659 / 0,644 | 0,650 | 0,609 |
+| B3-en = B1 + wav2vec2-en | 0,593 [0,553; 0,655] | 0,615 ± 0,060 | 0,515 / 0,668 / 0,625 / 0,652 / 0,613 | 0,640 | 0,580 |
+
+\* Fold 1 đã tham gia chọn số epoch (mục 3.3).
+
+| So sánh | Chênh lệch UA gộp [KTC 95%] | Bỏ spk 0 | Fold 0, 2, 3, 4 | Chênh lệch từng fold (0 / 1* / 2 / 3 / 4) |
+|---|---|---|---|---|
+| B1 − B0 (sửa phần đệm, layer norm) | +0,004 [−0,007; +0,025] | +0,011 [−0,006; +0,030] | +0,005 [−0,006; +0,027] | +0,004 / +0,001 / +0,032 / −0,001 / +0,011 |
+| B2 − B0' (sửa phần đệm, group norm) | **+0,018 [+0,006; +0,031]** | +0,020 [+0,003; +0,037] | +0,016 [+0,002; +0,032] | +0,015 / +0,029 / +0,005 / +0,018 / +0,030 |
+| B2' − B0' (ghép so với model mạnh hơn, đệm) | +0,013 [−0,000; +0,037] | +0,027 [+0,012; +0,040] | +0,011 [−0,001; +0,036] | −0,009 / +0,029 / +0,031 / +0,015 / +0,035 |
+| B3 − B2 (ghép so với model mạnh hơn, không đệm) | **+0,003 [−0,010; +0,032]** | +0,016 [−0,001; +0,033] | +0,005 [−0,008; +0,035] | −0,011 / −0,004 / +0,044 / −0,006 / +0,030 |
+| B3 − B1 (ghép so với model yếu hơn) | +0,033 [+0,017; +0,042] | +0,028 [+0,014; +0,044] | +0,034 [+0,017; +0,044] | +0,029 / +0,021 / +0,009 / +0,041 / +0,041 |
+| B3 − B2' (sửa phần đệm, khi ghép) | +0,008 [−0,002; +0,021] | +0,009 [−0,005; +0,024] | +0,010 [−0,000; +0,026] | +0,013 / −0,004 / +0,018 / −0,004 / +0,025 |
+| B3 − B3-en (bạn ghép vi so với en) | +0,021 [−0,004; +0,033] | +0,010 [−0,008; +0,028] | +0,029 [+0,011; +0,037] | +0,034 / −0,022 / +0,026 / +0,007 / +0,031 |
+| B2 − wav2vec2-en (pretrain vi so với en) | +0,060 [+0,025; +0,077] | +0,038 [+0,021; +0,059] | +0,062 [+0,018; +0,078] | +0,085 / +0,051 / +0,028 / +0,040 / +0,032 |
+
+**Đọc kết quả (1 seed, tạm thời):**
+- **Phần đệm:** sửa phần đệm giúp encoder group norm (wav2vec2-vi: +0,018, dương ở cả 5 fold, còn khi bỏ speaker 0 và trên fold 0, 2, 3, 4), gần như không đổi với encoder layer norm (ExHuBERT: +0,004, KTC chứa 0). Khớp với số đo cosine ở 5.1. Theo lớp, B2 tăng recall happy (+0,10) và sad (+0,06), giảm neutral (−0,07).
+- **Tính bổ sung (trung bình xác suất):** khi còn đệm, ghép hơn model mạnh hơn +0,013 (sát 0). Sau khi sửa phần đệm, model đơn wav2vec2-vi mạnh lên và ghép chỉ còn hơn +0,003, dương ở 2/5 fold. Theo định nghĩa thực nghiệm, trung bình xác suất **chưa cho thấy tính bổ sung** sau khi gộp frame đúng. Mức +0,033 so với ExHuBERT chỉ cho biết ghép không làm hại. Đây là kịch bản "tính bổ sung bề ngoài nhạy với cách gộp frame" (4.1), nhưng cần seed để chắc.
+- **Ghi chú về con số cũ:** "+0,032 so với ExHuBERT" ở mục 1 (và trong báo cáo môn) là so với model yếu hơn; so với wav2vec2-vi thì bản cũ chỉ hơn khoảng +0,014.
+- **Đối chứng tiếng Anh:** pretrain tiếng Việt hơn tiếng Anh rõ ở model đơn (+0,060). Khi làm bạn ghép với ExHuBERT, bản tiếng Việt hơn bản tiếng Anh +0,021, chỉ có KTC không chứa 0 trên fold 0, 2, 3, 4; chưa đủ để viết "hữu ích hơn".
+- **Hệ quả cho các bước sau:** B4 phải so với B2 (model đơn mạnh hơn), không chỉ với B3. Câu hỏi "ghép có hơn wav2vec2-vi đơn không" quyết định paper nghiêng về kết quả dương hay âm, nên bước 5 cần seed cho B1, B2 trước tiên.
+
+### 5.4 Các bước
 
 | Bước | Việc | Tài nguyên | Đi tiếp khi |
 |---|---|---|---|
@@ -216,10 +266,10 @@ Mỗi cặp so sánh chỉ đổi **một** yếu tố. Mọi dòng dùng cùng 
 | 1b | Code `POOL=mean\|masked_mean\|attn` trong script 17/19, 17 test CPU | CPU | ✅ |
 | 2 | Chốt số epoch | ~2 giờ GPU | ✅ (5.2) |
 | 2b | Đọc toàn văn Wang et al. 2022 và PARROT; chốt lại đóng góp 1 | Không | ✅ 25/11 ([related_work_notes.md](related_work_notes.md)): Wang, PARROT, Atmaja & Sasou; còn Wu et al. 2023 (cần PDF thủ công) |
-| 3 | B0, B0', B1, B2 (5 fold, seed 42, lưu checkpoint B1/B2 từng fold); rồi B2', B3 (không tốn GPU) | ~16–18 giờ | Luôn đi tiếp: kết quả nào cũng dùng được (4.1) |
-| 3b | wav2vec2-en theo protocol mới (cho B4-en) | ~5 giờ | Cùng đợt bước 3 nếu còn quota |
-| 4 | B4 và B4-en, encoder đóng băng | ~2–3 giờ | Luôn đi tiếp; kết quả viết theo 4.1 |
-| 5 | Cấu hình chính: thêm seed 2 và 3 (5 seed nếu còn quota) cho B0, B0', B1, B2, B4 | ~15–20 giờ (3 seed) | — |
+| 3 | B0, B0', B1, B2 (5 fold, seed 42, lưu checkpoint B1/B2 từng fold); rồi B2', B3 (không tốn GPU) | ~16–18 giờ | ✅ 26/11 (5.3) |
+| 3b | wav2vec2-en theo protocol mới (cho B4-en) | ~5 giờ | ✅ cùng đợt bước 3 |
+| 4 | B4 và B4-en, encoder đóng băng; so với B3 **và** B2 | ~2–3 giờ | Luôn đi tiếp; kết quả viết theo 4.1 |
+| 5 | Cấu hình chính: thêm seed 2 và 3 (5 seed nếu còn quota), **ưu tiên B1, B2** (B3 − B2 quyết định kết luận), rồi B0, B0', B4 | ~15–20 giờ (3 seed) | — |
 | 6 | B5, B6 | ~4 giờ | **Chỉ khi** B4 có tín hiệu qua các seed. Không có thì bỏ, viết theo 4.1 |
 | 7 | (Nếu còn quota) phương án B, độ nhạy ±1 epoch trên 4 fold không dùng để chọn | ~10 giờ | — |
 
