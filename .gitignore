@@ -23,3 +23,6 @@ code/models/*.pt
 
 # slides: only the PDF is versioned (build: report/build/build_slides.js)
 report/slides.pptx
+
+# Frozen-encoder embeddings for the fusion runs (~85 MB; Kaggle kernels speech-k35-s4-feat-a/b, script 26)
+code/results/features/

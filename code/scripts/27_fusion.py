@@ -174,7 +174,7 @@ for name, parts in out.items():
             d[f"p_{c}"] = probs[:, k]
         d["best_val_UA"] = np.nan
         frames.append(d)
-    d = pd.concat(frames).sort_values("idx")
+    d = pd.concat(frames).reset_index(drop=True).sort_values("idx")
     fname = f"fusion_{TRAIN_ON}_{name.replace('-', '_')}_preds.csv" if name in HEADS else \
         f"fusion_recomputed_{name.replace('-', '_')}_preds.csv"
     d.to_csv(os.path.join(RESULTS, fname), index=False)
