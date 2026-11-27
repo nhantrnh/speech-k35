@@ -223,6 +223,8 @@ Mỗi cặp so sánh chỉ đổi **một** yếu tố. Mọi dòng dùng cùng 
 
 ### 5.3 Kết quả bước 3 (GPU, 25–26/11, 5 fold, seed 42, tạm thời)
 
+> **Đã được bước 5 (3 seed, mục 5.5) sửa lại.** Seed 42 hoá ra là seed mà wav2vec2-vi + `masked_mean` (B2) mạnh bất thường; các kết luận dưới đây chỉ đúng cho seed 42.
+
 Kernel Kaggle `speech-k35-s3-f{0..4}` (avanrager, nguyennn2603), một kernel một fold, khoảng 16 giờ GPU. Mọi job trả về mã 0. Dự đoán: `code/results/*_last_preds.csv`; bảng: [step3_systems.csv](../code/results/step3_systems.csv), [step3_pairs.csv](../code/results/step3_pairs.csv); script [25_step3_compare.py](../code/scripts/25_step3_compare.py). Checkpoint từng fold của B1, B2 và wav2vec2-en nằm trong output của các kernel trên.
 
 **Kiểm tra:** các cấu hình theo cách cũ cho lại gần đúng số cũ (UA gộp B0 0,577 so với 0,576; B0' 0,594 so với 0,594; wav2vec2-en 0,551 so với 0,550; B2' 0,606 so với 0,608), dù lần trước chọn epoch theo validation còn lần này giữ epoch cuối.
@@ -260,6 +262,8 @@ Kernel Kaggle `speech-k35-s3-f{0..4}` (avanrager, nguyennn2603), một kernel m�
 
 ### 5.4 Kết quả bước 4 (26/11, fusion trên encoder đóng băng, seed 42, tạm thời)
 
+> **Đã được bước 5 (3 seed, mục 5.5) sửa lại.** Seed 42 hoá ra là seed mà wav2vec2-vi + `masked_mean` (B2) mạnh bất thường; B4 so với B2 dưới đây vì vậy cũng chỉ đúng cho seed 42.
+
 - Đặc trưng: kernel `speech-k35-s4-feat-a` (avanrager, fold 0–2) và `speech-k35-s4-feat-b` (nguyennn2603, fold 3–4), khoảng 1,5 giờ GPU. Cả 15 lần nạp checkpoint (3 encoder × 5 fold) đều tái lập dự đoán test của bước 3: argmax khớp ≥ 99,87%, xác suất lệch tối đa 0,006. B1r, B2r, B3r tính lại từ checkpoint fp16: 0,581 / 0,612 / 0,614 (bước 3: 0,581 / 0,611 / 0,614).
 - Số epoch đầu fusion: chốt trên UA validation fold 1 (295 câu, 16 người nói), không xem số test. Cả B4 và H-vi đều tốt nhất ở **epoch 1** (0,587 và 0,583); đường validation gần như phẳng và nhiễu (B4: 0,587 → 0,551 sau 10 epoch). Dùng 1 epoch cho mọi đầu, mọi fold và cả hai cách chọn dữ liệu train, đúng quy tắc đã chốt. Với dữ liệu validation (191–473 câu) thì 1 epoch chỉ là 3–8 bước cập nhật, nên phân tích độ nhạy có thể bị train thiếu.
 - Script: [27_fusion.py](../code/scripts/27_fusion.py), [28_step4_compare.py](../code/scripts/28_step4_compare.py); bảng [step4_pairs.csv](../code/results/step4_pairs.csv); dự đoán `code/results/fusion_*_preds.csv`.
@@ -288,9 +292,41 @@ Kernel Kaggle `speech-k35-s3-f{0..4}` (avanrager, nguyennn2603), một kernel m�
 - Có một **tín hiệu nhỏ, chưa chắc**: so với đầu một encoder train y hệt, B4 hơn +0,007 (chính) và +0,008 (độ nhạy, dương ở cả 5 fold). KTC trên toàn bộ dữ liệu đều chứa 0; chỉ một trong ba cách tính của mỗi phương án loại được 0. Cần seed mới nói được.
 - **B4 − B4-en lớn (+0,039) nhưng chủ yếu phản ánh model đơn:** H-vi hơn H-en +0,069, nên ghép với encoder mạnh hơn thì kết quả mạnh hơn. Không đọc thành "tính bổ sung phụ thuộc ngôn ngữ". Ở phương án độ nhạy, chênh lệch chỉ còn +0,005.
 - Train đầu trên người nói validation kém hơn hẳn (B4 0,595 so với 0,613), đúng như lo ngại về dữ liệu ít; không đổi kết luận.
-- **Theo quy tắc ở 5.5, bước 6 (B5 gated, B6 cross-attention) không chạy**, vì B4 không có tín hiệu so với B2/B3.
+- **Theo quy tắc ở 5.6, bước 6 (B5 gated, B6 cross-attention) không chạy**, vì B4 không có tín hiệu so với B2/B3.
 
-### 5.5 Các bước
+### 5.5 Kết quả bước 5 (27/11, B0, B0', B1, B2 với seed 42, 1, 2)
+
+- Kernel `speech-k35-s5-seed1-f*` (avanrager) và `speech-k35-s5-seed2-f*` (nguyennn2603), một kernel một fold, khoảng 30 giờ GPU. 40/40 job trả về mã 0. Checkpoint từng fold của B1, B2 (seed 1, 2) nằm trong output của các kernel này.
+- Seed đổi khởi tạo đầu phân loại, thứ tự batch **và** người nói validation (nên đổi cả tập train).
+- Script [29_seeds_compare.py](../code/scripts/29_seeds_compare.py); bảng [step5_seed_systems.csv](../code/results/step5_seed_systems.csv), [step5_seed_pairs.csv](../code/results/step5_seed_pairs.csv).
+
+| Hệ thống | UA gộp seed 42 / 1 / 2 | Mean ± SD | Bỏ spk 0 (mean) | Fold 0, 2, 3, 4 (mean) |
+|---|---|---|---|---|
+| B0 ExHuBERT, đệm | 0,577 / 0,558 / 0,559 | 0,565 ± 0,011 | 0,607 | 0,554 |
+| B1 ExHuBERT, `masked_mean` | 0,581 / 0,571 / 0,577 | 0,576 ± 0,005 | 0,616 | 0,569 |
+| B0' wav2vec2-vi, đệm | 0,594 / 0,583 / 0,588 | 0,588 ± 0,005 | 0,613 | 0,582 |
+| B2 wav2vec2-vi, không đệm | **0,611** / 0,588 / 0,577 | 0,592 ± **0,017** | 0,625 | 0,584 |
+| B2' = B0 + B0' | 0,606 / 0,601 / 0,603 | 0,603 ± 0,003 | 0,640 | 0,595 |
+| B3 = B1 + B2 | 0,614 / 0,604 / 0,599 | 0,606 ± 0,008 | 0,645 | 0,599 |
+
+| So sánh (chênh lệch UA gộp) | Seed 42 / 1 / 2 | Mean ± SD | Dương ở | KTC > 0 ở | Theo quy tắc 3.6 |
+|---|---|---|---|---|---|
+| B1 − B0 (sửa phần đệm, layer norm) | +0,004 / +0,012 / +0,018 | +0,012 ± 0,007 | 3/3 (bỏ spk 0: 2/3) | 1/3 | có xu hướng |
+| B2 − B0' (sửa phần đệm, group norm) | +0,018 / +0,005 / −0,011 | +0,004 ± 0,014 | 2/3 | 1/3 | không khác biệt |
+| B3 − B2' (sửa phần đệm, khi ghép) | +0,008 / +0,003 / −0,003 | +0,002 ± 0,006 | 2/3 | 0/3 | không khác biệt |
+| **B2' − B0'** (ghép so với model mạnh hơn, đệm) | +0,013 / +0,018 / +0,014 | **+0,015 ± 0,003** | 3/3, cả bỏ spk 0 và fold 0, 2, 3, 4 | 2/3 (bỏ spk 0: 3/3) | **hơn** |
+| **B3 − B2** (ghép so với model mạnh hơn, không đệm) | +0,003 / +0,016 / +0,022 | **+0,014 ± 0,010** | 3/3, cả bỏ spk 0 và fold 0, 2, 3, 4 | 2/3 | **hơn** |
+| B3 − B1 (ghép so với model yếu hơn) | +0,033 / +0,033 / +0,022 | +0,030 ± 0,006 | 3/3 | 3/3 | hơn |
+| B2 − B1 (wav2vec2-vi so với ExHuBERT, không đệm) | +0,030 / +0,018 / +0,000 | +0,016 ± 0,015 | 3/3 (seed 2: +0,0002) | 0/3 | qua quy tắc nhưng sát 0; viết "có xu hướng" |
+
+**Đọc kết quả (3 seed):**
+- **Kết luận của seed 42 về tính bổ sung bị đảo.** Ghép bằng trung bình xác suất **hơn model đơn mạnh hơn** ở cả hai cách gộp frame: +0,015 ± 0,003 (đệm) và +0,014 ± 0,010 (không đệm), dương ở mọi seed, ở UA bỏ speaker 0 và trên fold 0, 2, 3, 4. Mức +0,003 ở seed 42 là do B2 của seed 42 mạnh bất thường (0,611, so với 0,588 và 0,577).
+- **Sửa phần đệm không có tác dụng nhất quán lên UA.** wav2vec2-vi: +0,004 ± 0,014 (đổi dấu giữa các seed), dù số đo cosine ở 5.1 cho thấy encoder này bị phần đệm ảnh hưởng nặng nhất. ExHuBERT: +0,012 ± 0,007, dương ở cả 3 seed trên toàn bộ dữ liệu nhưng không qua quy tắc (bỏ speaker 0 có một seed âm). Model fine-tune nhiều khả năng đã thích nghi với kiểu đệm cũ (dòng "B1/B2 không hơn B0/B0'" của bảng 4.1).
+- **Insight mục tiêu ở đầu (tính bổ sung nhạy với cách gộp frame) không được ủng hộ.** Tính bổ sung theo định nghĩa thực nghiệm còn nguyên khi sửa phần đệm (B3 − B2 ≈ B2' − B0').
+- **Bài học về phương pháp, có thể thành một đóng góp:** độ lệch do seed (SD của UA gộp tới 0,017 với B2) cùng cỡ với mọi hiệu ứng đang đo (0,004–0,015). Chỉ với seed 42, paper đã có thể viết hai kết luận sai: "sửa phần đệm giúp encoder group norm" và "tính bổ sung biến mất khi gộp frame đúng".
+- **B4 phải xem lại:** kết quả B4 ở 5.4 chỉ có seed 42, đúng seed mà B2 mạnh bất thường. Cần B4 cho seed 1 và 2 (checkpoint đã có) trước khi kết luận về fusion đặc trưng và trước khi quyết định bước 6.
+
+### 5.6 Các bước
 
 | Bước | Việc | Tài nguyên | Đi tiếp khi |
 |---|---|---|---|
@@ -301,7 +337,7 @@ Kernel Kaggle `speech-k35-s3-f{0..4}` (avanrager, nguyennn2603), một kernel m�
 | 3 | B0, B0', B1, B2 (5 fold, seed 42, lưu checkpoint B1/B2 từng fold); rồi B2', B3 (không tốn GPU) | ~16–18 giờ | ✅ 26/11 (5.3) |
 | 3b | wav2vec2-en theo protocol mới (cho B4-en) | ~5 giờ | ✅ cùng đợt bước 3 |
 | 4 | B4 và B4-en, encoder đóng băng; so với B3 **và** B2 | ~1,5 giờ GPU + CPU | ✅ 26/11 (5.4): B4 không hơn B3r, B2r |
-| 5 | Cấu hình chính: thêm seed 2 và 3 (5 seed nếu còn quota), **ưu tiên B1, B2** (B3 − B2 quyết định kết luận), rồi B0, B0', B4 | ~15–20 giờ (3 seed) | — |
+| 5 | Cấu hình chính: thêm seed 2 và 3 (5 seed nếu còn quota), **ưu tiên B1, B2** (B3 − B2 quyết định kết luận), rồi B0, B0', B4 | ~15–20 giờ (3 seed) | ✅ 27/11 B0, B0', B1, B2 (5.5); còn B4 cho seed 1, 2 |
 | 6 | B5, B6 | ~4 giờ | **Chỉ khi** B4 có tín hiệu qua các seed. Không có thì bỏ, viết theo 4.1. Sau seed 42: không có tín hiệu |
 | 7 | (Nếu còn quota) phương án B, độ nhạy ±1 epoch trên 4 fold không dùng để chọn | ~10 giờ | — |
 
