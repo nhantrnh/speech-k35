@@ -15,7 +15,9 @@ the step-3 predictions (code/results/<run>_preds.csv) on at least 99% of utteran
 weights were stored in fp16 after the test pass, so the probabilities differ slightly; the
 fusion analysis recomputes B3 from the probabilities saved here, so B3 and B4 share weights.
 
-Env: FOLDS (default 0,1,2,3,4); ENCODERS (default exhubert,vi,en); CKPT_DIR (default
+Env: RUN_SEED (default 42): which step-3/5 run to load (<run>_seed<s>_fold{k}.pt, output
+feat_<encoder>_fold<k>_seed<s>.npz; seeds 1 and 2 exist for exhubert and vi only);
+FOLDS (default 0,1,2,3,4); ENCODERS (default exhubert,vi,en); CKPT_DIR (default
 /kaggle/input, searched recursively); OUT_DIR (default code/results/features); LIMIT (smoke
 test: first N utterances only). GPU: roughly 15 min per fold on a T4.
 """
@@ -44,6 +46,9 @@ ENCODERS = os.environ.get("ENCODERS", "exhubert,vi,en").split(",")
 CKPT_DIR = os.environ.get("CKPT_DIR", "/kaggle/input")
 OUT_DIR = os.environ.get("OUT_DIR", os.path.join(RESULTS, "features"))
 LIMIT = env_int("LIMIT", 0)
+RUN_SEED = env_int("RUN_SEED", 42)
+TAG = "" if RUN_SEED == 42 else f"_seed{RUN_SEED}"
+RUNS = {k: v + TAG for k, v in RUNS.items()}
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
@@ -98,7 +103,7 @@ def run(model, enc, data, rows):
 
 
 os.makedirs(OUT_DIR, exist_ok=True)
-print(f"device={device}  folds={FOLDS}  encoders={ENCODERS}  ckpt_dir={CKPT_DIR}  limit={LIMIT}",
+print(f"device={device}  run_seed={RUN_SEED}  folds={FOLDS}  encoders={ENCODERS}  ckpt_dir={CKPT_DIR}  limit={LIMIT}",
       flush=True)
 for enc in ENCODERS:
     ref = pd.read_csv(os.path.join(RESULTS, f"{RUNS[enc]}_preds.csv")).set_index("idx")
@@ -120,10 +125,10 @@ for enc in ENCODERS:
         e_rest, p_rest = run(model, enc, data, rest)
         idx = np.concatenate([test.idx.values, rest.idx.values])
         order = np.argsort(idx)
-        np.savez_compressed(os.path.join(OUT_DIR, f"feat_{enc}_fold{fold}.npz"), idx=idx[order],
+        np.savez_compressed(os.path.join(OUT_DIR, f"feat_{enc}_fold{fold}{TAG}.npz"), idx=idx[order],
                             emb=np.concatenate([e_test, e_rest])[order].astype(np.float16),
                             probs=np.concatenate([p_test, p_rest])[order].astype(np.float32))
-        print(f"  saved feat_{enc}_fold{fold}.npz: {len(idx)} x {e_test.shape[1]}  "
+        print(f"  saved feat_{enc}_fold{fold}{TAG}.npz: {len(idx)} x {e_test.shape[1]}  "
               f"{time.time() - t0:.0f}s", flush=True)
     del model, data
     if device.type == "cuda":

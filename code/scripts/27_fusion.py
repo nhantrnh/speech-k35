@@ -26,10 +26,15 @@ Dropout(0.3) - Linear(256, 4); class-weighted cross-entropy, AdamW (lr 1e-3, wei
 SELECT=1: fold 1 only, TRAIN_ON=train, prints validation UA per epoch for every head and no
 test numbers; used once to fix EPOCHS (PROPOSAL 3.3) before any 5-fold run.
 
+RUN_SEED (default 42) selects the fine-tuning run (seed 42, 1 or 2; PROPOSAL 5.5): its
+features (feat_<encoder>_fold<k>[_seed<s>].npz), its validation speakers (run_cv draws them
+with that seed) and the seed of the fusion head. Heads whose encoders have no features for
+that run are skipped (seeds 1 and 2 have no wav2vec2-en). EPOCHS stays as fixed on seed 42.
+
 Env: TRAIN_ON train (default) | val;  EPOCHS (required unless SELECT=1);  SELECT;
-     FEAT_DIR (default code/results/features);  SEED (default 42)
-Writes code/results/fusion_<TRAIN_ON>_<system>_preds.csv for every head and the recomputed
-ensembles, in the format of the other *_preds.csv files.
+     FEAT_DIR (default code/results/features);  RUN_SEED (default 42)
+Writes code/results/fusion_<TRAIN_ON>_<system>[_seed<s>]_preds.csv for every head and the
+recomputed ensembles, in the format of the other *_preds.csv files.
 """
 import os
 
@@ -44,7 +49,8 @@ from finetune_common import CLASSES, DATA_DIR, RESULTS, env_int
 FEAT_DIR = os.environ.get("FEAT_DIR", os.path.join(RESULTS, "features"))
 TRAIN_ON = os.environ.get("TRAIN_ON", "train")
 SELECT = os.environ.get("SELECT") == "1"
-SEED = env_int("SEED", 42)
+SEED = env_int("RUN_SEED", 42)
+TAG = "" if SEED == 42 else f"_seed{SEED}"
 assert TRAIN_ON in ("train", "val")
 EPOCHS = 60 if SELECT else env_int("EPOCHS", 0)
 assert EPOCHS > 0, "set EPOCHS (fixed with SELECT=1 first)"
@@ -52,6 +58,10 @@ HEADS = {"H-ex": ["exhubert"], "H-vi": ["vi"], "H-en": ["en"],
          "B4": ["exhubert", "vi"], "B4-en": ["exhubert", "en"]}
 PROB_SYSTEMS = {"B1r": ["exhubert"], "B2r": ["vi"], "ENr": ["en"],
                 "B3r": ["exhubert", "vi"], "B3r-en": ["exhubert", "en"]}
+have = {e for e in ("exhubert", "vi", "en") if os.path.exists(os.path.join(FEAT_DIR, f"feat_{e}_fold0{TAG}.npz"))}
+HEADS = {k: v for k, v in HEADS.items() if set(v) <= have}
+PROB_SYSTEMS = {k: v for k, v in PROB_SYSTEMS.items() if set(v) <= have}
+assert "B4" in HEADS, f"no features for run seed {SEED} in {FEAT_DIR}"
 torch.set_num_threads(2)  # keep the laptop responsive
 
 man = pd.read_csv(os.path.join(DATA_DIR, "manifest.csv"))
@@ -62,8 +72,8 @@ man["label"] = man.emotion.map(CLASSES.index)
 man = man.set_index("idx", drop=False)
 
 
-def val_speakers(fold, seed=42):
-    """Exactly the draw in finetune_common.run_cv (step 3 used seed 42)."""
+def val_speakers(fold, seed=SEED):
+    """Exactly the draw in finetune_common.run_cv with the run's seed."""
     rng = np.random.default_rng(seed)
     train_all = man[man.fold != fold]
     spk = train_all.speaker_id.unique()
@@ -75,7 +85,7 @@ def ua(y, p):
 
 
 def load(enc, fold):
-    z = np.load(os.path.join(FEAT_DIR, f"feat_{enc}_fold{fold}.npz"))
+    z = np.load(os.path.join(FEAT_DIR, f"feat_{enc}_fold{fold}{TAG}.npz"))
     s = pd.Index(z["idx"])
     return s, z["emb"].astype(np.float32), z["probs"]
 
@@ -175,8 +185,8 @@ for name, parts in out.items():
         d["best_val_UA"] = np.nan
         frames.append(d)
     d = pd.concat(frames).reset_index(drop=True).sort_values("idx")
-    fname = f"fusion_{TRAIN_ON}_{name.replace('-', '_')}_preds.csv" if name in HEADS else \
-        f"fusion_recomputed_{name.replace('-', '_')}_preds.csv"
+    fname = f"fusion_{TRAIN_ON}_{name.replace('-', '_')}{TAG}_preds.csv" if name in HEADS else \
+        f"fusion_recomputed_{name.replace('-', '_')}{TAG}_preds.csv"
     d.to_csv(os.path.join(RESULTS, fname), index=False)
     per_fold = [ua(g.emotion.map(CLASSES.index).values, g.pred.map(CLASSES.index).values)
                 for _, g in d.groupby("fold")]
