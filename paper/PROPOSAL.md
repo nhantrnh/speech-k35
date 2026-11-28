@@ -392,6 +392,24 @@ Kernel Kaggle `speech-k35-s3-f{0..4}` (avanrager, nguyennn2603), một kernel m�
 
 **Ước tính:** khoảng 40–45 giờ GPU nếu đi hết bước 6 với 3 seed, cộng dự phòng 20–30%. Nếu dừng sau bước 4: khoảng 25 giờ. Không đầu tư GPU vào B5/B6 trước khi B4 được xác nhận qua seed. Mỗi đợt chỉ dùng 1–2 tài khoản Kaggle; đọc lại code, chạy thử nhỏ và duyệt trước khi tốn GPU.
 
+### 5.7 Phân tích lỗi (28/11, seed 42 và trung bình 3 seed)
+
+Dùng để **giải thích** mức tăng của việc ghép so với model đơn mạnh hơn, không để chứng minh cơ chế. Script [31_error_analysis.py](../code/scripts/31_error_analysis.py); bảng [error_analysis_classes.csv](../code/results/error_analysis_classes.csv), [error_analysis_speakers.csv](../code/results/error_analysis_speakers.csv). Mọi hệ thống lấy từ cùng checkpoint fp16 (B1r, B2r, B3r, H-vi, B4 train trên người nói train).
+
+| Lớp (recall, mean 3 seed) | B2r | B3r − B2r | Dương ở | B4 − B2r |
+|---|---|---|---|---|
+| angry | 0,716 | +0,022 | 3/3 | −0,008 |
+| happy | 0,416 | +0,025 | 2/3 | +0,053 |
+| neutral | 0,478 | +0,018 | 3/3 | +0,024 |
+| sad | 0,759 | −0,011 | 0/3 | −0,030 |
+
+- **Lợi ích đến từ việc bớt đoán sang "sad".** wav2vec2-vi thiên về "sad"; khi ghép, neutral→sad giảm 3,1 điểm, đổi lại sad→neutral tăng 1,7 điểm. B4 cùng hướng, mạnh hơn.
+- **Hai encoder bất đồng ở 34% số câu** (gần như y hệt ở cả 3 seed). Oracle (chọn được model đúng) cho accuracy 0,70–0,73 so với B2r 0,57–0,61; trung bình xác suất chỉ lấy lại khoảng 1,5–2 điểm. B3r đổi đáp án của B2r ở khoảng 1.000 câu: sửa đúng 400–440, làm sai 320–375. Mức tăng ròng là hiệu của hai dòng lớn, nên dao động theo seed.
+- **Lợi ích không nằm ở speaker 0.** Số câu đúng tăng ròng so với B2r: speaker 0 −32 / +26 / +43 (seed 42 / 1 / 2), 146 người nói còn lại +57 / +68 / +74. Số người nói tốt lên 54–61, kém đi 28–34. Seed 42 có B3 − B2 nhỏ vì speaker 0 tình cờ bị kéo xuống.
+- **Giọng vùng miền:** chênh lệch ban đầu (miền Nam tăng ít hơn) là do speaker 0, được gán nữ và miền Nam. Bỏ speaker 0 thì cả ba miền tăng khoảng +0,025.
+- **Giới tính (hậu kiểm, không chốt trước):** bỏ speaker 0, giọng nam tăng +0,032 (3/3 seed), giọng nữ +0,009. Chênh nam − nữ dương ở cả 3 seed (+0,037 / +0,015 / +0,026), nhưng KTC bootstrap theo người nói chỉ loại được 0 ở seed 42. Chỉ nêu như giả thuyết.
+- **Ghi chú dữ liệu:** người nói 25 và 63 mang cả hai nhãn giới tính; người nói 15, 26, 28, 34, 38, 113 mang nhiều nhãn giọng vùng miền. Ghi trong paper.
+
 ## 6. Lịch
 
 | Thời gian | Việc |
