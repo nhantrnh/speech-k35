@@ -7,7 +7,8 @@ EPOCHS=1 as fixed on fold 1 of seed 42). For each pair and each choice of traini
 95% CI on all data, without speaker 0 and on folds 0, 2, 3, 4; mean ± SD over seeds; and the
 "A beats B" rule of 3.6 (positive in every seed on all three views).
 Run: python code/scripts/30_step4_seeds.py   (CPU, about a minute)
-Writes code/results/step5_fusion_seed_pairs.csv.
+Writes code/results/step5_fusion_seed_pairs.csv and step5_fusion_seed_systems.csv (UA per system,
+seed and view).
 """
 import os
 
@@ -53,19 +54,28 @@ boot = {n: [np.concatenate([by_spk[s] for s in rng.choice(sp, len(sp))]) for _ i
         for n, sp in subsets.items()}
 rows_of = {n: np.concatenate([by_spk[s] for s in sp]) for n, sp in subsets.items()}
 
-out = []
+out, sys_out = [], []
 for train_on in ("train", "val"):
     pred = {}
     for s in SEEDS:
-        for name in {x for p in PAIRS for x in p[:2]}:
+        for name in {x for p in PAIRS for x in p[:2]} | {"B1r"}:
             d = load(name, train_on, s)
             assert d.index.equals(ref.index) and (d.fold == ref.fold).all(), (name, s)
             pred[name, s] = d.pred.map(CLASSES.index).values
     print(f"\n===== fusion heads trained on {train_on} speakers")
-    for name in ("B2r", "B3r", "H-ex", "H-vi", "B4"):
-        v = [ua(rows_of["all"], pred[name, s]) for s in SEEDS]
-        print(f"  {name:5s} pooled UA " + " / ".join(f"{x:.3f}" for x in v)
-              + f"  = {np.mean(v):.3f} ± {np.std(v, ddof=1):.3f}")
+    for name in ("B1r", "B2r", "B3r", "H-ex", "H-vi", "B4"):
+        if train_on == "val" and name.endswith("r"):
+            continue
+        r = {"train_on": train_on, "system": name}
+        for n in subsets:
+            v = [ua(rows_of[n], pred[name, s]) for s in SEEDS]
+            r.update({f"UA_{n}_seed{s}": x for s, x in zip(SEEDS, v)})
+            r[f"UA_{n}_mean"], r[f"UA_{n}_sd"] = np.mean(v), np.std(v, ddof=1)
+        sys_out.append(r)
+        print(f"  {name:5s} pooled UA " + " / ".join(f"{r[f'UA_all_seed{s}']:.3f}" for s in SEEDS)
+              + f"  = {r['UA_all_mean']:.3f} ± {r['UA_all_sd']:.3f}"
+              + f"   no spk0 {r['UA_no_spk0_mean']:.3f} ± {r['UA_no_spk0_sd']:.3f}"
+              + f"   folds 0,2,3,4 {r['UA_folds0234_mean']:.3f} ± {r['UA_folds0234_sd']:.3f}")
     for a, b, q in PAIRS:
         if train_on == "val" and a.endswith("r") and b.endswith("r"):
             continue  # does not depend on the training rows; printed once
@@ -89,3 +99,4 @@ for train_on in ("train", "val"):
         print(f"  'A beats B' by the PROPOSAL 3.6 rule: {r['beats']}")
         out.append(r)
 pd.DataFrame(out).to_csv(os.path.join(RESULTS, "step5_fusion_seed_pairs.csv"), index=False)
+pd.DataFrame(sys_out).to_csv(os.path.join(RESULTS, "step5_fusion_seed_systems.csv"), index=False)

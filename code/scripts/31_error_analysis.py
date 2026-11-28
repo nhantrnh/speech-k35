@@ -12,7 +12,7 @@ mechanism:
      gain is (speaker 0 alone, the top 5 speakers);
   5. UA by gender and accent.
 Run: python code/scripts/31_error_analysis.py   (CPU, seconds)
-Writes code/results/error_analysis_classes.csv, error_analysis_speakers.csv.
+Writes code/results/error_analysis_classes.csv, error_analysis_class_ci.csv, error_analysis_speakers.csv.
 """
 import os
 
@@ -64,6 +64,25 @@ for k in ("B3r", "B4"):
     print(f"  {k} - B2r: " + " ".join(f"{c} {a:+.3f}" for c, a in zip(CLASSES, d42)) + "  |  "
           + " ".join(f"{a:+.3f} ({n}/3 >0)" for a, n in zip(dm, pos)))
 cls.to_csv(os.path.join(RESULTS, "error_analysis_classes.csv"))
+
+# 1b. per-class recall difference per seed with a paired speaker-bootstrap 95% CI (same resamples
+# for both systems, 1,000 resamples of the 147 speakers, rng seed 0 as in scripts 29 and 30)
+spk_all = meta.speaker_id.values
+by_spk = {s: np.where(spk_all == s)[0] for s in np.unique(spk_all)}
+rng0 = np.random.default_rng(0)
+boot = [np.concatenate([by_spk[s] for s in rng0.choice(list(by_spk), len(by_spk))]) for _ in range(1000)]
+ci_rows = []
+print("\n1b. Recall difference per class, per seed [95% speaker-bootstrap CI]")
+for k in ("B3r", "B4"):
+    for s in SEEDS:
+        d = recall(pred[k, s]) - recall(pred["B2r", s])
+        bs = np.array([recall(pred[k, s], r) - recall(pred["B2r", s], r) for r in boot])
+        lo, hi = np.percentile(bs, [2.5, 97.5], axis=0)
+        ci_rows += [{"system": k, "reference": "B2r", "seed": s, "class": c, "diff": d[i], "lo": lo[i], "hi": hi[i]}
+                    for i, c in enumerate(CLASSES)]
+        print(f"  {k} - B2r seed {s:2d}: " + "  ".join(f"{c} {d[i]:+.3f} [{lo[i]:+.3f}; {hi[i]:+.3f}]"
+                                                    for i, c in enumerate(CLASSES)))
+pd.DataFrame(ci_rows).to_csv(os.path.join(RESULTS, "error_analysis_class_ci.csv"), index=False)
 
 # 2. disagreement between the two encoders
 print("\n2. B1r vs B2r disagreement (accuracy on the subset)")
