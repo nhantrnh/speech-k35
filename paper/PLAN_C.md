@@ -42,6 +42,21 @@ Mỗi bộ cần một encoder pretrain **đúng ngôn ngữ** cùng kiến trú
 - THAI-SER lớn gấp 13 lần ViSEC: lấy mẫu con **trước khi xem kết quả**, ví dụ tối đa 6 câu mỗi người nói × lớp, micro `mic_clip`, khoảng 4.000–5.000 câu, để chi phí GPU ngang ViSEC.
 - Bộ thứ hai phải là JTES hoặc MSP-Podcast, cả hai cần người dùng xin quyền. Điểm dừng "≥ 2 bộ sạch" vì vậy phụ thuộc vào việc xin được dữ liệu.
 
+## THAI-SER: protocol chốt trước khi chạy (bước 1, 29/11)
+
+Theo paper THAI-SER (arXiv 2507.09618, mục 5) và metadata đọc trực tiếp từ `airesearch/thai-ser` (27.854 câu, 100 session, 200 diễn viên):
+- **Dữ liệu:** chỉ 80 session studio (bỏ 20 session Zoom, như paper); nhãn = `majority_emo` (cảm xúc người nghe chấm, đúng nhãn paper dùng); giữ câu có `agreement ≥ 0,71` (ngưỡng của paper) và nhãn thuộc 4 lớp neutral/angry/happy/sad (bỏ frustrated, như baseline 4 lớp của paper). Âm thanh: micro ghi trong `audio_id` (`con`, condenser), đưa về 16 kHz mono.
+- **Kết quả lọc:** 8.375 câu, 160 diễn viên, 80 session; neutral 3.339, happy 2.185, angry 1.588, sad 1.263; 84,8% câu có nhãn chấm trùng nhãn giao cho diễn viên. Mỗi diễn viên 19–98 câu (trung vị 50), 143/160 người có đủ 4 lớp. **Không có người nói áp đảo**, trái ngược hẳn ViSEC (speaker 0 chiếm 42%): đây là một điểm so sánh có giá trị.
+- **Không lấy mẫu con:** 8.375 câu, khoảng 1,6 lần ViSEC về số câu.
+- **Fold:** 5 fold `StratifiedGroupKFold` theo **session** (mỗi session 2 diễn viên, mỗi diễn viên đúng 1 session), nên vừa không trùng người nói vừa không trùng phòng thu/cuộc hội thoại. Validation 15% session trong phần train, rút theo seed như ViSEC.
+- **Cặp encoder:** ExHuBERT (`masked_mean`, 4 epoch) + `facebook/wav2vec2-base` (không đệm, 9 epoch): giữ nguyên số epoch đã chốt trên ViSEC, không chọn lại.
+
+**Kiểm tra pipeline (bước 2), tiêu chí chốt trước:**
+1. Probe tuyến tính trên embedding đóng băng (wav2vec2-base và ExHuBERT, mean pooling, LogisticRegression cân bằng lớp) theo **đúng 8 fold theo session của paper**: UA phải ≥ 0,50. Mốc của paper: CNN-LSTM trên filterbank, 4 lớp, UA 0,626 ± 0,032.
+2. Cùng probe với nhãn bị xáo trộn: UA trong 0,25 ± 0,03.
+3. Sau khi fine-tune thật: B1, B2 không thấp hơn 0,626 − 0,05. Thấp hơn thì dừng tìm lỗi trước khi chạy seed tiếp.
+4. Xuất 10 câu ngẫu nhiên mỗi lớp để người trong nhóm nghe thử (nhận cảm xúc qua giọng, không cần hiểu lời).
+
 ## Thiết kế (giữ nguyên protocol ViSEC)
 - 5 fold theo người nói; số epoch cố định chọn một lần trên một fold như ViSEC; UA gộp; bootstrap theo người nói; tiêu chí "A hơn B" như PROPOSAL 3.6.
 - Mỗi bộ: B1 (ExHuBERT, `masked_mean`) và B2 (wav2vec2 đúng ngôn ngữ, không đệm), **3 seed**; B3 và ensemble hai seed cùng encoder tính từ dự đoán, không tốn GPU. Bản đệm (B0, B0') chỉ chạy nếu còn quota.
