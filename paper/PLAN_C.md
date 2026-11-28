@@ -25,6 +25,23 @@ ExHuBERT được fine-tune trên **EmoSet++ (37 bộ, 15 ngôn ngữ)**, trong 
 
 Mỗi bộ cần một encoder pretrain **đúng ngôn ngữ** cùng kiến trúc wav2vec2-base (tiếng Anh: `facebook/wav2vec2-base`; ngôn ngữ khác: tìm ở bước 0). Nếu không có, chỉ dùng bộ đó cho câu hỏi 2.
 
+## Kết quả bước 0 (29/11)
+
+**Danh sách đủ EmoSet++** (bảng 1, supp-mat của ExHuBERT, `huggingface.co/amiriparian/ExHuBERT/supp-mat.pdf`): ABC, AD, BES (Miến Điện), CASIA, CVE (Trung), DEMoS, DES, EA-ACT, EA-BMW, EA-WSJ, EMO-DB, eNTERFACE, EU-EV, EmoFilm, EmotiW-2014, FAU Aibo, GEMEP, GVESS, IEMOCAP, MELD, MES (Trung), PPMMK, SIMIS, SmartKom, SUSAS, TurkishEmo, TESS, EU-EmoSS, **CREMA-D, RAVDESS**, ShEMO (Ba Tư), SAVEE, URDU, SUBESCO (Bangla), MESD (Tây Ban Nha), EMOVO (Ý), **ESD (Trung + Anh)**. Mọi bộ SER phổ biến tiếng Anh và tiếng Trung công khai đều đã nằm trong đó.
+
+**Ứng viên sạch tìm được:**
+| Bộ | Ngôn ngữ | Người nói | Truy cập | Encoder wav2vec2-base đúng ngôn ngữ | Đánh giá |
+|---|---|---|---|---|---|
+| **THAI-SER** (`airesearch/thai-ser`) | Thái (**có thanh điệu**) | 200 diễn viên | Công khai, CC BY-SA 4.0, không gated; 27.854 câu, 41,6 giờ, 12,7 GB (4 micro) | **Không có** (chỉ có XLS-R large fine-tune ASR) | Dùng được ngay; nhãn neutral/anger/happiness/sadness (+ frustration, bỏ) |
+| **JTES** | Nhật | 100 (50 nam, 50 nữ) | Phải xin (Đại học Tohoku), điều khoản chưa rõ | `rinna/japanese-wav2vec2-base` (Apache-2.0; API báo cần đăng nhập) | Khớp nhất: đúng 4 lớp như ViSEC, 20.000 câu |
+| **MSP-Podcast** | Anh (tự nhiên) | > 3.600 | Giấy phép học thuật miễn phí, **trường phải ký** | `facebook/wav2vec2-base` | Rất lớn (409 giờ), phải lấy mẫu con |
+| Tiếng Trung | — | — | Không tìm được bộ công khai, nhiều người nói, ngoài EmoSet++ | `TencentGameMate/chinese-wav2vec2-base` (MIT) có sẵn | Bỏ |
+
+**Hệ quả:**
+- Chỉ THAI-SER dùng được ngay. Nó thiếu encoder base tiếng Thái, nên với THAI-SER đối chứng "đúng ngôn ngữ" không làm được; cặp encoder sẽ là ExHuBERT + `facebook/wav2vec2-base` (cùng kiến trúc với ViSEC) và chỉ trả lời câu hỏi 1 (ghép so với model mạnh hơn và so với ensemble cùng encoder) và câu hỏi 2 (seed).
+- THAI-SER lớn gấp 13 lần ViSEC: lấy mẫu con **trước khi xem kết quả**, ví dụ tối đa 6 câu mỗi người nói × lớp, micro `mic_clip`, khoảng 4.000–5.000 câu, để chi phí GPU ngang ViSEC.
+- Bộ thứ hai phải là JTES hoặc MSP-Podcast, cả hai cần người dùng xin quyền. Điểm dừng "≥ 2 bộ sạch" vì vậy phụ thuộc vào việc xin được dữ liệu.
+
 ## Thiết kế (giữ nguyên protocol ViSEC)
 - 5 fold theo người nói; số epoch cố định chọn một lần trên một fold như ViSEC; UA gộp; bootstrap theo người nói; tiêu chí "A hơn B" như PROPOSAL 3.6.
 - Mỗi bộ: B1 (ExHuBERT, `masked_mean`) và B2 (wav2vec2 đúng ngôn ngữ, không đệm), **3 seed**; B3 và ensemble hai seed cùng encoder tính từ dự đoán, không tốn GPU. Bản đệm (B0, B0') chỉ chạy nếu còn quota.
