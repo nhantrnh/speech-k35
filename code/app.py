@@ -5,19 +5,28 @@ Record or upload speech -> two time-aligned panels:
   2. one probability line per emotion (multi-select)
 
 Emotion over time: a window slides over the audio and each window is scored on
-its own, exactly like a training clip.
-  - emotion2vec+base + linear classifier (v1): 2 s window, step 0.25 s.
-  - ExHuBERT fine-tuned on ViSEC (v2, UA 0.595 speaker-independent vs 0.502 for
-    the last-layer emotion2vec probe of v1; optional, v1 is the default): 3 s window, step 1 s. Zero-shot ExHuBERT calls short clips
-    aroused far more often than long ones (code/EXHUBERT.md 5e), so windows
-    shorter than the 3 s training crops are avoided. Needs
-    models/exhubert_finetuned.pt (Kaggle run of script 17 with FINAL=1, 674 MB):
+its own, exactly like a training clip. Three modes:
+  - 4 classes, emotion2vec+base + linear classifier (v1, the default): 2 s window, step 0.25 s.
+  - angry vs not angry, same encoder and window (v1, binary).
+  - 4 classes, ExHuBERT fine-tuned on ViSEC (v2, UA 0.595 speaker-independent vs 0.502 for
+    the last-layer emotion2vec probe of v1; optional): 3 s window, step 1 s. The 3 s window
+    matches the random 3 s crops script 17 trains on. Not enforced everywhere: a file
+    shorter than the window is scored whole (no padding), and the live tab scores what it
+    has heard so far (1 s, then 2 s) before the window is full. Needs
+    models/exhubert_finetuned.pt (Kaggle run of script 17 with FINAL=1 EPOCHS=3, 674 MB):
     downloaded on first run from the team's Google Drive when EXHUBERT_DRIVE_ID
     holds the file id from the link shared in the team chat (MD5-checked; the
-    link is not kept in git); the mode is hidden when the file is still missing. Slower on CPU (~1 s per window).
+    link is not kept in git); the mode is hidden when the file is still missing.
+    Slower on CPU (roughly 1 s per window, not measured).
+Windows with no speech (too quiet in absolute terms, or mostly below this recording's
+speech level) are not scored. If no window is mostly speech, the loud enough ones are
+scored (a short clip with pauses); if none is loud enough, nothing is predicted.
+"Overall" emotion: v1 classifies the mean embedding of the scored windows, v2 averages
+their probabilities. The plotted curves are smoothed over 3 neighbouring windows.
 Encoding the whole file once is faster but gives each frame long-range context
-and file-level normalisation the classifier never saw; on a stitched
-neutral/angry/neutral clip it cut mean P(angry) in the angry part from 0.57 to 0.21.
+and file-level normalisation the classifier never saw; a one-off check on a stitched
+neutral/angry/neutral clip gave a much lower P(angry) in the angry part (noted in
+PLAN.md; no script or result file was kept).
 
 Run:  python app.py   (then open http://127.0.0.1:7860)
 """
@@ -108,11 +117,21 @@ def exhubert():
 
         fe, model = load_exhubert("cpu")
         model.classifier = torch.nn.Linear(model.config.classifier_proj_size, len(EXHUBERT_CLASSES))
+        # Same freezing as script 17: save_trainable stored exactly the tensors left trainable here
+        # (extension layers, projector, head); the frozen ones keep the pretrained values.
+        model.freeze_og_encoder()
+        model.freeze_feature_encoder()
+        trained = {n for n, p in model.named_parameters() if p.requires_grad}
         state = {k: v.float() for k, v in torch.load(EXHUBERT_PT, map_location="cpu").items()}
-        missing = set(state) - set(model.state_dict())
-        assert not missing, f"unexpected keys in {EXHUBERT_PT}: {sorted(missing)[:3]}"
-        model.load_state_dict(state, strict=False)
-        _exhubert.update(fe=fe, model=model.eval())
+        unexpected = sorted(set(state) - set(model.state_dict()))
+        missing = sorted(trained - set(state))
+        if unexpected or missing:
+            raise RuntimeError(
+                f"{EXHUBERT_PT} does not match the model of script 17 (FINAL=1): "
+                f"{len(missing)} trained tensors missing (e.g. {missing[:3]}), "
+                f"{len(unexpected)} unexpected (e.g. {unexpected[:3]})")
+        model.load_state_dict(state, strict=False)  # only frozen tensors are absent from the file
+        _exhubert.update(fe=fe, model=model.requires_grad_(False).eval())
     return _exhubert["fe"], _exhubert["model"]
 
 
@@ -144,20 +163,44 @@ def encode_windows(windows, batch_size=16):
     return np.concatenate(out)
 
 
-SPEECH_FLOOR_DB = -50.0  # quieter than this is never speech
+SPEECH_FLOOR_DB = -50.0  # a frame quieter than this is never speech
 SPEECH_REL = 0.1  # a speech frame is at least 10% of the loud (95th percentile) frames' RMS
 MIN_SPEECH = 0.4  # windows with less speech than this are not scored
+# Absolute gate: a window whose loud frames (95th percentile RMS) stay below this has no
+# speech, whatever the rest of the recording. Below every ViSEC clip (the quietest is about
+# -41 dBFS on this measure), above typical room noise; louder noise still passes (energy only).
+SPEECH_MIN_DB = -42.0
+
+
+class NoSpeech(ValueError):
+    """No window of the recording holds speech: nothing is predicted."""
+
+
+def frame_rms(w):
+    """RMS of 25 ms frames every 10 ms."""
+    return librosa.feature.rms(y=w, frame_length=400, hop_length=160)[0]
 
 
 def speech_threshold(wav):
     """RMS level separating speech from silence / room noise in this recording."""
-    rms = librosa.feature.rms(y=wav, frame_length=400, hop_length=160)[0]
-    return max(SPEECH_REL * np.percentile(rms, 95), 10 ** (SPEECH_FLOOR_DB / 20))
+    return max(SPEECH_REL * np.percentile(frame_rms(wav), 95), 10 ** (SPEECH_FLOOR_DB / 20))
 
 
 def speech_ratio(w, thr):
     """Share of 10 ms frames in w that are louder than thr."""
-    return float(np.mean(librosa.feature.rms(y=w, frame_length=400, hop_length=160)[0] > thr))
+    return float(np.mean(frame_rms(w) > thr))
+
+
+def loud_enough(w):
+    """Absolute gate: the loud frames of w reach SPEECH_MIN_DB."""
+    return 20 * np.log10(np.percentile(frame_rms(w), 95) + 1e-12) >= SPEECH_MIN_DB
+
+
+def has_speech(w, thr):
+    """Whether window w is scored: at least MIN_SPEECH of its frames above the recording's
+    threshold thr, and loud enough in absolute terms (so silence or quiet noise alone is
+    never scored, even when the threshold comes from that noise)."""
+    return speech_ratio(w, thr) >= MIN_SPEECH and loud_enough(w)
 
 
 def smooth3(probs):
@@ -165,8 +208,9 @@ def smooth3(probs):
     ok = ~np.isnan(probs[:, 0])
     vals, cnt = np.nan_to_num(probs), ok.astype(float)
     k = np.ones(3)
-    num = np.stack([np.convolve(vals[:, c], k, mode="same") for c in range(probs.shape[1])], axis=1)
-    den = np.convolve(cnt, k, mode="same")[:, None]
+    # "full" then trimmed, not "same": with fewer than 3 windows "same" returns 3 values
+    num = np.stack([np.convolve(vals[:, c], k)[1:-1] for c in range(probs.shape[1])], axis=1)
+    den = np.convolve(cnt, k)[1:-1, None]
     return np.where(ok[:, None], num / np.maximum(den, 1), np.nan)
 
 
@@ -176,7 +220,11 @@ def emotion_timeline(wav, mode):
     Windows that are mostly silence or room noise are not scored (NaN, a gap in the
     plot) and do not count in the overall emotion: each window is normalised on its
     own, so a near-silent one would otherwise be amplified and classified like speech.
-    Returns (centre times, probs[n_windows, n_classes], overall probs, classes, step, scored, total).
+    If no window passes (e.g. one short clip with pauses), the windows that are loud
+    enough in absolute terms are scored instead (relaxed=True); if none is, NoSpeech is
+    raised and nothing is predicted. Probabilities are smoothed over 3 windows.
+    Returns (centre times, probs[n_windows, n_classes], overall probs, classes, step, scored,
+    total, relaxed).
     """
     kind, _, win_s, hop_s = MODES[mode]
     # short clips: smaller step so the timeline still has ~8 points (cheap: few windows anyway)
@@ -189,11 +237,16 @@ def emotion_timeline(wav, mode):
         starts, windows = [0], [wav]
     else:
         starts = list(range(0, len(wav) - win + 1, hop))
+        if starts[-1] + win < len(wav):  # one more window flush with the end, so the tail is scored
+            starts.append(len(wav) - win)
         windows = [wav[s : s + win] for s in starts]
     thr = speech_threshold(wav)
-    keep = np.array([speech_ratio(wav[s : s + win], thr) >= MIN_SPEECH for s in starts])
-    if not keep.any():  # nothing loud enough: score everything rather than nothing
-        keep[:] = True
+    keep = np.array([has_speech(w, thr) for w in windows])
+    relaxed = not keep.any()
+    if relaxed:  # no window is mostly speech: keep those loud enough, as a short clip with pauses
+        keep = np.array([loud_enough(w) for w in windows])
+    if not keep.any():  # silence or quiet noise only: predict nothing rather than an emotion
+        raise NoSpeech(f"no window has speech ({len(keep)} checked)")
     kept = [w for w, k in zip(windows, keep) if k]
     if kind == "e2v":
         clf = _classifiers[mode]
@@ -213,7 +266,7 @@ def emotion_timeline(wav, mode):
     first, last = np.flatnonzero(keep)[[0, -1]]
     centres = np.concatenate([[0.0], centres, [len(wav) / SR]])
     probs = np.concatenate([probs[first:first + 1], probs, probs[last:last + 1]])
-    return centres, probs, overall, classes, hop_s, int(keep.sum()), len(keep)
+    return centres, probs, overall, classes, hop_s, int(keep.sum()), len(keep), relaxed
 
 
 def clean_f0(wav, thr=None):
@@ -301,15 +354,23 @@ def analyze(audio_path, mode, selected):
         wav, cut = wav[: int(MAX_ANALYZE_S * SR)], f" · chỉ phân tích {MAX_ANALYZE_S:g} s đầu (file dài {duration:.0f} s)"
         duration = MAX_ANALYZE_S
 
-    centres, probs, overall, classes, hop_s, n_scored, n_win = emotion_timeline(wav, mode)
+    try:
+        centres, probs, overall, classes, hop_s, n_scored, n_win, relaxed = emotion_timeline(wav, mode)
+    except NoSpeech:
+        raise gr.Error(f"Không phát hiện tiếng nói: không cửa sổ nào đủ to (từ {SPEECH_MIN_DB:g} dBFS). "
+                       "Hãy nói to hơn hoặc gần micro hơn.")
     win_s = MODES[mode][2]
 
     f0, f0_times = clean_f0(wav)
 
     result = dict(f0_times=f0_times, f0=f0, centres=centres, probs=probs, classes=classes)
     summary = {DISPLAY[c]: float(p) for c, p in zip(classes, overall)}
-    info = (f"Độ dài {duration:.1f} s · chấm {n_scored}/{n_win} cửa sổ {win_s:g} s (bước {hop_s:g} s; "
-            f"bỏ cửa sổ có dưới {MIN_SPEECH:.0%} tiếng nói) · {int(np.sum(~np.isnan(f0)))} khung có cao độ{cut}")
+    how = "phân loại embedding trung bình" if MODES[mode][0] == "e2v" else "trung bình xác suất"
+    rule = (f"không cửa sổ nào có đủ {MIN_SPEECH:.0%} khung có tiếng nên chấm mọi cửa sổ to từ {SPEECH_MIN_DB:g} dBFS"
+            if relaxed else f"bỏ cửa sổ có dưới {MIN_SPEECH:.0%} khung có tiếng hoặc nhỏ hơn {SPEECH_MIN_DB:g} dBFS")
+    info = (f"Độ dài {duration:.1f} s · chấm {n_scored}/{n_win} cửa sổ {win_s:g} s (bước {hop_s:g} s; {rule}) · "
+            f"cảm xúc tổng: {how} của các cửa sổ được chấm · đường xác suất làm mượt 3 cửa sổ · "
+            f"{int(np.sum(~np.isnan(f0)))} khung có cao độ{cut}")
     return summary, redraw(result, selected), info, result
 
 
@@ -352,11 +413,15 @@ def live_update(chunk, state, mode):
     if chunk is None:
         return gr.skip(), gr.skip(), gr.skip(), state
     sr, x = chunk
-    x = x.astype(np.float32)
+    x = np.asarray(x)
+    if x.size == 0:  # the browser can send an empty chunk
+        return gr.skip(), gr.skip(), gr.skip(), state
+    if np.issubdtype(x.dtype, np.integer):  # PCM (Gradio sends int16): scale by the type, not the amplitude
+        x = x.astype(np.float32) / float(np.iinfo(x.dtype).max + 1)
+    else:
+        x = x.astype(np.float32)
     if x.ndim > 1:
         x = x.mean(axis=1)
-    if np.abs(x).max() > 1.5:  # int16 PCM
-        x = x / 32768.0
     if sr != SR:
         x = librosa.resample(x, orig_sr=sr, target_sr=SR)
     if state is None or state["mode"] != mode:
@@ -364,15 +429,15 @@ def live_update(chunk, state, mode):
                      f0=np.zeros(0), f0_t=np.zeros(0), classes=None)
     state["buf"] = np.concatenate([state["buf"], x])[-int(LIVE_MAX_S * SR):]
     buf, win = state["buf"], int(MODES[mode][2] * SR)
-    thr = speech_threshold(buf)  # from everything heard so far, so a silent second is not rescaled
+    thr = speech_threshold(buf)  # from everything heard so far; has_speech also needs SPEECH_MIN_DB
     while len(buf) - state["scored"] >= int(LIVE_STEP_S * SR):
         state["scored"] += int(LIVE_STEP_S * SR)
         end = state["scored"]
         w = buf[max(0, end - win):end]
         state["classes"] = state["classes"] or mode_classes(mode)
-        if speech_ratio(w, thr) < MIN_SPEECH:  # silence / room noise: leave a gap
+        if not has_speech(w, thr):  # silence / room noise: leave a gap, predict nothing
             p = np.full(len(state["classes"]), np.nan)
-        else:  # the first seconds are scored as they are, not padded to the window
+        else:  # the first 1-2 s are scored as they are (shorter than the window), not padded
             p, state["classes"] = window_probs(w, mode)
         state["centres"].append(max(0.0, end - win / 2) / SR if end >= win else end / (2 * SR))
         state["probs"].append(p)
@@ -402,7 +467,8 @@ with gr.Blocks(title="Cảm xúc giọng nói tiếng Việt") as demo:
     gr.Markdown(
         "**Ví dụ** (ghép từ các câu ViSEC: neutral → angry → neutral; hai người nói này **không** có trong dữ liệu train): "
         "`spk2`: cả v1 và v2 đều nhận ra đoạn giận. `spk15_that_bai`: v1 (emotion2vec) gần như không nhận ra "
-        "(recall angry của người nói này chỉ 17%), v2 (ExHuBERT) nhận ra đoạn giận ở giữa file."
+        "(probe emotion2vec của đánh giá 5 fold chỉ nhận đúng 3/18 câu angry của người nói này), "
+        "v2 (ExHuBERT) nhận ra đoạn giận ở giữa file."
     )
     with gr.Tab("Phân tích file / ghi âm"):
         with gr.Row():
@@ -429,8 +495,11 @@ with gr.Blocks(title="Cảm xúc giọng nói tiếng Việt") as demo:
 
     with gr.Tab("Thời gian thực"):
         gr.Markdown(
-            "Nói vào micro: cứ mỗi giây model dự đoán trên **cửa sổ gần nhất** (2 s với v1, 3 s với v2) và vẽ nối "
-            "vào đồ thị. v2 (ExHuBERT) chạy trên CPU khoảng 0,5–1 s mỗi lần nên có thể trễ nhẹ; v1 nhanh hơn."
+            "Nói vào micro: cứ mỗi giây model dự đoán trên **cửa sổ gần nhất** (2 s với v1, 3 s với v2; "
+            "1–2 giây đầu dùng phần đã nghe, ngắn hơn cửa sổ) và vẽ nối vào đồ thị, không làm mượt. "
+            "Giây nào không có tiếng nói thì không dự đoán. v2 (ExHuBERT) chậm hơn v1 trên CPU nên có thể trễ. "
+            "Phần cuối chưa đủ 1 giây khi dừng ghi thì không được chấm. "
+            "Micro chỉ dùng được khi mở app qua `localhost` hoặc HTTPS."
         )
         with gr.Row():
             with gr.Column(scale=1):

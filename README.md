@@ -26,7 +26,7 @@ Kế hoạch: [PLAN.md](PLAN.md). Phân công: [TASKS.md](TASKS.md). Tổng hợ
 
 ## Cài đặt
 
-Python 3.14 (bản nhóm dùng: 3.14.4).
+Python 3.11 (`.venv` hiện tại của nhóm: 3.11.18; máy cũ của nhóm dùng 3.14.4). Mọi thư viện trong `code/requirements.txt` đều đã ghim phiên bản.
 
 ```bash
 python3 -m venv .venv
@@ -34,7 +34,7 @@ source .venv/bin/activate
 pip install -r code/requirements.txt
 ```
 
-Lần chạy đầu tiên sẽ tự tải emotion2vec+base (~1,1 GB) từ ModelScope.
+Lần chạy đầu tiên cần mạng: app và script 02 tự tải emotion2vec+base (~1,1 GB) từ ModelScope. Các lần sau dùng bản đã có trong cache.
 
 ## Chạy
 
@@ -46,36 +46,42 @@ python scripts/02_extract_embeddings.py       # embedding emotion2vec (CPU, ~20�
 python scripts/04_cv_eval.py                  # 5-fold chia theo người nói, WA/UA/F1
 python scripts/05_extract_layer_embeddings.py # embedding từng tầng (ablation A3)
 python scripts/07_layerwise_probe.py          # ablation A3
-python scripts/06_train_app_models.py         # classifier cho app
+python scripts/06_train_app_models.py         # classifier v1 cho app (cần embedding của script 02)
 python scripts/12_exhubert_zeroshot.py        # thử ExHuBERT zero-shot, xem EXHUBERT.md
 python scripts/13_exhubert_calibration.py     # hiệu chỉnh đầu ra ExHuBERT cho tiếng Việt
 python scripts/14_extract_exhubert_layers.py  # embedding từng tầng ExHuBERT (GPU)
 python scripts/15_exhubert_layer_probe.py     # linear probe theo tầng
 python scripts/16_make_folds.py               # ghi file chia fold (theo người nói + theo câu)
-python scripts/17_finetune_exhubert.py        # fine-tune ExHuBERT (GPU)
+python scripts/17_finetune_exhubert.py        # fine-tune ExHuBERT, 5 fold (GPU)
+FINAL=1 EPOCHS=3 python scripts/17_finetune_exhubert.py  # model v2 cho app -> models/exhubert_finetuned.pt (GPU)
 python scripts/18_exhubert_neutral_reference.py # E1: giọng đọc trung tính VIVOS/FLEURS (GPU)
 python scripts/19_finetune_wav2vec2.py        # fine-tune wav2vec2-base vi/en (GPU; BACKBONE=vi|en)
 python scripts/20_compare_finetune.py         # so sánh theo cặp, KTC bootstrap theo người nói
-python scripts/21_ensemble.py                 # ghép ExHuBERT + wav2vec2-vi (trung bình xác suất)
+python scripts/21_ensemble.py                 # ghép ExHuBERT + wav2vec2-vi (trung bình xác suất, UA 0,622)
 python scripts/diagnose_preds.py ...          # ECE, tương quan val–test, theo lớp/độ dài (lệnh đầy đủ trong docstring)
 python scripts/22_padding_cosine.py           # ảnh hưởng của phần đệm lên biểu diễn (CPU)
 python scripts/23_app_padding.py              # app: đệm hay không đệm câu ngắn (CPU, cần .pt)
 python scripts/measure_short_ua.py            # như trên, so với cách đệm lúc train (CPU, cần .pt)
+python scripts/24_app_recordings.py "happy=/đường/dẫn/75.mp3" ...  # app: chấm ghi âm thật (CPU, cần .pt; file ghi âm không có trong repo)
 python scripts/test_pooling.py                # 17 test CPU cho cách gộp frame có mask
 python app.py                                 # mở http://127.0.0.1:7860
 ```
 
 Hướng dẫn chạy ExHuBERT (máy cá nhân hoặc Kaggle): [code/EXHUBERT.md](code/EXHUBERT.md).
 
-- **Script cần GPU** (thực tế chạy trên Kaggle T4): 12, 14, 17, 18, 19. Script 17 và 19 nên chạy **mỗi fold một tiến trình** (`FOLDS=0`, `FOLDS=1`, …), chạy liền 5 fold trong một tiến trình dễ hết bộ nhớ GPU.
+- **Script cần GPU** (thực tế chạy trên Kaggle T4): 12, 14, 17, 18, 19. Các script còn lại trong danh sách trên chạy được trên CPU. Script 17 và 19 nên chạy **mỗi fold một tiến trình** (`FOLDS=0`, `FOLDS=1`, …), chạy liền 5 fold trong một tiến trình dễ hết bộ nhớ GPU.
+- **Tạo lại model v2 của app:** `FINAL=1 EPOCHS=3 python scripts/17_finetune_exhubert.py` train trên mọi người nói trừ speaker 2 và 15, giữ epoch cuối, ghi trọng số các phần đã train (fp16) vào `code/models/exhubert_finetuned.pt` (đổi chỗ ghi bằng `SAVE`). File tự train sẽ khác MD5 của bản trên Drive.
+- Script 25 trở đi và script 40 phục vụ paper ([paper/](paper/)), không cần cho đồ án.
 - **Biến môi trường của script 17/19:** `FOLDS` (mặc định 0,1,2,3,4), `SPLIT=speaker|utt`, `EPOCHS`, `BATCH`, `LR`, `POOL=mean|masked_mean|attn`, `PITCH=none|linear|cnn` và `PITCH_NORM=utt|spk` (chỉ script 17), `FINAL=1` (train model cho app, bỏ speaker 2 và 15), `SAVE_FOLDS` (lưu trọng số từng fold), `KEEP=best|last` (giữ epoch có UA validation cao nhất, hoặc epoch cuối theo protocol của paper), `SEED` (mặc định 42), `LIMIT` (chạy thử nhỏ). Mô tả đầy đủ ở docstring đầu mỗi script.
 
-App chỉ cần `code/models/` và `code/examples/` (đã có trong repo), không cần chạy các script trước. Chế độ v2 cần thêm `code/models/exhubert_finetuned.pt` (674 MB, không có trong git). Link Drive của file được gửi trong nhóm chat. Có hai cách lấy file: tải tay rồi đặt vào `code/models/`, hoặc chạy `EXHUBERT_DRIVE_ID=<id trong link> python app.py`, khi đó app tự tải ở lần đầu và kiểm tra MD5. Thiếu file thì app vẫn chạy với chế độ v1.
+App chỉ cần `code/models/` và `code/examples/` (đã có trong repo), không cần chạy các script trước. Chế độ v2 cần thêm `code/models/exhubert_finetuned.pt` (674 MB, không có trong git). Link Drive của file được gửi trong nhóm chat. Có ba cách lấy file: tải tay rồi đặt vào `code/models/`; chạy `EXHUBERT_DRIVE_ID=<id trong link> python app.py`, khi đó app tự tải ở lần đầu và kiểm tra MD5; hoặc tự train lại (script 17, ở trên). **Thiếu file thì app vẫn chạy, chỉ có hai chế độ v1** (4 cảm xúc và angry / không angry); chế độ v2 bị ẩn.
 
-- **App mặc định chế độ v1 (emotion2vec).** Lý do ở mục 3b.6 của báo cáo: trên ghi âm thật của nhóm, v2 sai và rất tự tin.
-- **Lần đầu chọn v2, app còn tải ExHuBERT gốc (khoảng 2,7 GB) và feature extractor `facebook/hubert-base-ls960` từ HuggingFace,** nên cần mạng. Trước buổi demo, chạy thử v2 một lần để tải sẵn.
+- **App mặc định chế độ v1 (emotion2vec).** Lý do ở mục 3b.2 và 3b.6 của báo cáo: trên ghi âm thật của nhóm, v2 sai và rất tự tin. Đây là dấu hiệu yếu: chỉ 2 câu có nhãn, và một câu v1 gần như hoà.
+- **Mạng ở lần chạy đầu:** app luôn tải emotion2vec+base từ ModelScope (mục Cài đặt). **Lần đầu chọn v2, app còn tải ExHuBERT gốc (khoảng 2,7 GB) và feature extractor `facebook/hubert-base-ls960` từ HuggingFace,** nên cần mạng. Trước buổi demo, chạy thử v2 một lần để tải sẵn.
 - `EXHUBERT_DOWNLOAD=0` tắt việc tự tải file `.pt` từ Drive. File `.pt` đặt tay vào `code/models/` thì không được kiểm tra MD5.
 - File upload dài hơn 2 phút chỉ được phân tích 2 phút đầu.
+- Đoạn không có tiếng nói (im lặng, tiếng ồn nhỏ hơn −42 dBFS) không được chấm; nếu cả file như vậy, app báo "Không phát hiện tiếng nói" thay vì trả một cảm xúc.
+- **Micro cần `localhost` hoặc HTTPS.** Trình duyệt chỉ cho dùng micro trên trang an toàn. Mở app từ máy khác qua `http://<IP LAN>:7860` thì ghi âm và tab thời gian thực không chạy. Cách xử lý: dùng trên chính máy chạy app; hoặc sửa dòng cuối `app.py` thành `demo.launch(share=True)` để Gradio tạo link HTTPS tạm thời; hoặc chạy với chứng chỉ (`demo.launch(server_name="0.0.0.0", ssl_certfile=..., ssl_keyfile=...)`). Tải file lên thì không cần HTTPS.
 
 ## Kết quả (5-fold chia theo người nói)
 

@@ -71,16 +71,16 @@ pres.addSection({ title: "Mở đầu" });
 let s = pres.addSlide({ masterName: "TITLE_DARK", sectionTitle: "Mở đầu" });
 s.addText("Nhận dạng cảm xúc tiếng nói tiếng Việt trên ViSEC", { placeholder: "title" });
 s.addText("Đồ án cuối kỳ · Xử lý tiếng nói · MS HCMUS\nNhân (trưởng nhóm) · Vỹ · Quang", { placeholder: "body" });
-[["giận", EMO.angry], ["vui", EMO.happy], ["bình thường", EMO.neutral], ["buồn", EMO.sad]].forEach(([t, c], i) => {
+[["giận", EMO.angry], ["vui", EMO.happy], ["trung tính", EMO.neutral], ["buồn", EMO.sad]].forEach(([t, c], i) => {
   s.addShape(pres.shapes.OVAL, { x: M + i * 1.9, y: 1.2, w: 0.32, h: 0.32, fill: { color: c }, line: { type: "none" },
     objectName: `dot${i}` });
   s.addText(t, tb({ x: M + i * 1.9 + 0.42, y: 1.2, w: 1.4, h: 0.32, fontSize: 14, color: HEX.lt2, valign: "middle" }));
 });
-s.addNotes("Giới thiệu đề tài: nhận dạng 4 cảm xúc (giận, vui, bình thường, buồn) từ giọng nói tiếng Việt, trên bộ ViSEC. Bốn màu này dùng thống nhất cho 4 cảm xúc trong toàn bộ slide.");
+s.addNotes("Giới thiệu đề tài: nhận dạng 4 cảm xúc (giận, vui, trung tính, buồn) từ giọng nói tiếng Việt, trên bộ ViSEC. Bốn màu này dùng thống nhất cho 4 cảm xúc trong toàn bộ slide.");
 
 // 2. Data -------------------------------------------------------------------
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mở đầu" });
-s.addText("ViSEC: nhỏ và lệch về một người nói", { placeholder: "title" });
+s.addText("ViSEC: nhỏ và lệch về speaker 0", { placeholder: "title" });
 const stats = [["5.280", "câu"], ["147", "người nói"], ["3,18 giờ", "âm thanh"], ["1,94 s", "độ dài trung vị"]];
 stats.forEach(([v, l], i) => {
   const x = M + i * 3.07;
@@ -90,12 +90,12 @@ stats.forEach(([v, l], i) => {
 });
 box(s, M, 3.55, 6.0, 2.9, HEX.dk1);
 s.addText("42%", tb({ x: M + 0.35, y: 3.75, w: 5.3, h: 1.1, fontSize: 60, bold: true, color: HEX.accent1 }));
-s.addText("số câu đến từ speaker 0 (2.217 câu, nữ, giọng Nam). 58% số câu giận cũng là của người này.",
+s.addText("số câu mang mã speaker 0 (2.217 câu, nữ, giọng miền Nam). 58% số câu giận cũng mang mã này. Chưa xác minh đây là một người.",
   tb({ x: M + 0.35, y: 4.9, w: 5.3, h: 1.3, fontSize: 16, color: HEX.lt1, valign: "top" }));
 s.addImage({ path: chartPng("classes"), x: 7.0, y: 3.55, w: 5.7, h: 2.9, objectName: "chart_classes" });
-s.addText("Thêm nữa: 75/147 người nói chỉ có 1–2 cảm xúc, nên danh tính người nói gần như tiết lộ nhãn.",
+s.addText("Thêm nữa: 75/147 người nói chỉ có 1–2 cảm xúc, nên cảm xúc liên quan chặt với danh tính người nói.",
   tb({ x: M, y: 6.6, w: 11.5, h: 0.4, fontSize: 14, italic: true, color: C.text2 }));
-s.addNotes("ViSEC là bộ cảm xúc tiếng Việt công khai lớn nhất nhưng chỉ 3 giờ. Điểm quan trọng nhất: speaker 0 chiếm 42% dữ liệu và phần lớn câu giận. Điều này ảnh hưởng cả cách chia dữ liệu lẫn cách đọc kết quả.");
+s.addNotes("ViSEC là bộ cảm xúc tiếng Việt công khai lớn nhất nhưng chỉ 3 giờ. Điểm quan trọng nhất: speaker 0 chiếm 42% số câu và 58% số câu giận. Chưa xác minh speaker 0 là một người hay nhiều người bị gộp chung một mã, nên gọi chung là \"speaker 0\". Điều này ảnh hưởng cả cách chia dữ liệu lẫn cách đọc kết quả, nên nhóm báo thêm số khi bỏ speaker 0.");
 
 // 3. Evaluation --------------------------------------------------------------
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mở đầu" });
@@ -103,7 +103,7 @@ s.addText("Đánh giá trên người nói chưa từng gặp", { placeholder: "
 const cols = [
   ["Chia theo người nói", "5 fold, StratifiedGroupKFold. Người nói trong tập test không có trong tập train. File fold cố định, mọi model dùng chung.", HEX.accent4],
   ["Chỉ số UA", "Trung bình recall của 4 lớp. Đoán bừa hoặc đoán một lớp đều được 0,25, bất kể tỷ lệ lớp.", HEX.accent5],
-  ["So sánh theo cặp", "Cùng fold, đếm số fold thắng. Khoảng tin cậy 95% bằng bootstrap theo người nói, 1.000 lần.", HEX.accent1],
+  ["So sánh theo cặp", "Cùng fold, so chênh lệch UA gộp và đếm số fold thắng. Khoảng tin cậy 95% bằng bootstrap theo người nói, 1.000 lần.", HEX.accent1],
 ];
 cols.forEach(([h, b, c], i) => {
   const x = M + i * 4.1;
@@ -115,19 +115,19 @@ cols.forEach(([h, b, c], i) => {
 });
 s.addText("Các bài đã công bố trên ViSEC chia theo câu (hoặc không nói rõ), nên nhóm chạy thêm cách chia đó để so sánh.",
   tb({ x: M, y: 5.6, w: 12.1, h: 0.5, fontSize: 15, italic: true, color: C.text2 }));
-s.addNotes("Nhóm chọn đánh giá khó hơn các bài trước: người nói ở tập test chưa từng xuất hiện khi train. Đây là điều kiện giống thực tế khi app gặp người dùng mới.");
+s.addNotes("Nhóm chọn đánh giá khó hơn các bài trước: người nói ở tập test chưa từng xuất hiện khi train. Đây là điều kiện giống thực tế khi app gặp người dùng mới. Từ Phần 2 đến 4.4 mỗi cấu hình chạy 1 seed; KTC theo người nói không đo độ dao động khi train lại. Với 5 fold, thắng 5/5 cũng chỉ cho p = 0,0625, nên nhóm viết \"KTC không chứa 0\" thay cho \"có ý nghĩa thống kê\".");
 
 // 4. Papers ------------------------------------------------------------------
 pres.addSection({ title: "Phần 1: Bài báo" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Phần 1: Bài báo" });
 s.addText("Năm hướng tiếp cận được chọn đọc sâu", { placeholder: "title" });
 const papers = [
-  ["ExHuBERT", "Interspeech 2024", "Mở rộng HuBERT lên 48 tầng, fine-tune trên 37 bộ cảm xúc"],
+  ["ExHuBERT", "Interspeech 2024", "HuBERT-Large fine-tune trên 37 bộ cảm xúc, rồi nhân đôi tầng (cả trọng số) lên 48 tầng"],
   ["EmotionThinker", "ICLR 2026", "Model âm thanh–ngôn ngữ suy luận cảm xúc, học tăng cường, tăng cường ngữ điệu"],
   ["Emo-DNA", "ACM MM 2023", "Tách và căn chỉnh đặc trưng cảm xúc khi chuyển bộ dữ liệu"],
   ["PCM", "Interspeech 2025", "Ghép đường cao độ vào model pretrain bằng cross-attention"],
-  ["SAILER", "Interspeech 2025", "Hệ thống đơn giản, top đầu SER Challenge 2025"],
-  ["emotion2vec", "ACL Findings 2024", "Pretrain tự học cho biểu diễn cảm xúc (bài bổ sung)"],
+  ["SAILER", "Interspeech 2025", "Hệ thống đơn giản, hạng 2 task 1 SER Challenge 2025"],
+  ["emotion2vec", "Findings of ACL 2024", "Pretrain tự học cho biểu diễn cảm xúc (bài bổ sung)"],
 ];
 papers.forEach(([t, v, d], i) => {
   const x = M + (i % 3) * 4.1, y = 1.55 + Math.floor(i / 3) * 2.45;
@@ -138,9 +138,9 @@ papers.forEach(([t, v, d], i) => {
   s.addText(v, tb({ x: x + 0.3, y: y + 0.75, w: 3.3, h: 0.35, fontSize: 13, color: HEX.accent1, bold: true }));
   s.addText(d, tb({ x: x + 0.3, y: y + 1.12, w: 3.3, h: 0.95, fontSize: 14, color: C.text2, valign: "top" }));
 });
-s.addText("Chọn từ 2.309 bài, 4 nguồn, theo quy tắc chấm điểm có ghi rõ. Chi tiết: literature/report_part1_papers.md",
+s.addText("Tìm 2 lần, 5 nguồn (lần 1: 196 bài, 13 hướng; lần 2: 2.309 bài), chọn theo quy tắc ghi rõ. Chi tiết: literature/report_part1_papers.md",
   tb({ x: M, y: 6.55, w: 12.1, h: 0.4, fontSize: 13, italic: true, color: C.text2 }));
-s.addNotes("Mỗi bài đại diện một hướng: mở rộng model đa ngữ liệu, model âm thanh-ngôn ngữ, thích nghi miền, đưa ngữ điệu vào, và hệ thống đơn giản mạnh. Phần trong nước gồm các bài trên ViSEC và danh sách dataset tiếng Việt.");
+s.addNotes("Mỗi bài đại diện một hướng: mở rộng model đa ngữ liệu, model âm thanh-ngôn ngữ, thích nghi miền, đưa ngữ điệu vào, và hệ thống đơn giản mạnh. ExHuBERT: mỗi tầng được nhân đôi cùng trọng số của nó; tầng gốc đóng băng, chỉ tầng bản sao được fine-tune; chỉ lớp Zero Linear Layer cuối tầng bản sao khởi tạo bằng 0, nên lúc đầu model mở rộng cho đầu ra giống hệt model gốc. Đầu ra 6 ô: 2 mức kích động × 3 mức cảm xúc. Lần tìm thứ 2 có 8 truy vấn Semantic Scholar bị lỗi HTTP 429 nên có thể sót bài. Emo-DNA (2023) nằm ngoài khung đếm 2024–2026 nhưng vẫn trong khung 3–5 năm của đề. Phần trong nước gồm các bài trên ViSEC và danh sách dataset tiếng Việt.");
 
 // 5. Demo --------------------------------------------------------------------
 pres.addSection({ title: "Phần 2–3: Demo và ablation" });
@@ -150,80 +150,87 @@ s.addImage({ path: chartPng("demo"), x: M, y: 1.45, w: 8.3, h: 5.2, objectName: 
 box(s, 9.2, 1.6, 3.5, 4.9, HEX.lt2);
 s.addText([
   { text: "Zero-shot đoán 61% câu là giận", options: { bold: true, breakLine: true } },
-  { text: "Model nghe giọng tiếng Việt kích động hơn thực tế.", options: { breakLine: true } },
+  { text: "Model zero-shot nghe đoạn ngắn thành kích động (E1).", options: { breakLine: true } },
   { text: " ", options: { breakLine: true } },
   { text: "Fine-tune thắng emotion2vec 5/5 fold", options: { bold: true, breakLine: true } },
-  { text: "Trung bình +6,6 điểm UA.", options: { breakLine: true } },
+  { text: "Trung bình +6,6 điểm UA theo fold.", options: { breakLine: true } },
   { text: " ", options: { breakLine: true } },
   { text: "Phải chạy fp32", options: { bold: true, breakLine: true } },
   { text: "fp16 làm loss thành NaN ngay epoch 1." },
 ], tb({ x: 9.5, y: 1.85, w: 2.95, h: 4.4, fontSize: 15, color: C.text1, valign: "top" }));
-s.addNotes("Phần 2: chạy code công khai của hai model hướng cảm xúc. ExHuBERT đi qua 4 bước, mức thích nghi tăng dần. Zero-shot rất lệch về giận; hiệu chỉnh không cần nhãn gỡ được một phần; train lại phần phân loại và fine-tune cho kết quả tốt nhất.");
+s.addNotes("Phần 2: chạy code công khai của hai model hướng cảm xúc. ExHuBERT đi qua 4 bước, mức thích nghi tăng dần. Zero-shot ánh xạ 6 ô (2 mức kích động × 3 mức cảm xúc) về 4 lớp và rất lệch về giận; hiệu chỉnh không cần nhãn gỡ được một phần; train lại phần phân loại rồi fine-tune (train 24 tầng mở rộng, giữ nguyên 24 tầng gốc) cho kết quả tốt nhất trong 4 cách. Số trên biểu đồ là UA trung bình fold. Cột emotion2vec trung bình 8 tầng được chọn sau khi nhìn chính các fold test, nên là số lạc quan.");
 
 // 6. Split -------------------------------------------------------------------
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Phần 2–3: Demo và ablation" });
-s.addText("Chia theo câu cho điểm cao hơn khoảng 10 điểm", { placeholder: "title" });
+s.addText("Chia theo câu cho điểm cao hơn: +0,117 UA gộp", { placeholder: "title" });
 s.addImage({ path: chartPng("split"), x: M, y: 1.45, w: 7.5, h: 5.2, objectName: "chart_split" });
 box(s, 8.4, 1.6, 4.3, 4.9, HEX.lt2);
 s.addText([
   { text: "Khi chia theo câu", options: { bold: true, breakLine: true } },
-  { text: "99,7% câu test là của người nói đã có trong tập train.", options: { breakLine: true } },
+  { text: "99,8% câu test là của người nói đã có trong tập train.", options: { breakLine: true } },
   { text: " ", options: { breakLine: true } },
-  { text: "Không nghe âm thanh vẫn đạt 0,45", options: { bold: true, breakLine: true } },
-  { text: "Chỉ cần đoán cảm xúc phổ biến nhất của người nói đó.", options: { breakLine: true } },
+  { text: "Không nghe âm thanh vẫn đạt 0,453", options: { bold: true, breakLine: true } },
+  { text: "Chỉ cần đoán cảm xúc phổ biến nhất của người nói đó. Chia theo người nói: 0,25 (TB fold).", options: { breakLine: true } },
   { text: " ", options: { breakLine: true } },
-  { text: "Phần lớn chênh lệch đến từ speaker 0", options: { bold: true, breakLine: true } },
-  { text: "Bỏ speaker 0 thì còn 6,2 điểm (0,677 so với 0,615)." },
+  { text: "Speaker 0 giải thích tối đa 47%", options: { bold: true, breakLine: true } },
+  { text: "Bỏ speaker 0 vẫn còn +0,062 (0,677 so với 0,615).", options: { breakLine: true } },
+  { text: " ", options: { breakLine: true } },
+  { text: "Hai cách tính", options: { bold: true, breakLine: true } },
+  { text: "+0,117 UA gộp; +0,099 theo trung bình fold (biểu đồ)." },
 ], tb({ x: 8.7, y: 1.85, w: 3.75, h: 4.4, fontSize: 15, color: C.text1, valign: "top" }));
-s.addNotes("Đây là phát hiện về cách đánh giá. Các bài trước báo cáo 61,7 đến 77,4 khi chia theo câu. Cùng điều kiện đó nhóm đạt 69,4. Nhưng khi gặp người nói mới, con số thật là 59,5.");
+s.addNotes("Đây là phát hiện về cách đánh giá. Các bài trước báo cáo 61,7 đến 77,4, chia theo câu hoặc không công bố cách chia. Cùng điều kiện chia theo câu, nhóm đạt 69,4; khi gặp người nói mới là 59,5 (trung bình fold). Chênh lệch là +0,117 UA gộp (+0,099 theo trung bình fold). Bỏ speaker 0 vẫn còn +0,062, nên đây là ước lượng chính; speaker 0 chỉ giải thích tối đa 47%. Biến gây nhiễu: khi chia theo người nói, model của fold 0 chỉ train trên 2.590 câu, vì speaker 0 nằm hết ở tập test.");
 
 // 7. E1 ----------------------------------------------------------------------
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Phần 2–3: Demo và ablation" });
-s.addText("Giọng đọc trung tính có bị nghe thành kích động?", { placeholder: "title" });
+s.addText("Zero-shot có nghe giọng đọc thành kích động?", { placeholder: "title" });
 s.addImage({ path: chartPng("e1"), x: M, y: 1.45, w: 7.5, h: 5.2, objectName: "chart_e1" });
-const e1 = [["Độ dài câu", "ảnh hưởng mạnh nhất: cắt còn 3 giây thì tăng 5–10 lần"],
-  ["Thanh điệu", "cùng câu FLEURS: tiếng Việt +10, Quan Thoại +13 điểm so với tiếng Anh"],
-  ["Người nói", "VIVOS 57% so với FLEURS 24%; từng người đọc dao động 15–97%"]];
+const e1 = [["Độ dài câu", "trên FLEURS: nguyên câu 2–4% bị xem là kích động, cắt còn 3 giây thì 13–27%"],
+  ["Ngôn ngữ", "chỉ lệch ở đoạn 3 giây (vi − en +0,10); nguyên câu: +0,004 [−0,015; +0,022]"],
+  ["Người nói", "đoạn 3 giây: VIVOS 57%, FLEURS-vi 24%; từng người đọc dao động 15–97%"]];
 e1.forEach(([h, b], i) => {
   const y = 1.6 + i * 1.65;
   box(s, 8.6, y, 4.1, 1.45, HEX.lt2);
   s.addText(h, tb({ x: 8.85, y: y + 0.15, w: 3.6, h: 0.4, fontSize: 17, bold: true, color: C.text1 }));
   s.addText(b, tb({ x: 8.85, y: y + 0.55, w: 3.6, h: 0.8, fontSize: 14, color: C.text2, valign: "top" }));
 });
-s.addNotes("Thí nghiệm E1 trả lời vì sao zero-shot đoán quá nhiều câu là giận. Thanh điệu có góp phần nhưng nhỏ hơn độ dài câu và khác biệt người nói. Lưu ý: trong FLEURS mỗi ngôn ngữ do người đọc khác nhau, nên chưa tách riêng được thanh điệu.");
+s.addText("Sau fine-tune, ExHuBERT đoán 49,6% câu là kích động cao (thật: 51,0%).",
+  tb({ x: 8.85, y: 6.45, w: 3.85, h: 0.5, fontSize: 13, italic: true, color: C.text2, valign: "top" }));
+s.addNotes("E1 đo ExHuBERT zero-shot trên giọng đọc trung tính: VIVOS, và cùng 149 câu FLEURS đọc bằng 3 ngôn ngữ. Độ dài đoạn nghe ảnh hưởng mạnh nhất. Chênh lệch giữa các ngôn ngữ chỉ có ở đoạn 3 giây; nghe nguyên câu thì gần bằng 0. Mỗi ngôn ngữ trong FLEURS do người đọc khác nhau thu âm, nên đây chưa phải bằng chứng về thanh điệu. Sau fine-tune trên ViSEC, model đoán 49,6% câu là kích động cao, gần tỉ lệ thật 51,0%, nên E1 không giải thích được lỗi của model đã fine-tune.");
 
 // 8. Ablation ----------------------------------------------------------------
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Phần 2–3: Demo và ablation" });
-s.addText("Chỉ có ghép hai model là cải thiện rõ", { placeholder: "title" });
+s.addText("Ghép model hơn ExHuBERT, chưa chắc hơn wav2vec2-vi", { placeholder: "title" });
 const hdr = { fontFace: FONT, bold: true, color: HEX.lt1, fill: { color: HEX.dk1 }, fontSize: 14, valign: "middle" };
 const cell = (t, o = {}) => ({ text: t, options: { fontFace: FONT, fontSize: 14, color: HEX.dk1, valign: "middle", ...o } });
 const rows = [
-  [{ text: "Hệ thống", options: hdr }, { text: "UA", options: { ...hdr, align: "center" } },
+  [{ text: "Hệ thống (bản 1 seed)", options: hdr }, { text: "UA", options: { ...hdr, align: "center" } },
     { text: "Δ UA gộp vs ExHuBERT [KTC 95%]", options: { ...hdr, align: "center" } }, { text: "Fold thắng", options: { ...hdr, align: "center" } }],
   [cell("ExHuBERT fine-tune (mốc)"), cell("0,595", { align: "center" }), cell("—", { align: "center" }), cell("—", { align: "center" })],
-  [cell("+ cao độ, chuẩn hoá theo câu (như PCM)"), cell("0,595", { align: "center" }), cell("−0,003 [−0,013; +0,010]", { align: "center" }), cell("3/5", { align: "center" })],
+  [cell("+ cao độ tuyến tính, chuẩn hoá theo câu (như PCM)"), cell("0,595", { align: "center" }), cell("−0,003 [−0,013; +0,010]", { align: "center" }), cell("3/5", { align: "center" })],
+  [cell("+ cao độ CNN, chuẩn hoá theo câu"), cell("0,595", { align: "center" }), cell("−0,002 [−0,016; +0,013]", { align: "center" }), cell("2/5", { align: "center" })],
   [cell("+ cao độ CNN, chuẩn hoá theo người nói"), cell("0,603", { align: "center" }), cell("+0,005 [−0,005; +0,023]", { align: "center" }), cell("4/5", { align: "center" })],
   [cell("wav2vec2-base tiếng Anh"), cell("0,568", { align: "center" }), cell("−0,026 [−0,046; −0,009]", { align: "center" }), cell("0/5", { align: "center" })],
   [cell("wav2vec2-base tiếng Việt"), cell("0,599", { align: "center" }), cell("+0,018 [−0,022; +0,036]", { align: "center" }), cell("3/5", { align: "center" })],
   [cell("Ghép ExHuBERT + wav2vec2-vi", { bold: true, color: HEX.accent1 }), cell("0,622", { align: "center", bold: true, color: HEX.accent1 }),
     cell("+0,032 [+0,012; +0,043]", { align: "center", bold: true, color: HEX.accent1 }), cell("5/5", { align: "center", bold: true, color: HEX.accent1 })],
+  [cell("Ghép, so với wav2vec2-vi (model đơn tốt hơn)"), cell("—", { align: "center" }), cell("+0,014 [−0,001; +0,041]", { align: "center" }), cell("4/5", { align: "center" })],
 ];
-s.addTable(rows, { x: M, y: 1.55, w: 12.1, colW: [5.0, 1.4, 3.9, 1.8], rowH: 0.55, border: { type: "solid", color: "DDE2EA", pt: 0.75 },
+s.addTable(rows, { x: M, y: 1.55, w: 12.1, colW: [5.0, 1.4, 3.9, 1.8], rowH: 0.42, border: { type: "solid", color: "DDE2EA", pt: 0.75 },
   fill: { color: "FFFFFF" }, fontFace: "Arial", objectName: "tbl_ablation" });
-const take = [["Cao độ", "không có ý nghĩa thống kê"], ["Pretrain tiếng Việt", "+0,044 UA gộp so với tiếng Anh, 5/5 fold"], ["Hai model bổ sung nhau", "11,5% câu chỉ ExHuBERT đúng, 13,5% chỉ wav2vec2-vi đúng"]];
+const take = [["Cao độ", "KTC chứa 0 ở cả 3 biến thể"], ["Pretrain tiếng Việt", "+0,044 so với tiếng Anh (5/5 fold). So với ExHuBERT: ngang ở 1 seed, hơn ở 3 seed."], ["Chạy lại 3 seed", "Frame đã sửa, epoch cố định: ghép − wav2vec2-vi +0,003 / +0,016 / +0,022. Ghép 2 seed cùng ExHuBERT hoặc cùng vi: +0,000; cùng en: có tăng."]];
 take.forEach(([h, b], i) => {
   const x = M + i * 4.1;
-  box(s, x, 5.65, 3.85, 1.15, HEX.lt2);
-  s.addText(h, tb({ x: x + 0.25, y: 5.75, w: 3.4, h: 0.4, fontSize: 15, bold: true, color: C.text1 }));
-  s.addText(b, tb({ x: x + 0.25, y: 6.15, w: 3.4, h: 0.55, fontSize: 13, color: C.text2, valign: "top" }));
+  box(s, x, 5.5, 3.85, 1.42, HEX.lt2);
+  s.addText(h, tb({ x: x + 0.25, y: 5.58, w: 3.4, h: 0.4, fontSize: 15, bold: true, color: C.text1 }));
+  s.addText(b, tb({ x: x + 0.25, y: 5.97, w: 3.4, h: 0.9, fontSize: 13, color: C.text2, valign: "top" }));
 });
-s.addNotes("Bảng ablation chính, cùng fold, so theo cặp. Khoảng tin cậy chứa 0 nghĩa là chưa đủ bằng chứng. Ghép hai model là cải tiến duy nhất có khoảng tin cậy dương rõ. Lưu ý: quyết định ghép được đưa ra sau khi thấy kết quả từng model.");
+s.addNotes("Bảng ablation chính, bản 1 seed (cách gộp frame cũ, chọn epoch theo validation), cùng fold, so theo cặp. KTC chứa 0 nghĩa là chưa đủ bằng chứng. Bản ghép hơn ExHuBERT +0,032 (KTC không chứa 0, 5/5 fold), nhưng mốc đúng là model đơn tốt hơn: so với wav2vec2-vi chỉ +0,014 [−0,001; +0,041], 4/5 fold, thua ở fold 0. Ô cuối là lần chạy khác: 3 seed, gộp frame đã sửa, số epoch cố định. Ở đó bản ghép hơn wav2vec2-vi ở cả 3 seed (+0,003 / +0,016 / +0,022); +0,003 của seed 42 không mâu thuẫn với +0,014 vì là hai lần chạy khác nhau. Đối chứng hậu kiểm: ghép hai seed của cùng ExHuBERT hoặc cùng wav2vec2-vi thì +0,000, nhưng ghép hai seed của cùng wav2vec2-en lại tăng (+0,015 / +0,006 / +0,014), ngang ghép ExHuBERT + en (+0,012). Nên kết luận \"ghép hai model khác nhau có ích\" chỉ đứng được cho cặp ExHuBERT + wav2vec2-vi. wav2vec2-vi ngang ExHuBERT ở 1 seed (+0,018 [−0,022; +0,036]) nhưng hơn ở mọi seed khi chạy 3 seed (+0,030 / +0,018 / +0,000). Pretrain tiếng Việt hơn tiếng Anh, nhưng hai checkpoint khác cả lượng dữ liệu (13.000 so với 960 giờ). Quyết định ghép được đưa ra sau khi thấy kết quả từng model.");
 
 // 9. App ---------------------------------------------------------------------
 pres.addSection({ title: "Phần 3b: Web app" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Phần 3b: Web app" });
 s.addText("Web app vẽ cảm xúc theo thời gian", { placeholder: "title" });
-const steps = ["Ghi âm, tải file\nhoặc nói trực tiếp", "Cửa sổ trượt 2 s,\nbỏ đoạn im lặng", "emotion2vec\n(mặc định)\nhoặc ExHuBERT", "Xác suất 4 cảm xúc\ntheo thời gian", "Cao độ thật\ntô màu cảm xúc"];
+const steps = ["Ghi âm, tải file\nhoặc nói trực tiếp", "Cửa sổ 2 s (v1)\nhoặc 3 s (v2),\nbỏ đoạn im lặng", "emotion2vec\n(mặc định)\nhoặc ExHuBERT", "Xác suất 4 cảm xúc\ntheo thời gian", "Cao độ thật\ntô màu cảm xúc"];
 steps.forEach((t, i) => {
   const x = M + i * 2.48;
   box(s, x, 1.6, 2.15, 1.35, i === 2 ? HEX.dk1 : HEX.lt2);
@@ -236,7 +243,7 @@ const appRows = [
   [{ text: "Câu mẫu (neutral → angry → neutral)", options: hdr }, { text: "v1 emotion2vec", options: { ...hdr, align: "center" } },
     { text: "v2 ExHuBERT", options: { ...hdr, align: "center" } }],
   [cell("Speaker 2"), cell("Bắt được đoạn giận", { align: "center" }), cell("Bắt được đoạn giận", { align: "center" })],
-  [cell("Speaker 15 (recall angry chỉ 17% với v1)"), cell("Bỏ sót", { align: "center", bold: true, color: HEX.accent1 }),
+  [cell("Speaker 15 (baseline 04: 3/18 câu angry)"), cell("Bỏ sót", { align: "center", bold: true, color: HEX.accent1 }),
     cell("Bắt được đoạn giận", { align: "center", bold: true, color: HEX.accent4 })],
 ];
 s.addTable(appRows, { x: M, y: 3.35, w: 7.6, colW: [3.6, 2.0, 2.0], rowH: 0.55, border: { type: "solid", color: "DDE2EA", pt: 0.75 },
@@ -244,22 +251,25 @@ s.addTable(appRows, { x: M, y: 3.35, w: 7.6, colW: [3.6, 2.0, 2.0], rowH: 0.55, 
 box(s, 8.6, 3.35, 4.1, 3.3, HEX.lt2);
 s.addText([
   { text: "Tab thời gian thực", options: { bold: true, breakLine: true } },
-  { text: "Cập nhật mỗi 1 s, cả hai chế độ.", options: { breakLine: true } },
+  { text: "Chấm mỗi 1 s, mọi chế độ.", options: { breakLine: true } },
   { text: " ", options: { breakLine: true } },
   { text: "Vì sao mặc định emotion2vec", options: { bold: true, breakLine: true } },
-  { text: "Trên ghi âm thật, ExHuBERT sai cả 2 câu có nhãn, emotion2vec đúng cả 2.", options: { breakLine: true } },
+  { text: "Dấu hiệu yếu: ExHuBERT sai cả 2 ghi âm có nhãn; emotion2vec đúng, câu 75 gần hoà (chấm mọi cửa sổ: 0,28/0,27/0,26).", options: { breakLine: true } },
   { text: " ", options: { breakLine: true } },
   { text: "Bài học thiết kế", options: { bold: true, breakLine: true } },
-  { text: "Encode cả file một lần nhanh gấp 10 nhưng sai: P(giận) chỉ 0,21. Encode từng cửa sổ: 0,57." },
+  { text: "Encode riêng từng cửa sổ." },
 ], tb({ x: 8.85, y: 3.55, w: 3.6, h: 2.9, fontSize: 15, color: C.text1, valign: "top" }));
 s.addText("Chạy: cd code && python app.py  →  http://127.0.0.1:7860", tb({ x: M, y: 5.3, w: 7.6, h: 0.4, fontSize: 13, color: C.text2, fontFace: "Arial" }));
-s.addNotes("Demo trực tiếp ở đây: mở app, chạy hai câu mẫu, rồi thử tab thời gian thực. Nói rõ câu mẫu thành công được chọn, không đại diện cho mọi người nói. Ranh giới cảm xúc trễ khoảng 1 giây do cửa sổ 2–3 giây. App mặc định emotion2vec; ExHuBERT (cửa sổ 3 giây) là tuỳ chọn. Mới thử 2 ghi âm thật có nhãn nên đây là dấu hiệu, chưa phải kết luận.");
+s.addText("Đã sửa 29/11: file im lặng hoặc chỉ có tiếng ồn nhỏ thì app báo \"Không phát hiện tiếng nói\", không còn gán cảm xúc.",
+  tb({ x: M, y: 5.85, w: 7.6, h: 0.7, fontSize: 13, color: C.text2, fontFace: "Arial" }));
+s.addNotes("Demo trực tiếp ở đây: mở app, chạy hai câu mẫu, rồi thử tab thời gian thực. Nói rõ câu mẫu thành công được chọn, không đại diện cho mọi người nói. Độ trễ chưa đo; ước lượng ranh giới cảm xúc lệch khoảng ±1,25 giây với v1 và ±2,5 giây với v2. App mặc định emotion2vec (v1, cửa sổ 2 giây); ExHuBERT (v2, cửa sổ 3 giây) là tuỳ chọn. v2 giữ nguyên 24 tầng gốc, chỉ train 24 tầng mở rộng, projector và đầu phân loại. Mới thử 2 ghi âm thật có nhãn, câu 75 gần như hoà, nên đây là dấu hiệu yếu, chưa phải kết luận. Số 3/18 câu angry của speaker 15 là của baseline script 04, không phải classifier của app.");
 
 // 10. Error analysis ---------------------------------------------------------
 pres.addSection({ title: "Phần 4: Phân tích sâu" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Phần 4: Phân tích sâu" });
-s.addText("Vui là lớp khó nhất: hay bị nghe thành bình thường", { placeholder: "title" });
-const cm = [[74.8, 8.7, 11.3, 5.3], [15.4, 45.4, 30.9, 8.4], [15.2, 16.9, 53.4, 14.5], [5.2, 3.2, 21.7, 69.9]];
+s.addText("Vui là lớp khó nhất: hay bị nghe thành trung tính", { placeholder: "title" });
+// ExHuBERT fine-tune (report 4.1; code/results/report_recheck.md B1)
+const cm = [[72.8, 10.5, 11.2, 5.5], [19.2, 41.9, 30.5, 8.5], [18.6, 16.2, 49.2, 15.9], [6.5, 4.8, 22.1, 66.6]];
 const names = ["angry", "happy", "neutral", "sad"];
 const shade = (v) => (v >= 40 ? HEX.dk1 : v >= 20 ? "8D99AE" : v >= 10 ? "C9D1DD" : "EEF1F6");
 const cmRows = [[{ text: "Thật \\ Đoán", options: { ...hdr, fontSize: 13 } },
@@ -269,49 +279,50 @@ cm.forEach((r, i) => cmRows.push([{ text: names[i], options: { ...hdr, fill: { c
     color: v >= 20 ? HEX.lt1 : HEX.dk1, fill: { color: shade(v) } } }))]));
 s.addTable(cmRows, { x: M, y: 1.6, w: 6.6, colW: [1.8, 1.2, 1.2, 1.2, 1.2], rowH: 0.8, border: { type: "solid", color: "FFFFFF", pt: 2 },
   fontFace: "Arial", objectName: "tbl_cm" });
-s.addText("Ma trận nhầm lẫn của bản ghép (%), hàng là nhãn thật", tb({ x: M, y: 5.75, w: 6.6, h: 0.35, fontSize: 12, italic: true, color: C.text2 }));
-const err = [["63%", "số lỗi là nhầm mức kích động (vui ↔ bình thường, bình thường ↔ giận)"],
-  ["0,543", "UA của ExHuBERT trên câu ≤ 1,5 giây, thấp nhất theo độ dài (câu 2–3 giây: 0,594)"],
-  ["0,516", "UA trên speaker 0, so với 0,615 trên những người còn lại"]];
+s.addText("Ma trận nhầm lẫn của ExHuBERT fine-tune (%), hàng là nhãn thật", tb({ x: M, y: 5.75, w: 6.6, h: 0.35, fontSize: 12, italic: true, color: C.text2 }));
+const err = [["61%", "số lỗi là nhầm mức kích động; sai ngẫu nhiên cũng ra 67%, nên không bất thường"],
+  ["0,543", "UA trên câu ≤ 1,5 giây; bỏ speaker 0 thì không còn kém rõ so với câu dài hơn"],
+  ["0,516", "UA trên speaker 0 (yếu ở happy, neutral), so với 0,615 trên những người còn lại"]];
 err.forEach(([v, d], i) => {
   const y = 1.6 + i * 1.6;
   box(s, 7.6, y, 5.1, 1.4, HEX.lt2);
   s.addText(v, tb({ x: 7.85, y: y + 0.2, w: 1.5, h: 1.0, fontSize: 30, bold: true, color: HEX.accent1, valign: "middle" }));
   s.addText(d, tb({ x: 9.45, y: y + 0.15, w: 3.05, h: 1.1, fontSize: 14, color: C.text1, valign: "middle" }));
 });
-s.addNotes("Phần 4 bắt đầu bằng câu hỏi model sai ở đâu. Lỗi tập trung ở mức kích động, ở câu ngắn và ở speaker 0. ExHuBERT còn tự tin quá mức: độ tin cậy trung bình 0,75 nhưng chỉ đúng 58%; bản ghép giảm sai số hiệu chỉnh ECE từ 0,178 xuống 0,089.");
+s.addNotes("Phần 4 bắt đầu bằng câu hỏi model sai ở đâu. Happy là lớp yếu nhất: 31% câu happy bị đoán thành neutral, 19% thành angry. 61% lỗi là nhầm mức kích động, nhưng sai ngẫu nhiên sang 3 lớp còn lại cũng cho 2/3, nên không cho thấy model yếu riêng ở trục kích động. Gần một nửa số câu ≤ 1,5 giây là của speaker 0; bỏ speaker 0 thì câu ngắn không còn yếu rõ. Speaker 0 thấp chủ yếu vì happy và neutral, không phải angry. ExHuBERT tự tin quá mức: độ tin cậy trung bình 0,75 nhưng accuracy chỉ 0,58 (ECE 0,178). Bản ghép có ECE 0,089, nhưng một phần là cơ học: ghép với wav2vec2-en cũng giảm ECE còn 0,121.");
 
 // 11. Padding ----------------------------------------------------------------
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Phần 4: Phân tích sâu" });
-s.addText("Điểm yếu tìm ra: phần đệm làm lệch câu ngắn", { placeholder: "title" });
+s.addText("Phần đệm làm biểu diễn câu ngắn khác đi", { placeholder: "title" });
 s.addText("Câu ngắn hơn 3 giây được đệm số 0, rồi model lấy trung bình cả phần đệm. Đo trên 3 câu ViSEC 1,3–1,5 giây, trọng số pretrain thật: độ giống (cosine) giữa vector khi đệm và khi không đệm.",
   tb({ x: M, y: 1.4, w: 12.1, h: 0.8, fontSize: 16, color: C.text2, valign: "top" }));
-const pads = [["ExHuBERT", "0,49–0,97", "1,000", "Truyền mask là sửa hoàn toàn"], ["wav2vec2-vi", "0,08–0,31", "0,89–0,96", "Group norm: phải chạy từng câu, không đệm"]];
+const pads = [["ExHuBERT", "0,49–0,97", "1,000", "Truyền mask: vector giống hệt bản không đệm"], ["wav2vec2-vi", "0,08–0,31", "0,89–0,96", "Group norm: phải chạy từng câu, không đệm"]];
 pads.forEach(([m, a, b, note], i) => {
   const x = M + i * 6.15;
   box(s, x, 2.45, 5.95, 3.6, HEX.lt2);
   s.addText(m, tb({ x: x + 0.35, y: 2.65, w: 5.2, h: 0.5, fontSize: 22, bold: true, color: C.text1 }));
   s.addText(a, tb({ x: x + 0.35, y: 3.25, w: 2.6, h: 0.9, fontSize: 32, bold: true, color: HEX.accent1 }));
-  s.addText("code hiện tại", tb({ x: x + 0.35, y: 4.15, w: 2.6, h: 0.35, fontSize: 13, color: C.text2 }));
+  s.addText("đệm, trung bình mọi frame", tb({ x: x + 0.35, y: 4.15, w: 2.6, h: 0.35, fontSize: 13, color: C.text2 }));
   s.addText(b, tb({ x: x + 3.05, y: 3.25, w: 2.6, h: 0.9, fontSize: 32, bold: true, color: HEX.accent4 }));
   s.addText("có mask, bỏ phần đệm", tb({ x: x + 3.05, y: 4.15, w: 2.6, h: 0.35, fontSize: 13, color: C.text2 }));
   s.addText(note, tb({ x: x + 0.35, y: 4.8, w: 5.2, h: 0.9, fontSize: 15, color: C.text1, valign: "top" }));
 });
-s.addText("Các so sánh ở Phần 3 vẫn công bằng vì mọi model đệm giống nhau. Code sửa và 17 test CPU đã có; mức tăng UA cần chạy lại GPU mới biết.",
+s.addText("Mới đo được biểu diễn khác đi, chưa phải kém đi. Sửa phần đệm và chạy 3 seed: UA không tăng nhất quán (ExHuBERT +0,004 / +0,012 / +0,018; wav2vec2-vi +0,018 / +0,005 / −0,011).",
   tb({ x: M, y: 6.3, w: 12.1, h: 0.5, fontSize: 14, italic: true, color: C.text2 }));
-s.addNotes("Điểm yếu này phát hiện qua phân tích lỗi theo độ dài câu, rồi kiểm chứng trên CPU. Đây là trọng số pretrain; model đã fine-tune có thể đã thích nghi một phần, nên mới nói là điểm yếu cần kiểm chứng, chưa nói là nguyên nhân.");
+s.addNotes("Cơ chế này được phát hiện khi phân tích lỗi theo độ dài câu, rồi kiểm chứng trên CPU với trọng số pretrain, trên 3 câu. Model card ExHuBERT yêu cầu đệm đủ 3 giây, và model fine-tune cũng được train với cùng kiểu đệm nên có thể đã thích nghi. Phần đệm tác động khác nhau theo encoder, nên so sánh ExHuBERT với wav2vec2 ở Phần 3 có thể bị ảnh hưởng; chỉ cặp wav2vec2-vi/wav2vec2-en chịu cùng một kiểu tác động. Hai bằng chứng ngược: bỏ speaker 0 thì câu ngắn không còn yếu rõ; wav2vec2-vi bị lệch nhiều hơn mà ở câu ngắn lại tốt hơn ExHuBERT (0,560 so với 0,543). Với ExHuBERT, bản có mask dương ở cả 3 seed khi tính toàn bộ, nhưng âm ở seed 2 khi bỏ speaker 0, nên chưa qua quy tắc kết luận.");
 
 // 12. Improvements -----------------------------------------------------------
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Phần 4: Phân tích sâu" });
-s.addText("Cải tiến: ghép model đạt 0,622, thắng cả 5 fold", { placeholder: "title" });
+s.addText("Cải tiến: ghép hai model, tăng nhỏ nhưng ổn định", { placeholder: "title" });
 box(s, M, 1.55, 4.6, 5.0, HEX.dk1);
 s.addText("0,622", tb({ x: M + 0.4, y: 1.9, w: 3.9, h: 1.3, fontSize: 66, bold: true, color: HEX.lt1 }));
-s.addText("UA khi ghép ExHuBERT với wav2vec2 tiếng Việt", tb({ x: M + 0.4, y: 3.2, w: 3.9, h: 0.8, fontSize: 16, color: HEX.lt2, valign: "top" }));
-s.addText("+0,032 [+0,012; +0,043] so với ExHuBERT", tb({ x: M + 0.4, y: 4.2, w: 3.9, h: 0.5, fontSize: 15, bold: true, color: HEX.accent2 }));
-s.addText("happy 41,9 → 45,4 · neutral 49,2 → 53,4 · sad 66,6 → 69,9", tb({ x: M + 0.4, y: 4.8, w: 3.9, h: 0.8, fontSize: 14, color: HEX.lt2, valign: "top" }));
-const next = [["1", "Gộp frame đúng cách", "Mask cho ExHuBERT, không đệm cho wav2vec2-vi, thử attention pooling. Code và test đã xong."],
-  ["2", "Ghép ở mức đặc trưng", "Concatenation, gated fusion, cross-attention, encoder đóng băng để tách tác dụng của fusion."],
-  ["3", "Chọn epoch ổn định", "Số epoch cố định cho từng encoder, vì validation nhỏ gần như không dự báo được test."]];
+s.addText("UA (1 seed, TB fold) khi ghép ExHuBERT với wav2vec2 tiếng Việt", tb({ x: M + 0.4, y: 3.2, w: 3.9, h: 0.8, fontSize: 16, color: HEX.lt2, valign: "top" }));
+s.addText("+0,032 so với ExHuBERT; chỉ +0,014 [−0,001; +0,041], 4/5 fold so với wav2vec2-vi", tb({ x: M + 0.4, y: 3.95, w: 3.9, h: 0.8, fontSize: 15, bold: true, color: HEX.accent2 }));
+s.addText("Recall so với wav2vec2-vi: happy 0,408 → 0,454, neutral 0,560 → 0,534", tb({ x: M + 0.4, y: 4.9, w: 3.9, h: 0.8, fontSize: 14, color: HEX.lt2, valign: "top" }));
+s.addText("3 seed: 0,606 ± 0,008 UA gộp", tb({ x: M + 0.4, y: 5.75, w: 3.9, h: 0.5, fontSize: 15, bold: true, color: HEX.accent2 }));
+const next = [["1", "3 seed: ExHuBERT + vi vẫn hơn", "Ghép − wav2vec2-vi: +0,003 / +0,016 / +0,022. Ghép 2 seed cùng ExHuBERT hoặc cùng vi: +0,000; cùng wav2vec2-en lại tăng (+0,015 / +0,006 / +0,014)."],
+  ["2", "Cách ghép phức tạp hơn: không hơn", "Ghép đặc trưng (nối embedding + MLP), trung bình có trọng số, stacking, router: không hơn trung bình xác suất."],
+  ["3", "Sửa phần đệm: chưa nhất quán", "ExHuBERT có xu hướng tăng (+0,004 / +0,012 / +0,018) nhưng chưa qua quy tắc; wav2vec2-vi đổi dấu theo seed."]];
 next.forEach(([k, h, b], i) => {
   const y = 1.55 + i * 1.7;
   box(s, 5.6, y, 7.1, 1.5, HEX.lt2);
@@ -320,19 +331,19 @@ next.forEach(([k, h, b], i) => {
   s.addText(h, tb({ x: 6.7, y: y + 0.15, w: 5.8, h: 0.45, fontSize: 18, bold: true, color: C.text1 }));
   s.addText(b, tb({ x: 6.7, y: y + 0.6, w: 5.8, h: 0.8, fontSize: 14, color: C.text2, valign: "top" }));
 });
-s.addNotes("Cải tiến đã làm: ghép hai model, có ý nghĩa thống kê. Nếu biết chọn đúng model cho từng câu thì tối đa 71%, nên cách ghép còn nhiều chỗ để cải thiện. Ba bước tiếp theo đã có kế hoạch và điểm dừng trong paper/PROPOSAL.md.");
+s.addNotes("Cải tiến đã làm: ghép hai model bằng trung bình xác suất. Ở 1 seed (TB fold 0,622), bản ghép hơn ExHuBERT +0,032 nhưng so với model đơn tốt hơn (wav2vec2-vi) chỉ +0,014, KTC chứa 0. Sau ngày nộp, nhóm chạy lại 3 seed với gộp frame đã sửa, số epoch cố định và quy tắc kết luận viết trước khi chạy: bản ghép đạt 0,606 ± 0,008 UA gộp và hơn wav2vec2-vi ở mọi seed (trung bình +0,014). Đối chứng hậu kiểm: ghép hai seed của cùng ExHuBERT hoặc cùng wav2vec2-vi không tăng (+0,000), nên với cặp này mức tăng không chỉ do lấy trung bình giảm nhiễu. Nhưng ghép hai seed của cùng wav2vec2-en lại tăng (+0,015 / +0,006 / +0,014), ngang ghép ExHuBERT + en (+0,012), nên kết luận chỉ đứng được cho cặp ExHuBERT + wav2vec2-vi. Mức tăng nhỏ, khoảng 1,2–1,4 điểm, cùng cỡ độ lệch giữa các seed. Oracle (accuracy 0,711) chỉ đo mức khác nhau giữa hai model, không chứng minh hai model bổ sung cho nhau: cặp với wav2vec2-en cũng có 0,706. Một số quyết định đưa ra sau khi thấy seed 42, nên đây vẫn là kết quả hồi cứu.");
 
 // 13. Conclusion -------------------------------------------------------------
 pres.addSection({ title: "Kết luận" });
 s = pres.addSlide({ masterName: "TITLE_DARK", sectionTitle: "Kết luận" });
 s.addText("Kết luận và hướng phát triển", { placeholder: "title" });
 s.addText([
-  { text: "Với người nói mới, tốt nhất là UA 0,622 (ghép model); chia theo câu như các bài trước thì ExHuBERT đạt 0,694", options: { bullet: true, breakLine: true } },
-  { text: "Pretrain tiếng Việt và ghép model giúp; nhánh cao độ chưa giúp", options: { bullet: true, breakLine: true } },
-  { text: "Giới hạn: 1 seed, speaker 0 chiếm 42%, phần đệm chưa tối ưu", options: { bullet: true, breakLine: true } },
-  { text: "Tiếp theo: chạy cải tiến ở Phần 4, encoder tiếng Việt lớn hơn, app nhiều người nói bằng FastDiar", options: { bullet: true } },
+  { text: "Với người nói mới, cao nhất là bản ghép: UA 0,622 (1 seed, TB fold), 0,606 ± 0,008 UA gộp (3 seed); chia theo câu, ExHuBERT đạt 0,694", options: { bullet: true, breakLine: true } },
+  { text: "Ghép ExHuBERT + wav2vec2-vi tăng nhỏ nhưng ổn định qua 3 seed; wav2vec2-vi ngang ExHuBERT ở 1 seed, hơn ở 3 seed; cao độ chưa giúp", options: { bullet: true, breakLine: true } },
+  { text: "Giới hạn: 1 seed không đủ cho hiệu ứng 1–2 điểm (đã chạy lại 3 seed); speaker 0 chiếm 42%", options: { bullet: true, breakLine: true } },
+  { text: "Tiếp theo: kiểm chứng trên bộ dữ liệu khác (tiếng Thái), encoder tiếng Việt lớn hơn, app nhiều người nói bằng FastDiar", options: { bullet: true } },
 ], { placeholder: "body", paraSpaceAfter: 8 });
-s.addNotes("Tóm lại ba ý: con số thật khi gặp người nói mới, điều gì giúp và điều gì không, và giới hạn còn lại. Mời thầy và các bạn đặt câu hỏi.");
+s.addNotes("Tóm lại ba ý: con số thật khi gặp người nói mới, điều gì giúp và điều gì không, và giới hạn còn lại. Kết luận về ghép chỉ đứng cho cặp ExHuBERT + wav2vec2-vi: ghép hai seed của cùng wav2vec2-en cũng tăng. Sửa phần đệm: ExHuBERT có xu hướng tăng, wav2vec2-vi đổi dấu theo seed; các cách ghép phức tạp hơn không hơn trung bình xác suất. Mời thầy và các bạn đặt câu hỏi.");
 
 pres.writeFile({ fileName: OUT }).then(async () => {
   await applyTheme(OUT, THEME);

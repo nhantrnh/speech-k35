@@ -98,6 +98,6 @@ grouped("split.png", ["ExHuBERT fine-tune", "Chỉ biết người nói\n(không
 
 # slide 7: E1, share of neutral read speech heard as high arousal
 grouped("e1.png", ["FLEURS\ntiếng Anh", "FLEURS\ntiếng Việt", "FLEURS\nQuan Thoại", "VIVOS\ntiếng Việt"],
-        [("Nguyên câu", [1.8, 2.8, 4.0, 51.6]), ("Đoạn 3 giây", [13.5, 24.1, 27.2, 57.0])],
+        [("Nguyên câu", [1.8, 2.8, 4.0, 51.6]), ("Đoạn 3 giây", [13.5, 24.1, 27.3, 57.0])],
         [GREY, "#D1495B"], 72, 1, "% câu bị ExHuBERT zero-shot xem là kích động cao", lambda v, _: f"{v:.0f}")
 print("charts in", OUT)

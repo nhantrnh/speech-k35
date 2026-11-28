@@ -1,6 +1,6 @@
 # Nhận dạng cảm xúc tiếng nói tiếng Việt trên ViSEC
 
-**Đồ án cuối kỳ môn Xử lý tiếng nói, MS HCMUS** · Nhóm: Nhân (trưởng nhóm), Vỹ, Quang · Bản nháp 01/11/2026
+**Đồ án cuối kỳ môn Xử lý tiếng nói, MS HCMUS** · Nhóm: Nhân (trưởng nhóm), Vỹ, Quang · Bản sửa 30/11/2026 (bản nộp đầu tiên: 15/11/2026)
 
 > **Bố cục:** Phần 1 (5 bài báo, 30%) nằm ở [literature/report_part1_papers.md](../literature/report_part1_papers.md) và sẽ được ghép vào giữa Phần 0 và Phần 2 khi xuất bản cuối. File này gồm các phần 0, 2, 3, 4, 5.
 >
@@ -11,32 +11,51 @@
 ## Phần 0. Mở đầu
 
 ### 0.1 Bài toán
-Nhận dạng cảm xúc tiếng nói (Speech Emotion Recognition, SER): từ một đoạn âm thanh, đoán người nói đang ở cảm xúc nào. Đồ án làm SER cho **tiếng Việt** với 4 lớp: giận (angry), vui (happy), bình thường (neutral), buồn (sad).
+Nhận dạng cảm xúc tiếng nói (Speech Emotion Recognition, SER): từ một đoạn âm thanh, đoán người nói đang ở cảm xúc nào. Đồ án làm SER cho **tiếng Việt** với 4 lớp: giận (angry), vui (happy), trung tính (neutral), buồn (sad).
 
 Tiếng Việt có hai đặc điểm làm bài toán khó hơn tiếng Anh:
 - **Thanh điệu:** cao độ giọng mang nghĩa từ vựng, nên một phần dao động cao độ không liên quan đến cảm xúc.
 - **Ít dữ liệu:** bộ dữ liệu cảm xúc tiếng Việt công khai lớn nhất là ViSEC, khoảng 3 giờ.
 
 ### 0.2 Dữ liệu: ViSEC
-- **Nguồn:** [ViSEC trên Hugging Face](https://huggingface.co/datasets/Dennis290/ViSEC), CC-BY-4.0.
+- **Nguồn:** bộ dữ liệu của Pitch-fusion [8], bản trên [Hugging Face](https://huggingface.co/datasets/Dennis290/ViSEC), CC-BY-4.0.
 - **Quy mô:** 5.280 câu, 147 người nói, 3,18 giờ, độ dài trung vị 1,94 giây.
-- **Phân bố lớp:** neutral 1.507, angry 1.466, happy 1.228, sad 1.079.
+- **Phân bố lớp** (Hình 1): neutral 1.507, angry 1.466, happy 1.228, sad 1.079.
 - **Đặc điểm cần lưu ý:**
-  - **Speaker 0 chiếm 2.217 câu (42%)**, toàn nữ, giọng Nam. 58% số câu angry đến từ người này.
+  - **Speaker 0 chiếm 2.217 câu (42%)**, toàn nữ, giọng miền Nam. 58% số câu angry mang mã người nói này. Chưa xác minh được đây là một người hay nhiều người bị gộp chung một mã (mục 5.2); báo cáo gọi chung là "speaker 0".
   - **75/147 người nói chỉ có 1–2 cảm xúc;** 35 người chỉ có đúng một cảm xúc.
+
+![Hình 1. Số câu theo cảm xúc trong ViSEC.](build/charts/classes.png)
 
 ### 0.3 Cách đánh giá
 - **Chia dữ liệu:** 5 fold **theo người nói** (StratifiedGroupKFold). Người nói ở tập test không xuất hiện khi train. File chia cố định: [folds_visec.csv](../code/results/folds_visec.csv).
+  - **Fold 0 chỉ gồm speaker 0** (2.217 câu, 1 người nói). Vì vậy model của fold 0 chỉ train trên 2.590 câu (496 câu angry), còn model của các fold khác train trên khoảng 4.300 câu (khoảng 1.260 câu angry) ([report_recheck.md](../code/results/report_recheck.md) mục A5).
+  - Epoch được chọn trên validation là 15% số người nói tách từ tập train; tập test chỉ dùng một lần.
 - **Chỉ số chính:** UA (unweighted accuracy, trung bình recall của 4 lớp; đoán bừa đạt 0,25).
-- **So sánh hai hệ thống:** theo cặp trên cùng fold, đếm số fold thắng. Chênh lệch ghi là chênh lệch **UA gộp** (tính trên mọi câu của 5 fold), kèm khoảng tin cậy (KTC) 95% của chính chênh lệch đó, bằng bootstrap theo người nói (1.000 lần). Cột UA trong các bảng là trung bình ± độ lệch chuẩn theo fold.
-- Các bài đã công bố trên ViSEC chia **theo câu**, nên nhóm chạy thêm cách chia này để so sánh (mục 3a.3).
+- **Hai cách tính UA:**
+  - **UA trung bình fold** (cột "UA" trong các bảng, kèm ± độ lệch chuẩn theo fold): mỗi fold nặng như nhau, nên speaker 0 chiếm 1/5 trọng số.
+  - **UA gộp:** tính trên mọi câu của 5 fold, nên speaker 0 chiếm 42% trọng số. UA gộp thường thấp hơn UA trung bình fold.
+- **So sánh hai hệ thống:** ghi chênh lệch **UA gộp**, kèm khoảng tin cậy (KTC) 95% bằng bootstrap theo người nói (1.000 lần, ghép cặp), và số fold thắng.
+  - KTC này chỉ đo độ bất định khi gặp người nói mới, **không đo độ dao động khi train lại** với seed khác.
+  - Với 5 fold, kể cả thắng 5/5 fold thì kiểm định dấu cũng chỉ cho p = 0,0625. Vì vậy báo cáo viết "KTC không chứa 0" thay cho "có ý nghĩa thống kê".
+  - Từ Phần 2 đến 4.4, mỗi cấu hình chạy **1 seed** (seed 42). Mục 4.5 chạy lại các so sánh chính với 3 seed.
+- Các bài đã công bố trên ViSEC chia **theo câu** hoặc không nói rõ cách chia, nên nhóm chạy thêm cách chia theo câu để so sánh (mục 3a.3).
 
 ### 0.4 Đóng góp của đồ án
 1. Tổng hợp và phân tích 5 + 1 bài báo về SER, chọn theo quy tắc có ghi rõ (Phần 1).
 2. Chạy và so sánh hai model pretrain hướng cảm xúc (emotion2vec, ExHuBERT) trên ViSEC theo cách chia người nói (Phần 2).
-3. Bảy ablation có so sánh theo cặp và khoảng tin cậy, gồm: cách dùng ExHuBERT, cách chia dữ liệu, thiên lệch kích động trên giọng đọc trung tính, nhánh cao độ, ngôn ngữ pretrain, ghép model (Phần 3a).
+3. Sáu ablation có so sánh theo cặp và khoảng tin cậy (tầng emotion2vec, cách dùng ExHuBERT, cách chia dữ liệu, nhánh cao độ, dữ liệu pretrain, ghép model), cùng một phân tích chẩn đoán về thiên lệch kích động trên giọng đọc trung tính (Phần 3a).
 4. Web app vẽ đường cảm xúc theo thời gian, có tab thời gian thực (Phần 3b).
-5. Phân tích sâu ExHuBERT: lỗi nằm ở đâu, vì sao, và cải tiến. Ghép với wav2vec2 tiếng Việt đạt **UA 0,622**, tốt nhất của nhóm. Thêm một điểm yếu về xử lý phần đệm đã được xác nhận trên CPU (Phần 4).
+5. Phân tích sâu ExHuBERT: lỗi nằm ở đâu, nguyên nhân nào đã kiểm được và nguyên nhân nào bị dữ liệu bác, và cải tiến (Phần 4).
+   - Ghép ExHuBERT với wav2vec2 tiếng Việt đạt **UA 0,622**, cao nhất của nhóm. Nhưng ở 1 seed, bản ghép chỉ hơn model đơn tốt hơn (wav2vec2-vi) +0,014 UA gộp, và KTC chứa 0.
+   - Chạy lại với 3 seed (mục 4.5): bản ghép hơn model đơn tốt hơn ở cả 3 seed (trung bình +0,014). Ghép hai lần chạy của cùng ExHuBERT hoặc cùng wav2vec2-vi thì không tăng (+0,000), nhưng ghép hai lần chạy của wav2vec2-en thì tăng tương đương (+0,012). Đối chứng này là hậu kiểm.
+   - Phát hiện phần đệm làm biểu diễn của câu ngắn khác đi (4.3). Khi sửa phần đệm và chạy 3 seed: ExHuBERT có xu hướng tăng, wav2vec2-vi đổi dấu theo seed (4.5).
+
+### 0.5 Nhóm và phân công
+- **Nhân** (trưởng nhóm): Phần 0, 1, 5; ghép báo cáo.
+- **Vỹ:** Phần 2, 3b (web app).
+- **Quang:** Phần 3a, 4.
+- Các thay đổi so với bản nộp 15/11/2026 được liệt kê ở Phụ lục A.
 
 ---
 
@@ -45,80 +64,97 @@ Tiếng Việt có hai đặc điểm làm bài toán khó hơn tiếng Anh:
 Nhóm dùng code và checkpoint công khai của hai model pretrain hướng cảm xúc, chạy trên ViSEC theo cùng cách chia người nói.
 
 ### 2.1 emotion2vec+base, embedding + LogisticRegression
-- **Model:** emotion2vec+base (Ma et al., ACL Findings 2024), tải qua FunASR/ModelScope.
+- **Model:** emotion2vec+base [6], tải qua FunASR/ModelScope.
 - **Cách chạy:** trích embedding 768 chiều, train LogisticRegression cân bằng lớp. Scripts 02, 04, 05, 07 trong [code/scripts/](../code/scripts/).
 
-| Đặc trưng (5 fold theo người nói) | WA | UA | F1 macro |
+| Đặc trưng (5 fold theo người nói; trung bình fold) | WA | UA | F1 macro |
 |---|---|---|---|
 | Đoán luôn lớp đông nhất | 28,5 | 25,0 | — |
 | Tầng cuối (tầng 8) | 49,52 ± 4,31 | 50,17 ± 5,39 | 49,13 ± 5,49 |
-| Tầng tốt nhất (tầng 7) | 51,31 ± 4,91 | 51,79 ± 5,28 | 50,94 ± 5,94 |
+| Tầng 7 (cao nhất trên test) | 51,31 ± 4,91 | 51,79 ± 5,28 | 50,94 ± 5,94 |
 | **Trung bình 8 tầng** | **52,33 ± 3,74** | **52,94 ± 4,23** | **52,16 ± 4,72** |
 
-Nguồn: [layerwise_probe.csv](../code/results/layerwise_probe.csv); mọi dòng cùng cấu hình LogisticRegression (C = 0,1, cân bằng lớp). Baseline ban đầu với C = 1, không cân bằng lớp, đạt UA 48,90 ± 4,99 ([cv_predictions.csv](../code/results/cv_predictions.csv)). Lỗi nhiều nhất: happy bị đoán thành neutral.
+- Nguồn: [layerwise_probe.csv](../code/results/layerwise_probe.csv); mọi dòng cùng cấu hình LogisticRegression (C = 0,1, cân bằng lớp). Baseline ban đầu với C = 1, không cân bằng lớp, đạt UA 48,90 ± 4,99 ([cv_predictions.csv](../code/results/cv_predictions.csv)).
+- Dòng "tầng 7" và "trung bình 8 tầng" được chọn sau khi nhìn kết quả trên chính 5 fold test, nên là số lạc quan. File chỉ lưu trung bình và độ lệch chuẩn, không lưu UA từng fold, nên không so theo cặp được (mục 3a.1).
+- Lỗi chính của baseline: happy và neutral nhầm qua lại (373 câu happy bị đoán thành neutral, 383 câu neutral bị đoán thành happy).
 
 ### 2.2 ExHuBERT
-- **Model:** ExHuBERT (Amiriparian et al., Interspeech 2024), checkpoint `amiriparian/ExHuBERT` trên Hugging Face, ghim phiên bản. Đây là HuBERT-large được mở rộng lên 48 tầng và fine-tune trên 37 bộ dữ liệu cảm xúc, đầu ra 6 ô (3 mức kích động × 2 nhóm cảm xúc).
+- **Model:** ExHuBERT [1], checkpoint `amiriparian/ExHuBERT` trên Hugging Face, ghim phiên bản. Đây là HuBERT-large [16] được mở rộng lên 48 tầng và fine-tune trên 37 bộ dữ liệu cảm xúc. Đầu ra 6 ô: 2 mức kích động (thấp/cao) × 3 mức cảm xúc (tiêu cực/trung tính/tích cực).
 - **Sửa để chạy được:** code gốc không tương thích với transformers mới (lỗi lớp attention, import `deepspeed`). Bản sửa nằm ở [exhubert_common.py](../code/scripts/exhubert_common.py).
-- **Bốn cách dùng, tăng dần mức thích nghi với tiếng Việt:**
+- **Bốn cách dùng, tăng dần mức thích nghi với tiếng Việt** (Hình 2):
 
-| Cách dùng ExHuBERT (5 fold theo người nói) | UA 4 lớp | UA kích động (2 lớp) |
+| Cách dùng ExHuBERT (5 fold theo người nói) | UA 4 lớp (trung bình fold) | UA kích động (2 lớp) |
 |---|---|---|
 | Zero-shot (ánh xạ 6 ô → 4 lớp) | 0,387 | 0,579 |
 | Hiệu chỉnh đầu ra, không dùng nhãn | 0,424 | 0,614 |
 | Embedding + LogisticRegression (trung bình 25 tầng) | 0,545 | 0,713 |
-| **Fine-tune 24 tầng mở rộng** | **0,595 ± 0,058** | **0,739** |
+| **Fine-tune 24 tầng mở rộng (giữ nguyên 24 tầng gốc)** | **0,595 ± 0,058** | **0,739** |
 
-- Fine-tune thắng emotion2vec (trung bình 8 tầng) ở **cả 5/5 fold**, trung bình +6,6 điểm UA.
+- UA gộp: zero-shot 0,379, fine-tune 0,576 ([report_recheck.md](../code/results/report_recheck.md) mục A7). Hai dòng giữa chỉ có UA theo fold.
+- Fine-tune hơn emotion2vec (trung bình 8 tầng) ở cả 5/5 fold, trung bình +6,6 điểm UA theo fold ([EXHUBERT.md](../code/EXHUBERT.md) §5d). Không có dự đoán từng câu của emotion2vec 8 tầng nên không tính được chênh lệch UA gộp.
 - Chi tiết và cách chạy trên Kaggle: [code/EXHUBERT.md](../code/EXHUBERT.md) §3–5d.
+
+![Hình 2. UA 4 lớp (trung bình 5 fold theo người nói) của các cách chạy demo ở Phần 2.](build/charts/demo.png)
 
 ---
 
 ## Phần 3a. Ablation (Phần 3 chiếm 30%, gồm 3a và 3b)
 
-Mỗi ablation trả lời một câu hỏi. Trừ khi ghi khác, mọi kết quả là 5 fold chia theo người nói, 1 seed.
+Mỗi ablation trả lời một câu hỏi. Trừ khi ghi khác, mọi kết quả là 5 fold chia theo người nói, 1 seed. Cột UA là trung bình fold ± độ lệch chuẩn; cột chênh lệch là UA gộp kèm KTC theo người nói (mục 0.3). Mục 3a.4 là phân tích chẩn đoán trên dữ liệu ngoài ViSEC, không phải ablation.
 
 ### 3a.1 Tầng nào của emotion2vec tốt nhất?
-- Tầng 1 (UA 51,6) và tầng 7 (51,8) tốt hơn tầng cuối (50,2). Trung bình 8 tầng tốt nhất (52,9), hơn tầng cuối 2,8 điểm. Cùng cấu hình classifier (2.1).
-- **Kết luận:** thông tin cảm xúc nằm rải rác ở nhiều tầng. Chỉ dùng tầng cuối như mặc định là chưa tối ưu.
+- Tầng 1 (UA 51,6) và tầng 7 (51,8) cao hơn tầng cuối (50,2). Trung bình 8 tầng cao nhất (52,9), hơn tầng cuối 2,8 điểm (trung bình fold). Cùng cấu hình classifier (2.1).
+- **Kết luận (dấu hiệu, chưa chắc chắn):** thông tin cảm xúc có vẻ nằm rải rác ở nhiều tầng.
+  - Tầng và cách gộp được chọn trên chính các fold test.
+  - Mức chênh 1,4–2,8 điểm nhỏ hơn độ lệch chuẩn theo fold (4–5 điểm), và chưa có so sánh theo cặp.
+  - Muốn chắc chắn cần chọn tầng bằng cross-validation lồng nhau và lưu UA từng fold.
 
 ### 3a.2 Nên dùng ExHuBERT thế nào?
 Bảng ở mục 2.2.
-- **Zero-shot đoán 61% câu là giận.** Model đánh giá quá cao mức kích động của giọng tiếng Việt. Thứ tự xếp hạng vẫn đúng: xác suất ô "kích động cao, tiêu cực" trung bình 0,86 với câu angry, khoảng 0,5 với các lớp khác.
+- **Zero-shot đoán 61% câu là giận.** Model zero-shot đánh giá quá cao mức kích động của các câu ViSEC (đa số ngắn, trung vị 1,94 giây); mục 3a.4 cho thấy chưa quy được cho riêng tiếng Việt. Thứ tự xếp hạng vẫn đúng: xác suất ô "kích động cao, tiêu cực" trung bình 0,86 với câu angry, khoảng 0,5 với các lớp khác.
 - **Hiệu chỉnh không cần nhãn** (trừ độ lệch trung bình) tăng UA từ 0,387 lên 0,424. Trừ độ lệch theo từng người nói lại làm kết quả xấu đi (0,382), vì người nói ở ViSEC có tỷ lệ cảm xúc rất lệch.
 - **Dò theo tầng:** tầng giữa (cặp 9–14) tốt nhất, các tầng cuối giảm dần. Tầng cuối có lẽ đã bị fine-tune quá sát vào 6 ô của dữ liệu nước ngoài.
 - **Fine-tune** cho kết quả tốt nhất. Phải chạy fp32: chạy fp16 thì loss thành NaN ngay epoch 1.
 
 ### 3a.3 Chia theo người nói hay theo câu?
-Cùng công thức fine-tune ExHuBERT, chỉ đổi cách chia ([exhubert_finetune_utt_preds.csv](../code/results/exhubert_finetune_utt_preds.csv)):
+Cùng công thức fine-tune ExHuBERT, chỉ đổi cách chia (Hình 3; [exhubert_finetune_utt_preds.csv](../code/results/exhubert_finetune_utt_preds.csv)):
 
 | Cách chia | UA trung bình fold | UA gộp | UA bỏ speaker 0 | UA riêng speaker 0 |
 |---|---|---|---|---|
 | Theo người nói | 0,595 ± 0,058 | 0,576 | 0,615 | 0,516 |
 | Theo câu | 0,694 ± 0,026 | 0,694 | 0,677 | 0,708 |
 
-- Chia theo câu cho UA cao hơn khoảng 10 điểm. Khi chia theo câu, 99,7% câu test là của người nói đã có trong tập train.
-- **Phần lớn chênh lệch đến từ speaker 0** (0,516 lên 0,708). Bỏ speaker 0 thì chênh lệch còn 6,2 điểm.
+- Chia theo câu cho UA gộp cao hơn **+0,117** (+0,099 theo trung bình fold). Khi chia theo câu, 99,8% câu test là của người nói đã có trong tập train.
+- **Speaker 0 chỉ giải thích tối đa 47% chênh lệch.** Bỏ speaker 0 thì chênh lệch vẫn còn +0,062, nên đây là ước lượng chính.
+- **Biến gây nhiễu:** khi chia theo người nói, model của fold 0 train trên 2.590 câu (496 câu angry), vì speaker 0 nằm hết ở tập test. Khi chia theo câu, mọi fold train trên khoảng 3.800 câu. Vì vậy mức tăng 0,516 → 0,708 của speaker 0 gồm cả tác dụng "đã nghe giọng người này" lẫn tác dụng có nhiều dữ liệu train hơn.
 - **Baseline chỉ dùng nhãn theo người nói:** với mỗi câu test, đoán cảm xúc phổ biến nhất của người nói đó trong tập train, **không nghe âm thanh**.
   - Chia theo câu: đạt **UA 0,453**.
-  - Chia theo người nói: chỉ đạt 0,25 (bằng đoán bừa), vì người nói ở tập test chưa từng xuất hiện.
+  - Chia theo người nói: chỉ đạt 0,25 theo trung bình fold (0,189 UA gộp), tức bằng hoặc dưới mức đoán bừa, vì người nói ở tập test chưa từng xuất hiện.
 - **Kết luận:**
   - Chia theo câu cho kết quả lạc quan hơn, phù hợp với giả thuyết model tận dụng được thông tin người nói.
   - Khi so với các bài đã công bố (61,7–77,4, chia theo câu hoặc không công bố cách chia), phải dùng kết quả chia theo câu của nhóm (69,4).
   - Kết quả 59,5 khi chia theo người nói phản ánh đúng hơn khả năng với người nói mới.
 
+![Hình 3. Chia theo người nói và theo câu (UA trung bình 5 fold). Cột phải: đoán cảm xúc phổ biến nhất của người nói, không nghe âm thanh.](build/charts/split.png)
+
 ### 3a.4 E1: ExHuBERT có nghe giọng đọc trung tính thành "kích động" không?
 - **Cách làm:** chạy ExHuBERT zero-shot trên giọng **đọc trung tính**:
-  - VIVOS test: 760 câu, 19 người đọc tiếng Việt;
-  - FLEURS: **cùng 149 câu** đọc bằng tiếng Việt, tiếng Anh và tiếng Quan Thoại.
-- **Kết quả** ([exhubert_neutral_reference.csv](../code/results/exhubert_neutral_reference.csv)):
-  1. **Độ dài câu ảnh hưởng mạnh nhất.** Cùng câu FLEURS, nghe nguyên câu (~10 giây) chỉ 2–4% bị xem là kích động; cắt còn 3 giây thì lên 13–27%.
-  2. **Ngôn ngữ có thanh điệu bị đẩy lên.** Cùng câu, cùng độ dài, tiếng Việt cao hơn tiếng Anh +0,10 [+0,04; +0,15]; tiếng Quan Thoại cao hơn +0,13. Tiếng Việt và Quan Thoại không khác nhau.
-  3. **Người nói và bộ dữ liệu ảnh hưởng lớn.** VIVOS 57% so với FLEURS-vi 24%. Trong VIVOS, từng người đọc dao động 15–97%.
-- **Kết luận:** thanh điệu có góp phần nhưng không phải nguồn lớn nhất. Mỗi ngôn ngữ trong FLEURS do người đọc khác nhau thu âm, nên kết quả khớp với giả thuyết thanh điệu nhưng chưa chứng minh được.
+  - VIVOS [18] test: 760 câu, 19 người đọc tiếng Việt;
+  - FLEURS [19]: 361–400 bản đọc mỗi ngôn ngữ (tiếng Việt, tiếng Anh, tiếng Quan Thoại); trong đó **149 câu có ở cả ba ngôn ngữ** được dùng để so theo cặp.
+- **Kết quả** (Hình 4; [exhubert_neutral_reference.csv](../code/results/exhubert_neutral_reference.csv)):
+  1. **Trên FLEURS, độ dài đoạn nghe ảnh hưởng mạnh nhất.** Nghe nguyên câu (khoảng 10 giây) thì chỉ 2–4% câu bị xem là kích động; cắt còn 3 giây thì lên 13–27%. Trên VIVOS (câu ngắn hơn, trung vị 3,5 giây) mức thay đổi nhỏ hơn nhiều: 51,6% khi nghe nguyên câu, 57,0% khi cắt 3 giây.
+  2. **Chênh lệch giữa các ngôn ngữ chỉ xuất hiện ở đoạn 3 giây.** Cùng câu, cắt 3 giây: tiếng Việt cao hơn tiếng Anh +0,10 [+0,04; +0,16], tiếng Quan Thoại cao hơn +0,13. Nghe nguyên câu thì gần như bằng 0: tiếng Việt − tiếng Anh +0,004 [−0,015; +0,022].
+  3. **Người nói và bộ dữ liệu ảnh hưởng lớn.** Ở đoạn 3 giây, VIVOS 57% so với FLEURS-vi 24%. Trong VIVOS, từng người đọc dao động 15–97%.
+- Số liệu và KTC tính lại: [report_recheck.md](../code/results/report_recheck.md) mục A8.
+- **Kết luận:**
+  - Model zero-shot đánh giá quá cao mức kích động của đoạn ngắn. Ở đoạn ngắn, hai ngôn ngữ có thanh điệu bị đẩy lên nhiều hơn tiếng Anh.
+  - Đây chưa phải bằng chứng về thanh điệu: mỗi ngôn ngữ trong FLEURS do người đọc khác nhau thu âm, và chênh lệch biến mất khi nghe nguyên câu.
+  - E1 đo model **zero-shot**. Sau khi fine-tune trên ViSEC, ExHuBERT đoán 49,6% số câu là kích động cao, gần đúng tỉ lệ thật 51,0%. Nên E1 không giải thích được lỗi của model đã fine-tune (mục 4.2).
 
-### 3a.5 Nhánh cao độ (theo PCM, Interspeech 2025)
-- **Cách làm:** thêm đường cao độ (Praat, 10 ms) vào ExHuBERT qua cross-attention, ghép với vector gộp trước lớp phân loại. Thử 3 biến thể: tuyến tính hoặc CNN, chuẩn hoá theo câu hoặc theo người nói.
+![Hình 4. Tỉ lệ câu đọc trung tính bị ExHuBERT zero-shot xem là kích động cao, khi nghe nguyên câu và khi cắt đoạn 3 giây.](build/charts/e1.png)
+
+### 3a.5 Nhánh cao độ (theo PCM [4])
+- **Cách làm:** thêm đường cao độ (Praat qua Parselmouth [20], 10 ms) vào ExHuBERT qua cross-attention, ghép với vector gộp trước lớp phân loại. Thử 3 biến thể: tuyến tính hoặc CNN, chuẩn hoá theo câu hoặc theo người nói.
 
 | Hệ thống | UA | Chênh lệch UA gộp so với ExHuBERT [KTC 95%] | Fold thắng |
 |---|---|---|---|
@@ -127,40 +163,60 @@ Cùng công thức fine-tune ExHuBERT, chỉ đổi cách chia ([exhubert_finetu
 | + cao độ CNN, chuẩn hoá theo câu | 0,595 ± 0,042 | −0,002 [−0,016; +0,013] | 2/5 |
 | + cao độ CNN, chuẩn hoá theo người nói | 0,603 ± 0,050 | +0,005 [−0,005; +0,023] | 4/5 |
 
-- **Kết luận:** nhánh cao độ **không cải thiện có ý nghĩa thống kê**. Chỉ bản chuẩn hoá theo người nói nhích lên, và khoảng tin cậy vẫn chứa 0.
-- Kết quả này khớp với E1 (thanh điệu là nguồn lệch nhỏ) và với EmotionThinker (nghe được cao độ chưa chắc làm tăng accuracy).
+- **Kết luận:** nhánh cao độ **không cải thiện**: cả ba KTC đều chứa 0.
+  - Bản chuẩn hoá theo người nói nhích lên, nhưng 3 trong 4 fold thắng của nó chỉ hơn dưới 0,005.
+  - Bản này dùng toàn bộ âm thanh (không dùng nhãn) của người nói test để chuẩn hoá, tức là transductive.
+- **Giới hạn:**
+  - Chưa kiểm tra module có thật sự dùng cao độ hay không (ví dụ xáo trộn F0 lúc test), và chưa thử train lâu hơn 4 epoch. Vì vậy kết quả "không cải thiện" chưa loại trừ được khả năng nhánh cao độ chưa học đủ.
+  - Pitch-fusion [8] báo nhánh cao độ có ích trên ViSEC, nhưng chia theo câu và dùng model nền khác (mục 1.6). Hai kết quả không so trực tiếp được.
 
 ### 3a.6 Ngôn ngữ pretrain: tiếng Việt hay tiếng Anh?
-- **Cách làm:** fine-tune hai model cùng kiến trúc wav2vec2-base (95M), chỉ khác dữ liệu pretrain: `nguyenvulebinh/wav2vec2-base-vi` (13.000 giờ tiếng Việt) và `facebook/wav2vec2-base` (LibriSpeech, tiếng Anh).
+- **Cách làm:** fine-tune hai model cùng kiến trúc wav2vec2-base (95M), cùng công thức (tối đa 6 epoch, chọn epoch theo validation): `nguyenvulebinh/wav2vec2-base-vi` [17] (13.000 giờ tiếng Việt) và `facebook/wav2vec2-base` [15] (960 giờ LibriSpeech, tiếng Anh). Hai checkpoint khác nhau cả về ngôn ngữ, lượng dữ liệu (khoảng 13,5 lần), miền dữ liệu và quy trình pretrain.
 
 | Hệ thống | UA | Chênh lệch UA gộp so với ExHuBERT [KTC 95%] | Fold thắng |
 |---|---|---|---|
 | wav2vec2-base tiếng Anh | 0,568 ± 0,055 | −0,026 [−0,046; −0,009] | 0/5 |
 | wav2vec2-base tiếng Việt | 0,599 ± 0,038 | +0,018 [−0,022; +0,036] | 3/5 |
 
-- **Kết luận:** bản tiếng Việt hơn bản tiếng Anh **+0,044 [+0,008; +0,062], thắng 5/5 fold**. Bản tiếng Việt ngang ExHuBERT, dù ExHuBERT lớn hơn khoảng 7 lần và đã học cảm xúc trên 37 bộ dữ liệu.
+- **Kết luận:**
+  - Bản pretrain tiếng Việt hơn bản tiếng Anh **+0,044 [+0,008; +0,062], thắng 5/5 fold**.
+  - Vì hai checkpoint khác nhau nhiều mặt, kết quả này nói được rằng "encoder pretrain 13.000 giờ tiếng Việt tốt hơn encoder pretrain 960 giờ tiếng Anh". Nó chưa tách được tác dụng của riêng ngôn ngữ.
+  - **Ở 1 seed, wav2vec2-vi ngang ExHuBERT:** +0,018 [−0,022; +0,036] UA gộp, chỉ +0,004 theo trung bình fold, và −0,006 khi bỏ speaker 0. Khi chạy 3 seed với cách gộp frame đã sửa (4.5), wav2vec2-vi hơn ExHuBERT ở mọi seed (+0,030 / +0,018 / +0,000). ExHuBERT lớn hơn khoảng 7 lần và đã học cảm xúc trên 37 bộ dữ liệu, nhưng được train tối đa 4 epoch, còn wav2vec2 tối đa 6 epoch, nên hai bên không cùng ngân sách train.
 
 ### 3a.7 Ghép hai model
 - **Vì sao ghép:**
   - ExHuBERT và wav2vec2-vi ngang nhau về UA (0,595 và 0,599) nhưng khác bản chất. ExHuBERT pretrain tiếng Anh và đã học cảm xúc trên 37 bộ dữ liệu; wav2vec2-vi pretrain 13.000 giờ tiếng Việt, chưa học cảm xúc.
-  - Vì khác nguồn tri thức, hai model sai ở các câu khác nhau: 11,5% số câu chỉ ExHuBERT đúng, 13,5% chỉ wav2vec2-vi đúng (mục 4.4). Ghép lại thì mỗi model bù chỗ sai của model kia.
+  - Vì khác nguồn tri thức, hai model có thể sai ở các câu khác nhau: 11,5% số câu chỉ ExHuBERT đúng, 13,5% chỉ wav2vec2-vi đúng. Đây là giả thuyết để thử, chưa phải bằng chứng: cặp ExHuBERT + wav2vec2-en còn bất đồng nhiều hơn (38% so với 32% số câu, mục 4.4).
   - Lấy trung bình xác suất là cách đơn giản nhất: không train thêm và không có trọng số phải chỉnh. Nhóm không có tập validation riêng cho bước ghép, nên chỉnh trọng số dễ vô tình chỉnh theo tập test.
 - **Cách làm:** lấy trung bình xác suất của ExHuBERT và wav2vec2-vi, không chỉnh trọng số ([21_ensemble.py](../code/scripts/21_ensemble.py) → [ensemble_exhubert_w2v2vi_preds.csv](../code/results/ensemble_exhubert_w2v2vi_preds.csv)).
-- **Kết quả:** **UA 0,622 ± 0,050**, so với ExHuBERT +0,032 [+0,012; +0,043], **thắng 5/5 fold**. Đây là kết quả tốt nhất của nhóm, và là cải tiến duy nhất có ý nghĩa thống kê.
-- **Đối chứng: ghép với wav2vec2 tiếng Anh.** Cùng cách lấy trung bình, ExHuBERT + wav2vec2 tiếng Anh chỉ hơn ExHuBERT +0,007 [−0,008; +0,021], thắng 3/5 fold, khoảng tin cậy chứa 0 ([diagnose_exhubert_w2v2en.txt](../code/results/diagnose_exhubert_w2v2en.txt)). Vậy trong thiết lập này, ghép thêm một encoder bất kỳ là chưa đủ: encoder tiếng Việt hữu ích hơn encoder tiếng Anh cùng kiến trúc. Đây chưa phải kết luận nhân quả về ngôn ngữ, vì hai checkpoint còn khác nhau ở dữ liệu và quy trình pretrain.
-- **Lưu ý:** quyết định ghép hai model này được đưa ra sau khi đã thấy kết quả từng model, nên đây là phân tích bổ sung, không phải giả thuyết đặt trước. Phép đối chứng với wav2vec2 tiếng Anh cũng được tính sau.
+- **Kết quả:** **UA 0,622 ± 0,050**, cao nhất của nhóm. Cần so với cả hai model thành phần:
+
+| So sánh (1 seed) | Chênh lệch UA gộp [KTC 95%] | Fold thắng | Theo fold (0 / 1 / 2 / 3 / 4) |
+|---|---|---|---|
+| Bản ghép − ExHuBERT | +0,032 [+0,012; +0,043] | 5/5 | +0,033 / +0,009 / +0,002 / +0,042 / +0,047 |
+| **Bản ghép − wav2vec2-vi** (model đơn tốt hơn theo UA gộp) | **+0,014 [−0,001; +0,041]** | **4/5** | −0,014 / +0,043 / +0,024 / +0,021 / +0,037 |
+
+  - Mốc so sánh đúng là model đơn tốt hơn. So với wav2vec2-vi thì bản ghép chỉ hơn +0,014, thua ở fold 0 (speaker 0), và KTC chứa 0. **Ở 1 seed, chưa đủ để kết luận bản ghép tốt hơn model đơn tốt nhất.**
+  - Nguồn: [diagnose_pairs_vi_en.txt](../code/results/diagnose_pairs_vi_en.txt), [report_recheck.md](../code/results/report_recheck.md) mục A1.
+- **Đối chứng: ghép với wav2vec2 tiếng Anh.** Cùng cách lấy trung bình, ExHuBERT + wav2vec2-en hơn ExHuBERT (model tốt hơn trong cặp này) +0,007 [−0,008; +0,021], thắng 3/5 fold ([diagnose_exhubert_w2v2en.txt](../code/results/diagnose_exhubert_w2v2en.txt)).
+  - Ở 1 seed, cặp với wav2vec2-vi có vẻ tăng nhiều hơn cặp với wav2vec2-en.
+  - Nhưng khi chạy 3 seed với cách gộp frame đã sửa (mục 4.5), hai cặp tăng tương đương nhau (+0,014 và +0,012 so với model tốt hơn). Vì vậy chênh lệch giữa hai cặp ở 1 seed có thể chỉ là nhiễu.
+- **Còn thiếu ở bản 1 seed:**
+  - Chưa có đối chứng ghép hai lần chạy (hai seed) của **cùng** một model. Thiếu nó thì không phân biệt được "hai model bổ sung cho nhau" với "trung bình hai lần chạy giảm nhiễu".
+  - Mục 4.5 bổ sung đối chứng này: ghép hai lần chạy của cùng ExHuBERT hoặc cùng wav2vec2-vi không tăng (+0,000), nhưng ghép hai lần chạy của wav2vec2-en có tăng (+0,012).
+- **Lưu ý:** quyết định ghép hai model này được đưa ra sau khi đã thấy kết quả từng model, nên đây là phân tích hậu kiểm, không phải giả thuyết đặt trước. Phép đối chứng với wav2vec2-en cũng được tính sau.
 
 ### 3a.8 Tóm tắt ablation
 
 | Câu hỏi | Trả lời | Bằng chứng |
 |---|---|---|
-| Dùng tầng nào của emotion2vec? | Trung bình nhiều tầng tốt hơn tầng cuối | +2,8 UA |
+| Dùng tầng nào của emotion2vec? | Có dấu hiệu trung bình nhiều tầng tốt hơn tầng cuối; tầng được chọn trên test | +2,8 UA (trung bình fold) |
 | Zero-shot có dùng được cho tiếng Việt? | Không; cần ít nhất train lại phần phân loại | 0,387 → 0,545 → 0,595 |
-| Chia theo câu có làm điểm cao hơn? | Có, khoảng 10 điểm (6,2 khi bỏ speaker 0) | 3a.3 |
-| Thanh điệu có làm model nghe thành "kích động"? | Có góp phần, nhưng độ dài câu và người nói ảnh hưởng mạnh hơn | E1 |
-| Thêm nhánh cao độ có giúp? | Không có ý nghĩa thống kê | 3a.5 |
-| Pretrain tiếng Việt có giúp? | Có, +0,044 UA gộp so với tiếng Anh | 3a.6 |
-| Ghép model có giúp? | Có, +0,032 UA gộp, thắng 5/5 fold | 3a.7 |
+| Chia theo câu có làm điểm cao hơn? | Có: +0,117 UA gộp; +0,062 khi bỏ speaker 0 | 3a.3 |
+| Model zero-shot có nghe giọng đọc thành "kích động"? | Có, nhất là đoạn ngắn 3 giây; chênh lệch giữa các ngôn ngữ chỉ có ở đoạn ngắn, chưa chứng minh được do thanh điệu | E1 (3a.4) |
+| Thêm nhánh cao độ có giúp? | Không thấy cải thiện (KTC chứa 0); chưa loại trừ khả năng nhánh này chưa học đủ | 3a.5 |
+| Pretrain 13.000 giờ tiếng Việt có giúp? | Có, +0,044 UA gộp so với 960 giờ tiếng Anh; chưa tách được riêng tác dụng của ngôn ngữ | 3a.6 |
+| Ghép model có giúp? | Ở 1 seed: +0,032 so với ExHuBERT nhưng chỉ +0,014 (KTC chứa 0) so với wav2vec2-vi. Ở 3 seed: dương ở cả 3 seed; ghép cùng ExHuBERT hoặc cùng wav2vec2-vi thì không tăng | 3a.7, 4.5 |
 
 Code các ablation: scripts 12–20 trong [code/scripts/](../code/scripts/). Bảng tổng: [finetune_comparison.csv](../code/results/finetune_comparison.csv).
 
@@ -174,30 +230,62 @@ Người dùng tải file lên, ghi âm, hoặc nói trực tiếp vào micro. A
 - **Panel 2:** mỗi cảm xúc một đường xác suất. Người dùng chọn hiển thị nhiều cảm xúc cùng lúc.
 
 Code: [code/app.py](../code/app.py) (Gradio + Plotly). Chạy: `cd code && python app.py`, rồi mở http://127.0.0.1:7860.
+- Micro (ghi âm, tab thời gian thực) chỉ dùng được khi mở app qua `localhost` hoặc HTTPS. Mở bằng http qua IP mạng LAN thì trình duyệt chặn micro (cách xử lý trong README).
 
-### 3b.2 Hai chế độ model
+### 3b.2 Ba chế độ model
 
-| Chế độ | Model | Cửa sổ / bước | Ghi chú |
+| Chế độ | Model | Cửa sổ / bước | Cảm xúc tổng của cả đoạn |
 |---|---|---|---|
-| v2 | ExHuBERT fine-tune trên mọi người nói trừ speaker 2 và 15 (hai người dùng làm câu mẫu), 3 epoch, không có validation nên giữ epoch cuối (khác model đánh giá 5 fold: 4 epoch, chọn epoch theo validation) | 3 giây / 1 giây | Câu ngắn thì tự giảm bước, tối thiểu 0,25 giây; tải model khi cần lần đầu |
-| **v1 (mặc định)** | emotion2vec+base + LogisticRegression | 2 giây / 0,25 giây | Nhẹ, nhanh; dùng tầng cuối (UA 0,502 trên ViSEC); đúng cả 2 ghi âm thật có nhãn (mục 3b.6) |
+| **4 cảm xúc, v1 (mặc định)** | emotion2vec+base (tầng cuối) + LogisticRegression (C = 0,1, cân bằng lớp), train trên mọi người nói trừ speaker 2 và 15 (hai người dùng làm câu mẫu). Cùng cấu hình khi đánh giá 5 fold: UA 0,502 ([layerwise_probe.csv](../code/results/layerwise_probe.csv), dòng `block 8`) | 2 giây / 0,25 giây | Phân loại **embedding trung bình** của các cửa sổ được chấm |
+| Angry / không angry, v1 | Cùng encoder, cùng cách train, 2 lớp | 2 giây / 0,25 giây | Như trên |
+| 4 cảm xúc, v2 | ExHuBERT fine-tune (script 17 với `FINAL=1 EPOCHS=3`). Giữ nguyên 24 tầng gốc; train 24 tầng mở rộng, projector và đầu phân loại 4 lớp. Train trên 4.920 câu của mọi người nói trừ speaker 2 và 15 ([folds_visec.csv](../code/results/folds_visec.csv)). 3 epoch, không có validation nên giữ epoch cuối (model đánh giá 5 fold: 4 epoch, chọn epoch theo validation, UA 0,595) | 3 giây / 1 giây | **Trung bình xác suất** của các cửa sổ được chấm |
 
-v2 đạt UA cao hơn trên ViSEC, nhưng trên ghi âm thật của nhóm thì v2 sai cả 2 câu có nhãn, còn v1 đúng cả 2 (mục 3b.6). Mới có 2 câu nên đây là dấu hiệu, chưa phải kết luận; app tạm mặc định dùng v1.
+- Câu ngắn thì cả ba chế độ tự giảm bước, tối thiểu 0,25 giây.
+- Hai cách tính cảm xúc tổng khác nhau. Với v1, cảm xúc tổng có thể khác trung bình các đường ở panel 2.
+- v2 cần file `.pt` (674 MB, không có trong git). Thiếu file thì app chỉ có hai chế độ v1.
+
+**Vì sao mặc định v1: bằng chứng yếu.**
+- Trên ViSEC, v2 có UA cao hơn (0,595 so với 0,502).
+- Trên ghi âm thật của nhóm (mục 3b.6) chỉ có 2 câu có nhãn. v2 sai cả 2 câu, và sai rất tự tin.
+- v1 đúng câu 76. Câu 75 thì v1 gần như hoà: happy 0,281, neutral 0,267, sad 0,260, angry 0,192 (chấm mọi cửa sổ). Trong 16 cửa sổ, chỉ 1 cửa sổ ra happy.
+- Đây là dấu hiệu yếu: 2 câu, một câu gần như hoà. Chưa đủ để nói v1 tốt hơn v2 ngoài ViSEC. App mặc định v1 để tránh lỗi tự tin của v2; v2 vẫn chọn được.
 
 ### 3b.3 Pipeline
-1. Âm thanh được chuyển về 16 kHz, một kênh.
-2. Cắt cửa sổ trượt. **Mỗi cửa sổ được encode riêng.**
-3. Model cho xác suất 4 cảm xúc theo thời gian. Đầu và cuối file giữ nguyên giá trị của cửa sổ gần nhất.
-4. Cao độ tính bằng `librosa.pyin` (65–600 Hz). Chỉ giữ frame có tiếng, bỏ điểm lệch quá 0,4 quãng tám so với trung vị cục bộ, bỏ các đoạn ngắn hơn 5 frame.
-5. Vẽ bằng Plotly.
+1. Âm thanh được chuyển về 16 kHz, một kênh. File dài hơn 120 giây chỉ được phân tích 120 giây đầu.
+2. Cắt cửa sổ trượt. **Mỗi cửa sổ được encode riêng.** Nếu cửa sổ cuối chưa chạm cuối file thì thêm một cửa sổ khớp với cuối file.
+3. Bỏ các cửa sổ không có tiếng nói (xem dưới).
+4. Model cho xác suất từng cửa sổ.
+   - Đường xác suất được **làm mượt 3 điểm** (`smooth3`): mỗi điểm là trung bình của chính nó và hai cửa sổ kề bên, bỏ qua cửa sổ không được chấm.
+   - Đầu và cuối file giữ giá trị của cửa sổ được chấm gần nhất.
+5. Cao độ tính bằng `librosa.pyin` (65–600 Hz). Chỉ giữ frame có tiếng, bỏ điểm lệch quá 0,4 quãng tám so với trung vị cục bộ, bỏ các đoạn ngắn hơn 5 frame.
+6. Vẽ bằng Plotly.
 
-**Tab thời gian thực:** micro gửi âm thanh mỗi 0,5 giây; mỗi 1 giây âm thanh mới, app dự đoán trên cửa sổ gần nhất; giữ tối đa 120 giây. Cả hai chế độ cập nhật mỗi 1 giây; v2 chạy trên CPU khoảng 0,5–1 giây mỗi lần nên có thể trễ thêm.
+**Lọc im lặng và tiếng ồn** (`has_speech` trong app.py). Một cửa sổ được chấm khi đạt cả hai điều kiện:
+- Ít nhất 40% khung 25 ms có RMS trên ngưỡng tương đối của file: 10% mức của các khung to (phân vị 95), nhưng không thấp hơn −50 dBFS.
+- **Ngưỡng tuyệt đối:** phân vị 95 của RMS các khung trong cửa sổ đạt từ −42 dBFS trở lên.
+
+Hai trường hợp biên:
+- Không cửa sổ nào đạt cả hai điều kiện (thường là một câu ngắn có khoảng lặng): app chấm các cửa sổ đạt ngưỡng tuyệt đối. Dòng thông tin ghi rõ điều này.
+- Không cửa sổ nào đạt ngưỡng tuyệt đối: app **không trả nhãn** mà báo "Không phát hiện tiếng nói".
+
+Đây chỉ là lọc theo năng lượng. Tiếng ồn to hơn −42 dBFS (quạt, nhạc nền) vẫn được chấm như tiếng nói.
+
+**Tab thời gian thực:**
+- Micro gửi âm thanh mỗi 0,5 giây. Cứ mỗi 1 giây âm thanh mới, app chấm cửa sổ gần nhất (2 giây với v1, 3 giây với v2). Giữ tối đa 120 giây.
+- Lúc đầu cửa sổ chưa đầy: lần chấm ở giây thứ 1 dùng 1 giây âm thanh, ở giây thứ 2 dùng 2 giây (v2). Không đệm.
+- Cùng bộ lọc tiếng nói như trên. Ngưỡng tương đối tính trên phần đã nghe. Nhờ ngưỡng tuyệt đối, những giây đầu chỉ có tiếng ồn nhỏ không được chấm.
+- Không làm mượt.
+- Phần cuối chưa đủ 1 giây khi dừng ghi thì không được chấm.
+- **Độ trễ chưa đo.** Ước lượng: mỗi điểm được đặt ở giữa cửa sổ, nên hiện ra muộn ít nhất nửa cửa sổ (1 giây với v1, 1,5 giây với v2), cộng thời gian chạy model. v2 chạy trên CPU chậm hơn v1; chưa đo cụ thể.
 
 ### 3b.4 Bài học thiết kế
-- **Thử cách nhanh hơn và bỏ:** chạy emotion2vec một lần trên cả file rồi lấy trung bình frame theo cửa sổ. Cách này nhanh hơn khoảng 10 lần nhưng **sai**, vì mỗi frame thấy ngữ cảnh của cả file và bước chuẩn hoá tính trên cả file, khác lúc train.
-  - Trên câu mẫu của speaker 2, P(angry) ở đoạn giận chỉ còn 0,21.
-  - Encode từng cửa sổ thì đạt 0,57.
-- **Cửa sổ của ExHuBERT phải ≥ 3 giây,** theo kết quả E1: đoạn ngắn bị đẩy về phía kích động.
+- **Thử cách nhanh hơn và bỏ:** chạy emotion2vec một lần trên cả file rồi lấy trung bình frame theo cửa sổ. Cách này nhanh hơn, nhưng mỗi frame thấy ngữ cảnh của cả file và bước chuẩn hoá tính trên cả file, khác lúc train.
+  - PLAN.md có ghi một lần thử trên câu ghép của speaker 2: P(angry) ở đoạn giận thấp hơn hẳn khi encode cả file.
+  - Lần thử đó không còn script hay file kết quả, nên báo cáo không dẫn số. Muốn dùng làm bằng chứng thì phải đo lại.
+- **Cửa sổ 3 giây của v2** bằng độ dài đoạn cắt ngẫu nhiên lúc train (script 17). Đây là lý do chọn 3 giây.
+  - E1 không phải lý do. E1 đo ExHuBERT **zero-shot**, không phải model đã fine-tune. Trong E1, ngay cả đoạn 3 giây cũng bị xem là kích động nhiều hơn hẳn nguyên câu khoảng 10 giây (FLEURS tiếng Việt: 24,1% so với 2,8%; [exhubert_neutral_reference.csv](../code/results/exhubert_neutral_reference.csv)).
+  - App **không ép** cửa sổ 3 giây ở mọi chỗ. File ngắn hơn 3 giây được chấm nguyên đoạn (mục 3b.6). Tab thời gian thực chấm 1 giây, rồi 2 giây ở đầu (mục 3b.3).
+- **Cửa sổ 2 giây của v1** gần độ dài thường gặp của câu ViSEC (khoảng 2 giây, [code/EXHUBERT.md](../code/EXHUBERT.md) mục 5e). Chưa so với độ dài cửa sổ khác.
 
 ### 3b.5 Ca thành công và ca thất bại
 Hai câu mẫu trong [code/examples/](../code/examples/), ghép neutral → angry → neutral. Hai người nói này không có trong dữ liệu train của app.
@@ -205,13 +293,19 @@ Hai câu mẫu trong [code/examples/](../code/examples/), ghép neutral → angr
 | File | v1 (emotion2vec) | v2 (ExHuBERT) |
 |---|---|---|
 | `ghep_neutral_angry_neutral_spk2.wav` | Bắt được đoạn giận | Bắt được đoạn giận |
-| `ghep_neutral_angry_neutral_spk15_that_bai.wav` | **Bỏ sót đoạn giận** (recall angry của người này chỉ 17%) | Bắt được đoạn giận |
+| `ghep_neutral_angry_neutral_spk15_that_bai.wav` | **Bỏ sót đoạn giận** | Bắt được đoạn giận |
+
+- Với speaker 15, probe emotion2vec của đánh giá 5 fold chỉ nhận đúng 3/18 câu angry ([cv_predictions.csv](../code/results/cv_predictions.csv)).
+- Số này là của **baseline script 04** (C = 1, không cân bằng lớp), không phải classifier của app (C = 0,1, cân bằng lớp). Chưa đo recall của classifier app trên người này, vì máy hiện tại không có embedding emotion2vec.
 
 ### 3b.6 Giới hạn
 - Câu mẫu thành công được **chọn**, không đại diện cho mọi người nói.
-- Ranh giới cảm xúc trễ hoặc mờ khoảng ±1 giây, do cửa sổ 2–3 giây.
-- Model 4 lớp đạt UA khoảng 0,6, nên đường xác suất còn nhiễu, nhất là giữa happy và neutral.
-- Đoạn ghi âm ngắn hơn cửa sổ được chấm nguyên trạng, **không đệm số 0**, vì phần đệm làm thay đổi biểu diễn (mục 4.3). Đo trên các câu ngắn hơn 3 giây của speaker 2 và 15 (304 câu, model app chưa thấy hai người này), với ba cách dựng input:
+- **Ranh giới cảm xúc bị trễ và mờ (ước lượng, chưa đo).**
+  - Mỗi điểm phụ thuộc một cửa sổ 2–3 giây. Làm mượt 3 điểm nới thêm một bước mỗi bên.
+  - Vùng âm thanh ảnh hưởng tới một điểm: khoảng 2,5 giây với v1 (2 + 2 × 0,25) và 5 giây với v2 (3 + 2 × 1).
+  - Nên ranh giới có thể lệch hoặc mờ cỡ nửa vùng đó: khoảng ±1,25 giây với v1, ±2,5 giây với v2. Chưa đo trên câu ghép có mốc ranh giới đã biết.
+- UA trên ViSEC chỉ 0,502 (v1) và 0,595 (v2), nên đường xác suất còn nhiễu, nhất là giữa happy và neutral.
+- Đoạn ghi âm ngắn hơn cửa sổ được chấm nguyên trạng, **không đệm số 0**, vì phần đệm làm thay đổi biểu diễn (mục 4.3). Đo bằng v2 trên các câu ngắn hơn 3 giây của speaker 2 và 15 (304 câu, model app chưa thấy hai người này), với ba cách dựng input:
 
 | Cách dựng input | UA | Nguồn |
 |---|---|---|
@@ -221,71 +315,101 @@ Hai câu mẫu trong [code/examples/](../code/examples/), ghép neutral → angr
 
   - B − A = −0,032, KTC 95% [−0,075; +0,010] (bootstrap theo câu; chỉ có 2 người nói nên khoảng này còn lạc quan). Chưa kết luận được cách nào tốt hơn; không đệm ít nhất là không tệ hơn.
   - Script: [measure_short_ua.py](../code/scripts/measure_short_ua.py) (A, B), [23_app_padding.py](../code/scripts/23_app_padding.py) (C).
-- Cửa sổ chủ yếu là im lặng hoặc tiếng ồn (dưới 40% khung có tiếng nói) không được chấm. Mỗi cửa sổ được chuẩn hoá riêng, nên nếu chấm thì tiếng ồn bị khuếch đại và bị phân loại như tiếng nói.
+  - **Chưa làm:** đo v1 trên cùng 304 câu để so với v2. Việc này cần embedding emotion2vec của các câu đó, mà máy hiện tại không có (thư mục `data/embeddings` trống).
+- **Cửa sổ không có tiếng nói không được chấm** (cách lọc ở mục 3b.3). Lý do: mỗi cửa sổ được chuẩn hoá riêng, nên nếu chấm thì tiếng ồn bị khuếch đại và bị phân loại như tiếng nói.
+  - Trước 29/11, điều này chỉ đúng một phần. Khi không cửa sổ nào đủ tiếng nói, app chấm hết mọi cửa sổ, nên file toàn im lặng hay toàn tiếng ồn vẫn ra một cảm xúc. App cũng chưa có ngưỡng tuyệt đối. Đã sửa (Phụ lục B).
 - **Giọng thu thật (ngoài ViSEC).** Nhóm thử ba đoạn ghi âm bằng micro:
 
 | Đoạn ghi âm | Nhãn | v2 (ExHuBERT) | v1 (emotion2vec, 4 lớp) |
 |---|---|---|---|
-| 73 (1,8 giây) | chưa gán | sad 0,93 | angry 0,56 |
-| 75 (5,9 giây) | happy | **angry 0,67** (sai) | happy 0,28 (đúng, sát nút) |
-| 76 (10,3 giây) | sad | **happy 0,82** (sai) | sad 0,39 (đúng) |
+| 73 (1,8 giây) | chưa gán | sad 0,927 | angry 0,56 |
+| 75 (5,9 giây) | happy | **angry 0,667** (sai) | happy 0,281 (đúng, gần như hoà với neutral 0,267 và sad 0,260) |
+| 76 (10,3 giây) | sad | **happy 0,823** (sai) | sad 0,395 (đúng) |
 
-Nguồn: [24_app_recordings.py](../code/scripts/24_app_recordings.py) → [app_recordings.csv](../code/results/app_recordings.csv). File ghi âm là ghi âm cá nhân nên không đưa lên repo.
+Nguồn: [24_app_recordings.py](../code/scripts/24_app_recordings.py) → [app_recordings.csv](../code/results/app_recordings.csv), dòng `skip_silence = False` (chấm mọi cửa sổ). File ghi âm là ghi âm cá nhân nên không đưa lên repo.
 
-  - ExHuBERT sai và rất tự tin: cả 9 cửa sổ của đoạn 75 đều ra angry, cả 9 cửa sổ của đoạn 76 đều ra happy.
-  - Bỏ cửa sổ im lặng không đổi kết quả, vì các đoạn này gần như toàn tiếng nói. Lỗi nằm ở model, không phải ở app.
-  - **Giải thích khả dĩ:** v2 fine-tune cả encoder trên khoảng 5.000 clip phim nên học cả những dấu hiệu riêng của ViSEC (cách thu, cách mix, lối diễn). v1 giữ nguyên encoder emotion2vec, vốn học từ nhiều nguồn, và chỉ học thêm một bộ phân loại tuyến tính. Điều này khớp với ba quan sát đã có: v2 tự tin quá mức (ECE 0,178, mục 4.1), ExHuBERT nghe giọng đọc tiếng Việt thu bằng micro thành kích động (E1, mục 3a.4), và nhầm happy thành angry là lỗi phổ biến của nó ngay trên ViSEC.
-  - **Giới hạn:** chỉ 3 đoạn ghi âm, nên đây là dấu hiệu, chưa phải kết luận. Cần một bộ vài chục câu thu thật có nhãn để đo UA ngoài miền.
+  - **Nhãn:** được nhập tay khi chạy script 24 (đối số `nhãn=đường_dẫn`). Repo không ghi ai gán nhãn, và gán theo ý định của người nói hay do người nghe gán. Không có người gán thứ hai. Nên coi đây là nhãn chưa kiểm.
+  - **CSV có lỗi đã biết.** Cột `window_preds` ghi nhầm cửa sổ không được chấm thành `a` (angry). Script 24 đã sửa (ghi `-`), nhưng CSV chưa tạo lại, vì phải nạp model. Chuỗi trong cột này là sau khi làm mượt 3 điểm. CSV cũng được tạo trước khi app có ngưỡng tuyệt đối.
+  - **v2 sai và rất tự tin,** nhưng số cửa sổ không phải số quan sát độc lập. Cả 9 cửa sổ của đoạn 75 ra angry, cả 9 cửa sổ của đoạn 76 ra happy. Cửa sổ 3 giây chồng lên nhau: đoạn 75 dài 5,9 giây nên chỉ chứa khoảng 2 cửa sổ không chồng nhau, đoạn 76 (10,3 giây) khoảng 3.
+  - **Bỏ cửa sổ im lặng có đổi kết quả của đoạn 75.** Chỉ 12/16 cửa sổ v1 được chấm. P(angry) của v1 4 lớp tăng từ 0,192 lên 0,255 (happy vẫn cao nhất, 0,279). v1 angry / không angry tăng từ 0,399 lên 0,491 (vẫn là "không angry"). Đoạn 73 và 76 không đổi, vì mọi cửa sổ đều được chấm. v2 không đổi ở cả ba đoạn.
+  - **Giải thích khả dĩ (chưa kiểm):** v2 giữ nguyên 24 tầng gốc của ExHuBERT, nhưng train 24 tầng mở rộng (bằng số tầng gốc), projector và đầu phân loại trên 4.920 câu ViSEC. Phần được train vẫn rất lớn, đủ để học cả những dấu hiệu riêng của ViSEC (cách thu, cách mix, lối diễn trong phim). v1 giữ nguyên toàn bộ emotion2vec và chỉ học một bộ phân loại tuyến tính, nên ít chỗ để khớp theo miền ViSEC hơn.
+  - Các quan sát hợp với giải thích này, nhưng không chứng minh được nó:
+    - Model 5 fold của v2 tự tin quá mức ngay trên ViSEC (ECE 0,178, mục 4.1).
+    - Model 5 fold của v2 đoán 19,2% câu happy thành angry, chỉ sau nhầm sang neutral (30,5%) ([exhubert_finetune_preds.csv](../code/results/exhubert_finetune_preds.csv)). Đoạn 75 (happy) cũng bị v2 đoán angry.
+    - Không dùng E1 làm bằng chứng ở đây, vì E1 đo ExHuBERT zero-shot, không phải model đã fine-tune.
+  - **Giới hạn:** chỉ 3 đoạn ghi âm, 2 đoạn có nhãn, và nhãn chưa kiểm. Cần một bộ vài chục câu thu thật, nhãn do người khác gán độc lập, để đo UA ngoài miền.
 - Vì vậy UA trong báo cáo là UA **trên ViSEC** (giọng diễn trong phim). Model tốt nhất trên ViSEC chưa chắc là model tốt nhất ngoài đời.
 - App phân tích một người nói. Phân tích hội thoại nhiều người là hướng phát triển (Phần 5).
+
 
 ---
 
 ## Phần 4. Phân tích sâu ExHuBERT và cải tiến (20%)
 
-Nhóm chọn ExHuBERT làm giải pháp phân tích sâu: đây là model pretrain hướng cảm xúc, đã có phân tích zero-shot và E1, và khi dùng đơn lẻ thì ngang wav2vec2-vi (0,595 so với 0,599). Phần này trả lời ba câu hỏi: model sai ở đâu, vì sao, và cải tiến thế nào. Mọi phân tích dùng dự đoán out-of-fold, chia theo người nói.
+Giải pháp được chọn để phân tích sâu là **ExHuBERT fine-tune** (mục 2.2). Các mục 4.1–4.4 dùng kết quả 1 seed của Phần 3a. Mục 4.5 chạy lại các cải tiến với 3 seed. Mọi số trong phần này được tính lại bằng [34_report_recheck.py](../code/scripts/34_report_recheck.py) → [report_recheck.md](../code/results/report_recheck.md).
 
 ### 4.1 Model sai ở đâu
-**Ma trận nhầm lẫn** của bản ghép ExHuBERT + wav2vec2-vi (hàng là nhãn thật, %):
+**Ma trận nhầm lẫn** (Hình 5; hàng là nhãn thật, %, gộp 5 fold; [make_report_figures.py](build/make_report_figures.py)):
 
-| | angry | happy | neutral | sad |
-|---|---|---|---|---|
-| **angry** | **74,8** | 8,7 | 11,3 | 5,3 |
-| **happy** | 15,4 | **45,4** | 30,9 | 8,4 |
-| **neutral** | 15,2 | 16,9 | **53,4** | 14,5 |
-| **sad** | 5,2 | 3,2 | 21,7 | **69,9** |
+![Hình 5. Ma trận nhầm lẫn của ExHuBERT fine-tune (trái) và bản ghép ExHuBERT + wav2vec2-vi (phải).](build/charts/cm.png)
 
-- **Happy là lớp yếu nhất ở cả ba model.** 31% câu happy bị đoán thành neutral, 15% thành angry. Model hiểu "vui" chủ yếu là "kích động", nên câu vui nhẹ bị đoán thành neutral.
-- **Neutral bị kéo về cả ba phía,** mỗi phía khoảng 15%.
-- **Khoảng 61–63% lỗi là nhầm mức kích động** (ExHuBERT 61%, bản ghép 63%; ví dụ happy thành neutral). Phần còn lại là nhầm tích cực/tiêu cực ở cùng mức kích động.
+- **Happy là lớp yếu nhất:** 31% câu happy bị đoán thành neutral, 19% thành angry.
+- **Neutral bị kéo về cả ba phía**, mỗi phía 16–19%.
+- **Lỗi không tập trung ở trục kích động.** 61% lỗi là nhầm mức kích động (kích động cao: angry, happy; thấp: neutral, sad). Nếu sai ngẫu nhiên sang 3 lớp còn lại thì tỉ lệ này đã là 2/3 (67%), nên mức 61% là bình thường, không cho thấy model yếu riêng ở trục kích động.
 
-**Theo độ dài câu** (UA của ExHuBERT):
+**Theo độ dài câu** (UA gộp):
 
-| Độ dài | Số câu | UA |
-|---|---|---|
-| ≤ 1,5 giây | 1.577 | **0,543** |
-| 1,5–2 giây | 1.330 | 0,596 |
-| 2–3 giây | 1.561 | 0,594 |
-| 3–5 giây | 681 | 0,575 |
-| > 5 giây | 131 | 0,559 |
+| Độ dài | Số câu | Tỉ lệ câu của speaker 0 | UA ExHuBERT | UA ExHuBERT bỏ speaker 0 | UA wav2vec2-vi |
+|---|---|---|---|---|---|
+| ≤ 1,5 giây | 1.577 | 49% | **0,543** | 0,611 | 0,560 |
+| 1,5–2 giây | 1.330 | 39% | 0,596 | 0,611 | 0,584 |
+| 2–3 giây | 1.561 | 56% | 0,594 | 0,643 | 0,629 |
+| 3–5 giây | 681 | 7% | 0,575 | 0,586 | 0,618 |
+| > 5 giây | 131 | 0% | 0,559 | 0,559 | 0,546 |
 
-**Theo người nói:**
-- Speaker 0: UA 0,516. Những người còn lại: 0,615.
-- Theo vùng miền (bản ghép): Bắc 0,63, Trung 0,60, Nam 0,59.
-- Theo giới tính: nữ 0,60, nam 0,62. Không có chênh lệch đáng kể.
+- Câu ≤ 1,5 giây có UA thấp nhất, nhưng gần một nửa số câu này là của speaker 0. Bỏ speaker 0 thì nhóm ≤ 1,5 giây chỉ kém nhóm 1,5–3 giây −0,015 [−0,060; +0,029]: không còn khác biệt rõ.
+
+**Theo người nói** (recall từng lớp của ExHuBERT):
+
+| Tập test | angry | happy | neutral | sad | UA |
+|---|---|---|---|---|---|
+| Fold 0 (chỉ speaker 0) | 0,703 | **0,328** | **0,417** | 0,617 | 0,516 |
+| Fold 1–4 (mọi người nói khác) | 0,763 | 0,465 | 0,531 | 0,699 | 0,615 |
+
+- Speaker 0 thấp chủ yếu vì **happy và neutral**, không phải vì angry, dù 58% số câu angry của bộ dữ liệu là của người này.
+
+**Theo giới tính và vùng miền** (UA gộp):
+
+| Nhóm | ExHuBERT | ExHuBERT, bỏ speaker 0 | Bản ghép, bỏ speaker 0 |
+|---|---|---|---|
+| Nữ | 0,569 | 0,625 | 0,643 |
+| Nam | 0,593 | 0,593 | 0,617 |
+| Bắc | 0,609 | 0,609 | 0,633 |
+| Trung (326 câu) | 0,619 | 0,619 | 0,604 |
+| Nam (miền) | 0,555 | 0,601 | 0,629 |
+
+- Speaker 0 là nữ, giọng miền Nam, nên nhóm "nữ" và "miền Nam" khi còn speaker 0 chủ yếu phản ánh speaker 0. Bỏ speaker 0 thì nữ cao hơn nam và chênh lệch vùng miền nhỏ lại. Nhóm miền Trung chỉ có 326 câu, 22 người nói.
 
 **Độ tin cậy của dự đoán:**
-- ExHuBERT **tự tin quá mức**: độ tin cậy trung bình 0,75 nhưng độ chính xác chỉ 0,58 (ECE 0,178). 15% số câu bị đoán sai với độ tin cậy trên 0,8.
-- Bản ghép giảm ECE còn 0,089.
+- ExHuBERT **tự tin quá mức**: độ tin cậy trung bình 0,75 nhưng accuracy chỉ 0,58 (ECE 0,178). 15% số câu bị đoán sai với độ tin cậy trên 0,8.
+- wav2vec2-vi đỡ hơn (ECE 0,139). Bản ghép có ECE 0,089, nhưng một phần là hệ quả cơ học: lấy trung bình hai phân phối xác suất thì độ tin cậy giảm. Ghép ExHuBERT với wav2vec2-en cũng giảm ECE còn 0,121. Muốn so công bằng cần hiệu chỉnh nhiệt độ (temperature scaling) cho từng model đơn, nhóm chưa làm.
 
-### 4.2 Vì sao
-1. **Dữ liệu lệch về người nói.** Speaker 0 chiếm 42% dữ liệu và 58% số câu angry. Model học "giận" chủ yếu qua một giọng, và fold chứa speaker 0 luôn là fold thấp nhất.
-2. **Tiếng Việt bị nghe thành "kích động" hơn** (E1): do câu ngắn, do người nói và bộ dữ liệu, và một phần do thanh điệu.
-3. **Chọn epoch theo validation gần như không có tác dụng.** Tương quan giữa UA validation và UA test theo fold là −0,06 với ExHuBERT, −0,68 với wav2vec2-vi. Validation chỉ có 16–21 người nói.
-4. **Xử lý phần đệm chưa tối ưu.**
-   - Khi train và test, câu ngắn hơn 3 giây được đệm số 0, theo đúng hướng dẫn của model card ExHuBERT.
-   - Nhưng code lấy trung bình **cả frame đệm** và không truyền attention mask, dù code gốc của ExHuBERT hỗ trợ mask.
-   - Đây là giả thuyết cho việc câu ≤ 1,5 giây yếu nhất. Câu ngắn cũng có thể vốn khó hơn.
+### 4.2 Vì sao: các nguyên nhân và mức bằng chứng
+Mỗi nguyên nhân được ghi rõ: **đã kiểm**, **bị dữ liệu làm yếu**, hoặc **chưa kiểm được**.
+
+1. **Dữ liệu lệch về người nói (quan sát được, chưa tách được nguyên nhân).**
+   - Speaker 0 chiếm 42% dữ liệu và 58% số câu angry. Fold 0 (chỉ speaker 0) thấp nhất: UA 0,516 so với 0,615.
+   - Nhưng speaker 0 thấp vì happy và neutral (recall 0,33 và 0,42), còn angry vẫn đạt 0,70 (4.1). Ở fold 0, model chỉ train trên 2.590 câu và 496 câu angry, vì speaker 0 nằm hết ở tập test. Vì vậy câu "model học giận qua một giọng" không được dữ liệu ủng hộ. Điều quan sát được là: model của fold 0 yếu với happy và neutral của speaker 0. Chưa tách được đây là do thiếu giọng speaker 0 lúc train hay do tập train của fold 0 nhỏ hơn hẳn (2.590 so với khoảng 4.300 câu).
+2. **Model nghe tiếng Việt thành "kích động" (bị dữ liệu bác đối với model đã fine-tune).**
+   - Lệch kích động chỉ rõ ở model **zero-shot**: 81,7% câu bị đoán kích động cao, trong khi thực tế là 51,0%.
+   - Sau fine-tune, ExHuBERT đoán 49,6%, gần đúng tỉ lệ thật. Tỉ lệ lỗi nhầm kích động (61%) cũng không cao hơn mức ngẫu nhiên (4.1). Nên E1 không phải nguyên nhân gây lỗi của model đã fine-tune.
+3. **Chọn epoch trên tập validation nhỏ (chưa kiểm được).**
+   - Validation chỉ có 16–21 người nói. Tương quan giữa UA validation và UA test theo fold là −0,06 (ExHuBERT) và −0,68 (wav2vec2-vi), nhưng đây là tương quan giữa 5 fold. Nó chỉ phản ánh fold nào khó hơn, không trả lời được câu hỏi chọn epoch có giúp hay không.
+   - Phép thử đúng là so, trong cùng một fold, epoch được chọn với một số epoch cố định. File kết quả không lưu UA test của từng epoch nên chưa làm được. Mục 4.5 dùng số epoch cố định cho các lần chạy mới.
+4. **Câu ngắn bị đệm số 0 (cơ chế có thật, nhưng chưa thấy tác động lên UA).**
+   - Khi train và test, câu ngắn hơn 3 giây được đệm số 0 theo hướng dẫn của model card ExHuBERT, rồi lấy trung bình **cả frame đệm** và không truyền attention mask. Mục 4.3 cho thấy cách này làm biểu diễn của câu ngắn khác đi.
+   - Nhưng bỏ speaker 0 thì câu ≤ 1,5 giây không còn yếu hơn câu dài hơn (4.1).
+   - Phép thử trực tiếp (sau ngày nộp, 3 seed): sửa phần đệm cho ExHuBERT (truyền mask) thay đổi UA của câu ≤ 1,5 giây +0,011 / −0,000 / +0,038, nhưng câu dài hơn 3 giây, vốn không bị đệm, cũng dao động −0,015 / +0,018 / +0,006. Nhiễu do train lại cùng cỡ với tác dụng cần đo, nên chưa thấy tác động của phần đệm lên UA ([report_recheck.md](../code/results/report_recheck.md) mục B2c).
 
 ### 4.3 Kiểm chứng điểm yếu về phần đệm (CPU)
 Chạy forward với trọng số pretrain thật trên 3 câu ViSEC dài 1,3–1,5 giây, rồi so vector gộp khi đệm lên 3 giây với khi không đệm (cosine; 1,0 là giống hệt):
@@ -297,58 +421,139 @@ Chạy forward với trọng số pretrain thật trên 3 câu ViSEC dài 1,3–
 
 Nguồn: [22_padding_cosine.py](../code/scripts/22_padding_cosine.py) → [padding_cosine.csv](../code/results/padding_cosine.csv) (có thêm cột đệm nhưng không truyền mask).
 
-- Với câu ngắn, phần đệm làm biểu diễn **thay đổi đáng kể**, nhất là với wav2vec2-vi.
-- **ExHuBERT:** chỉ cần truyền mask là sửa hoàn toàn.
+- Với câu ngắn, phần đệm làm biểu diễn **khác đi**, nhất là với wav2vec2-vi.
+- **ExHuBERT:** chỉ cần truyền mask là vector gộp giống hệt bản không đệm.
 - **wav2vec2-vi:** mask không đủ, vì group norm tính thống kê trên cả phần đệm. Cách đúng là chạy từng câu riêng, không đệm.
-- **Giới hạn:** đây là trọng số pretrain, chưa fine-tune. Model fine-tune đã train cùng kiểu đệm nên có thể đã thích nghi một phần. Mức tăng UA thực tế cần chạy lại mới biết.
-- **Vẫn so sánh công bằng:** mọi model trong Phần 3a dùng cùng cách đệm, nên các so sánh giữa chúng không bị ảnh hưởng.
+- **Giới hạn của phép thử:**
+  - Chỉ đo trên 3 câu, với trọng số pretrain chưa fine-tune. Thứ đo được là biểu diễn *khác đi*, chưa phải biểu diễn *kém đi*.
+  - Model card của ExHuBERT yêu cầu đệm đủ 3 giây, nên với đầu phân loại gốc thì bản đệm mới là đầu vào giống lúc train. Model đã fine-tune trên ViSEC cũng được train với cùng kiểu đệm nên có thể đã thích nghi.
+  - Tác động lên UA chỉ biết được khi chạy lại (mục 4.5).
+- **So sánh giữa các model trong Phần 3a:** mọi model dùng cùng cách đệm, nhưng phần đệm tác động khác nhau theo encoder (cosine 0,08 so với 0,49). Vì vậy so sánh giữa ExHuBERT và wav2vec2 có thể bị ảnh hưởng. Chỉ cặp wav2vec2-vi/wav2vec2-en (cùng group norm) là chịu cùng một kiểu tác động.
 
-### 4.4 Cải tiến đã thực hiện
+### 4.4 Cải tiến trong bản 1 seed
 
-| Cải tiến | Cơ sở | Kết quả |
+| Cải tiến | Cơ sở | Kết quả (1 seed, chênh lệch UA gộp) |
 |---|---|---|
-| Nhánh cao độ (PCM) | Giả thuyết thanh điệu | Không có ý nghĩa thống kê (3a.5) |
-| Pretrain tiếng Việt thay tiếng Anh | Khớp ngôn ngữ | +0,044 UA gộp, 5/5 fold (3a.6) |
-| **Ghép ExHuBERT + wav2vec2-vi** | Hai model đúng ở các câu khác nhau: 11,5% câu chỉ ExHuBERT đúng, 13,5% chỉ wav2vec2-vi đúng | **UA 0,622, +0,032 UA gộp, 5/5 fold**; ECE giảm một nửa |
+| Nhánh cao độ (theo PCM) | Giả thuyết thanh điệu | Không cải thiện, KTC chứa 0 (3a.5) |
+| Thay ExHuBERT bằng wav2vec2-vi (pretrain tiếng Việt) | Khớp ngôn ngữ | Ngang ExHuBERT: +0,018 [−0,022; +0,036] (3a.6) |
+| **Ghép ExHuBERT + wav2vec2-vi** | Hai model có thể sai ở các câu khác nhau | UA 0,622. +0,032 [+0,012; +0,043] so với ExHuBERT, nhưng chỉ **+0,014 [−0,001; +0,041]** so với wav2vec2-vi (3a.7) |
 
-- Bản ghép cải thiện đúng các lớp yếu: so với ExHuBERT, recall happy 41,9 → 45,4, neutral 49,2 → 53,4, sad 66,6 → 69,9.
-- Nếu biết chọn đúng model cho từng câu thì đạt 71%. Đây là giới hạn trên lý thuyết (phải biết nhãn mới chọn được), không phải hiệu năng đạt được. Nó cho thấy cách ghép còn nhiều chỗ để cải thiện.
+- **Recall từng lớp:**
 
-### 4.5 Cải tiến đề xuất (đã có code, chưa chạy GPU)
-1. **Gộp frame đúng cách** (code: [pooled_models.py](../code/scripts/pooled_models.py), biến `POOL` trong scripts 17 và 19):
-   - ExHuBERT: truyền mask khi đệm.
-   - wav2vec2-vi: chạy từng câu riêng, không đệm.
-   - Ba lựa chọn: `masked_mean` (chỉ sửa phần đệm), `attn` (thêm attention pooling), `mean` (cách cũ).
-   - 17 test trên CPU ([test_pooling.py](../code/scripts/test_pooling.py)) xác nhận một câu cho cùng kết quả dù đệm bao nhiêu.
-2. **Ghép ở mức đặc trưng thay vì trung bình xác suất:** concatenation, gated fusion, cross-attention. Encoder được đóng băng để tách riêng tác dụng của fusion.
-3. **Chọn epoch:** số epoch cố định cho từng encoder, thay cho chọn theo validation.
+| Recall | angry | happy | neutral | sad |
+|---|---|---|---|---|
+| ExHuBERT | 0,728 | 0,419 | 0,492 | 0,666 |
+| wav2vec2-vi | 0,718 | 0,408 | 0,560 | 0,692 |
+| Bản ghép | 0,748 | 0,454 | 0,534 | 0,699 |
 
-Kế hoạch thí nghiệm và điểm dừng: [paper/PROPOSAL.md](../paper/PROPOSAL.md).
+  - So với ExHuBERT, bản ghép tăng ở cả 4 lớp.
+  - So với wav2vec2-vi, bản ghép tăng ở angry và happy, gần như bằng ở sad, và **giảm ở neutral** (0,534 so với 0,560).
+- **Mức bất đồng:** hai model đoán khác nhau ở 32% số câu (cặp với wav2vec2-en: 38%).
+- **Giới hạn trên khi biết chọn đúng model cho từng câu** (oracle): accuracy 0,711, UA 0,710. Phải biết nhãn mới chọn được, nên đây không phải hiệu năng đạt được.
+  - Cặp ExHuBERT + wav2vec2-en cũng có oracle gần như vậy (0,706 / 0,704), dù ghép cặp này gần như không tăng.
+  - Vậy oracle và tỉ lệ bất đồng chỉ đo mức khác nhau giữa hai model, không chứng minh hai model bổ sung cho nhau.
+
+### 4.5 Cải tiến chạy lại với 3 seed (sau ngày nộp 15/11)
+Sau ngày nộp, nhóm chạy các cải tiến đề xuất ở bản đầu với **3 seed** (42, 1, 2), 5 fold theo người nói, số epoch cố định (ExHuBERT 4, wav2vec2 9), giữ epoch cuối. Kế hoạch và quy tắc kết luận được viết trước khi chạy: "A hơn B" chỉ khi chênh lệch dương ở mọi seed trên ba góc nhìn (toàn bộ câu, bỏ speaker 0, bỏ fold 1 là fold đã dùng để thử trước); KTC chỉ dùng để mô tả. Một số quyết định được đưa ra sau khi đã thấy seed 42, nên đây vẫn là kết quả hồi cứu.
+
+Nguồn: [paper/PROPOSAL.md](../paper/PROPOSAL.md) §5.3–5.7, [paper/PILOT_AB.md](../paper/PILOT_AB.md), [report_recheck.md](../code/results/report_recheck.md) mục "Kết quả sau ngày nộp".
+
+**Model đơn và bản ghép** (UA gộp; gộp frame đúng: ExHuBERT truyền mask, wav2vec2 chạy từng câu không đệm):
+
+| Hệ thống | Seed 42 / 1 / 2 | Trung bình ± SD |
+|---|---|---|
+| ExHuBERT | 0,581 / 0,571 / 0,577 | 0,576 ± 0,005 |
+| wav2vec2-vi | 0,611 / 0,588 / 0,577 | 0,592 ± 0,017 |
+| wav2vec2-en | 0,551 / 0,543 / 0,537 | 0,544 ± 0,007 |
+| Bản ghép ExHuBERT + vi | 0,614 / 0,604 / 0,599 | **0,606 ± 0,008** |
+
+**Các câu hỏi và kết quả** (Hình 6 vẽ từng seed kèm KTC):
+
+| Câu hỏi | Seed 42 / 1 / 2 | Kết luận theo quy tắc |
+|---|---|---|
+| Bản ghép ExHuBERT + vi − model đơn tốt hơn (wav2vec2-vi) | +0,003 / +0,016 / +0,022 | **Hơn**: dương ở mọi seed và cả ba góc nhìn |
+| Bản ghép ExHuBERT + en − model đơn tốt hơn (ExHuBERT) | +0,012 / +0,012 / +0,012 | **Hơn** |
+| **Đối chứng:** ghép hai seed của cùng ExHuBERT hoặc cùng wav2vec2-vi − lần chạy tốt hơn (6 cặp) | từ −0,013 đến +0,008, trung bình **+0,000** | Không tăng |
+| **Đối chứng:** ghép hai seed của cùng wav2vec2-en − lần chạy tốt hơn (3 cặp) | +0,015 / +0,006 / +0,014 | **Tăng**, ngang ghép ExHuBERT + en |
+| wav2vec2-vi − ExHuBERT (model đơn) | +0,030 / +0,018 / +0,000 | Hơn (dương ở mọi seed, nhưng seed 2 gần 0) |
+| Sửa phần đệm, wav2vec2-vi (không đệm − đệm) | +0,018 / +0,005 / −0,011 | Không nhất quán |
+| Sửa phần đệm, ExHuBERT (mask − không mask) | +0,004 / +0,012 / +0,018 | Có xu hướng: dương ở cả 3 seed khi tính toàn bộ, nhưng âm ở seed 2 khi bỏ speaker 0 (−0,007), nên chưa qua quy tắc |
+| Ghép đặc trưng (nối embedding hai encoder + MLP) − trung bình xác suất | −0,001 / +0,006 / −0,016 | Không hơn |
+| Ghép đặc trưng − đầu MLP trên một encoder, train y hệt | +0,007 / +0,014 / +0,014 | Hơn |
+| Trung bình có trọng số, stacking, router − trung bình xác suất | từ −0,010 đến +0,009 | Không hơn |
+| Chuẩn hoá theo người nói − trung bình xác suất | −0,072 / −0,070 / −0,070 | Kém rõ |
+
+![Hình 6. Chênh lệch UA gộp theo seed, KTC 95% theo người nói, trên ba góc nhìn. Từ trên xuống: sửa phần đệm ExHuBERT; sửa phần đệm wav2vec2-vi; bản ghép − model đơn tốt hơn; ghép đặc trưng − đầu MLP một encoder; ghép đặc trưng − trung bình xác suất (nhãn tiếng Anh, lấy từ bản nháp bài báo).](../paper/figures/fig1_seed_differences.png)
+
+- **Cải tiến đứng được:** ghép ExHuBERT với wav2vec2-vi bằng trung bình xác suất. Bản ghép hơn model đơn tốt hơn +0,014 UA gộp (trung bình 3 seed), dương ở mọi seed, trong khi ghép hai lần chạy của chính từng thành phần không tăng (+0,000). Với cặp này, mức tăng không chỉ do lấy trung bình giảm nhiễu.
+- **Với cặp ExHuBERT + wav2vec2-en thì chưa tách được:** ghép hai lần chạy của wav2vec2-en đã tăng tương đương (+0,012). wav2vec2-en là model yếu nhất và các lần chạy của nó bất đồng nhiều nhất (26–30% số câu), nên lấy trung bình có lợi hơn.
+- **Giới hạn của đối chứng:** nó được tính sau khi đã có kết quả (hậu kiểm), và mốc "lần chạy tốt hơn" được chọn theo UA test nên hơi thuận lợi cho bản ghép cùng model bị so sánh.
+- **Mức tăng nhỏ** (khoảng 1,2–1,4 điểm). Độ lệch giữa các seed của model đơn cùng cỡ: wav2vec2-vi dao động 0,577–0,611.
+- **Hai lần chạy seed 42 khác nhau:** ở 3a.7 (cách gộp frame cũ, chọn epoch theo validation), bản ghép hơn wav2vec2-vi +0,014; ở đây (gộp frame đã sửa, epoch cố định) chỉ +0,003. Cùng seed mà khác công thức train đã cho số khác, nên một lần chạy không đủ để kết luận (3a.7).
+- **Ghép với encoder tiếng Việt hay tiếng Anh tăng tương đương** (+0,014 so với +0,012) so với model đơn tốt hơn, nên kết quả không cho thấy encoder tiếng Việt quan trọng hơn khi ghép.
+- **Model đơn:** qua 3 seed, wav2vec2-vi hơn ExHuBERT, khác với kết quả 1 seed (3a.6).
+- **Các cách ghép phức tạp hơn không hơn trung bình xác suất.** Sửa phần đệm: ExHuBERT có xu hướng tăng nhưng chưa qua quy tắc; wav2vec2-vi đổi dấu theo seed.
 
 ---
 
 ## Phần 5. Thảo luận, giới hạn và hướng phát triển
 
-### 5.1 Giới hạn
+### 5.1 Thảo luận
+- **Đánh giá theo người nói thay đổi bức tranh.** Các số đã công bố trên ViSEC đều chia theo câu hoặc không nói rõ cách chia. Với ExHuBERT, chia theo câu cao hơn +0,117 UA gộp, và vẫn còn +0,062 khi bỏ speaker 0 (3a.3). Vì vậy so sánh với các bài trước chỉ nên dùng kết quả chia theo câu của nhóm (0,694).
+- **Một seed là không đủ cho các hiệu ứng cỡ 1–2 điểm.** Ở seed 42, bản ghép hơn wav2vec2-vi chỉ +0,003; ở seed 2 là +0,022. KTC bootstrap theo người nói của một seed không thể hiện độ dao động này (4.5).
+- **Model pretrain tiếng Việt không kém model hướng cảm xúc trên ViSEC:** ngang nhau ở 1 seed, hơn ở 3 seed, dù ExHuBERT lớn hơn khoảng 7 lần và đã học cảm xúc trên 37 bộ dữ liệu. Ghép hai model này tăng ít (+0,014) nhưng ổn định qua các seed.
+- **App:** model có UA cao hơn trên ViSEC (v2) chưa chắc tốt hơn trên giọng thu thật. Nhóm mới có 2 ghi âm có nhãn nên chưa kết luận được (3b).
+
+### 5.2 Giới hạn
 - **Dữ liệu:**
   - ViSEC nhỏ (3,18 giờ).
-  - Speaker 0 chiếm 42%, nên kết quả trung bình fold và kết quả gộp khác nhau; nhóm báo cáo cả hai.
+  - Speaker 0 chiếm 42%, nên UA trung bình fold và UA gộp khác nhau; nhóm báo cả hai và báo thêm số khi bỏ speaker 0.
   - Chưa xác minh speaker 0 là một người hay nhiều người bị gộp.
   - Nhiều người nói chỉ có 1–2 cảm xúc, nên cảm xúc liên quan chặt với danh tính người nói.
 - **Thống kê:**
-  - Mỗi cấu hình chỉ chạy **1 seed**.
-  - Khoảng tin cậy theo người nói đo độ bất định khi gặp người nói mới, nhưng không đo được độ nhạy khi train lại.
-- **Chọn model:** epoch được chọn trên validation nhỏ, gần như không dự báo được test (4.2).
-- **Phần đệm:** mức tuyệt đối có thể bị kéo xuống, nhất là với wav2vec2-vi (4.3).
-- **So sánh với các bài đã công bố:** không cùng fold, không cùng seed. Chênh lệch dưới khoảng 2 điểm không có ý nghĩa.
-- **E1:** trong FLEURS, ngôn ngữ còn lẫn với người đọc, nên chưa tách riêng được tác dụng của thanh điệu.
+  - Phần 2 đến 4.4 chỉ có 1 seed; chỉ các so sánh ở 4.5 có 3 seed.
+  - KTC theo người nói đo độ bất định khi gặp người nói mới, không đo độ dao động khi train lại.
+  - Với 5 fold, số fold thắng không đủ để kiểm định (5/5 chỉ cho p = 0,0625).
+- **Chọn model:** epoch được chọn trên validation nhỏ (16–21 người nói); chưa kiểm được việc chọn epoch có giúp hay không (4.2).
+- **Phần đệm:** biểu diễn của câu ngắn khác đi, nhất là với wav2vec2-vi (4.3); sửa phần đệm chưa cho mức tăng UA nhất quán (4.5).
+- **So với các bài đã công bố:** không cùng fold, không cùng seed. Chênh lệch dưới khoảng 2 điểm không đủ để kết luận.
+- **E1:** trong FLEURS, ngôn ngữ còn lẫn với người đọc, và chênh lệch chỉ có ở đoạn 3 giây, nên chưa tách được tác dụng của thanh điệu.
+- **App:** đánh giá trên ghi âm thật mới có 2 câu có nhãn.
 
-### 5.2 Hướng phát triển
-1. **Chạy các cải tiến ở mục 4.5,** theo kế hoạch có điểm dừng trong [paper/PROPOSAL.md](../paper/PROPOSAL.md). Mục tiêu là một bài báo về ghép biểu diễn hướng cảm xúc với biểu diễn pretrain tiếng Việt, đánh giá theo người nói.
-2. **Encoder tiếng Việt lớn hơn,** như PhoWhisper hoặc wav2vec2-large tiếng Việt. Các bài tốt nhất trên ViSEC đều dùng encoder cỡ lớn.
-3. **Hiệu chỉnh độ tin cậy** (temperature scaling) cho app, để giảm các dự đoán sai mà rất chắc chắn.
-4. **App nhiều người nói bằng FastDiar** ([GitHub](https://github.com/microsoft/fastdiar), Microsoft, 10/2026).
-   - FastDiar phân tách người nói theo thời gian thực, trễ khoảng 1 giây, chạy được trên CPU.
-   - Tách hội thoại theo người nói rồi nhận cảm xúc cho từng người, ví dụ "người A giận ở giây 5–8".
-   - Cụm người nói cũng dùng được để chuẩn hoá cao độ theo người nói.
-5. **Kiểm thử chéo dữ liệu:** thêm một bộ dữ liệu cảm xúc tiếng Việt khác (xem [literature/datasets.md](../literature/datasets.md)) để kiểm tra model có tổng quát ra ngoài ViSEC không.
+### 5.3 Hướng phát triển
+1. **Kiểm chứng trên bộ dữ liệu khác,** với protocol viết trước khi chạy. Nhóm đang làm tiếp hướng này với một bộ dữ liệu tiếng Thái, để kiểm tra kết quả ghép hai encoder có lặp lại không.
+2. **Thêm seed và đối chứng:** chạy 5 seed, báo hiệu của "mức tăng khi ghép hai encoder khác nhau − mức tăng khi ghép cùng encoder" kèm KTC.
+3. **Encoder tiếng Việt lớn hơn,** như PhoWhisper hoặc wav2vec2-large tiếng Việt. Các bài tốt nhất trên ViSEC đều dùng encoder cỡ lớn.
+4. **Hiệu chỉnh độ tin cậy** (temperature scaling) cho từng model và cho app, để giảm các dự đoán sai mà rất chắc chắn.
+5. **App:** thu thêm ghi âm thật có nhãn để chọn model mặc định; app nhiều người nói bằng FastDiar ([GitHub](https://github.com/microsoft/fastdiar), Microsoft, 10/2026), tách hội thoại theo người nói rồi nhận cảm xúc cho từng người.
+
+---
+
+## Phụ lục A. Thay đổi so với bản nộp 15/11/2026
+Bản này sửa các lỗi nhóm tự rà lại sau ngày nộp. Bản nộp đầu tiên được giữ ở tag `submitted-2026-11-15` của repo.
+- **Sửa sai:** mô tả kiến trúc ExHuBERT (1.4, 2.2); mô tả model v2 của app ("fine-tune cả encoder", 3b); một số con số không khớp giữa các mục và giữa báo cáo với slide.
+- **Mốc so sánh của bản ghép:** báo cả so với model đơn tốt hơn, không chỉ so với ExHuBERT (3a.7, 4.4).
+- **Phần 4:** dùng ma trận nhầm lẫn của chính ExHuBERT; viết lại mục "Vì sao", mỗi nguyên nhân ghi rõ đã kiểm hay chưa; thêm kết quả 3 seed và đối chứng ghép cùng model (4.5).
+- **Phần 1:** sửa khoảng trống nghiên cứu về cao độ, phần trong nước, và vài chỗ đọc bài gốc quá tay.
+- **App:** sửa lỗi gán cảm xúc cho đoạn im lặng hoặc tiếng ồn.
+- Số liệu tính lại: [34_report_recheck.py](../code/scripts/34_report_recheck.py) → [report_recheck.md](../code/results/report_recheck.md).
+
+## Phụ lục B. Sửa app sau bản nộp 15/11
+Các lỗi dưới đây được sửa ngày 29/11 trong [code/app.py](../code/app.py). Nhóm thử bằng một script giả lập: lấy các hàm xử lý tín hiệu từ app.py, thay model bằng hàm giả, nên không tải model. Không chạy lại script 24 và không mở app.
+
+| Trường hợp thử | Trước khi sửa | Sau khi sửa |
+|---|---|---|
+| File toàn số 0 (3 giây) | Chấm 5/5 cửa sổ, ra một cảm xúc | Báo "Không phát hiện tiếng nói" |
+| Chỉ có tiếng ồn −45 dBFS (6 giây) | Chấm mọi cửa sổ (17/17 với v1, 9/9 với v2) | Báo "Không phát hiện tiếng nói" |
+| 3 giây im lặng rồi 4 giây tiếng nói giả | Bỏ các cửa sổ im lặng (13/21 với v1) | Như trước |
+| File có đúng 1 cửa sổ (ngắn hơn cửa sổ, ví dụ 0,6 giây) | Số mốc thời gian và số dòng xác suất lệch nhau (3 so với 5), bước vẽ báo lỗi | Chạy được |
+| File có đúng 2 cửa sổ (2,25 giây với v1, 3,25 giây với v2) | Lỗi ở bước làm mượt 3 điểm | Chạy được |
+| Đuôi file 20,9 giây với v2 | Cửa sổ cuối kết thúc ở giây 20,0 | Thêm cửa sổ kết thúc ở giây 20,9 |
+| Tab thời gian thực: 2 giây tiếng ồn −45 dBFS rồi nói | Chấm cả 2 giây tiếng ồn | Không chấm 2 giây tiếng ồn |
+| Tab thời gian thực: chunk rỗng | Lỗi `ValueError` | Bỏ qua chunk |
+| Tab thời gian thực: chunk int16 gần im lặng (giá trị −1 đến 1) | Nhận dạng int16 theo biên độ nên không chia 32768, thành tiếng to hết cỡ | Nhận dạng theo kiểu dữ liệu |
+| File `.pt` của v2 thiếu một tensor đã train | Vẫn nạp, tensor đó giữ giá trị gốc mà không báo | Báo lỗi, liệt kê khoá thiếu |
+
+- **Kiểm tra khi nạp v2:** trước đây app chỉ kiểm khoá thừa (`strict=False`). Giờ app đóng băng model đúng như script 17 (`freeze_og_encoder`, `freeze_feature_encoder`). Mọi tham số còn train được, đúng tập mà `save_trainable` đã lưu, phải có trong file. Chỉ được thiếu các tensor đóng băng, lấy từ model gốc.
+- Dòng thông tin dưới kết quả giờ ghi cách tính cảm xúc tổng, việc làm mượt, và trường hợp phải nới bộ lọc.
+- Script 24 ghi `-` cho cửa sổ không được chấm.
