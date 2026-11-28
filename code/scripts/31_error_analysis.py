@@ -33,6 +33,10 @@ def load(system, seed):
 
 meta = load("B3r", 42)
 y = meta.emotion.map(CLASSES.index).values
+for k in SYSTEMS:  # every file must cover the same utterances with the same labels
+    for s in SEEDS:
+        d = load(k, s)
+        assert d.index.equals(meta.index) and (d.emotion == meta.emotion).all(), (k, s)
 pred = {(k, s): load(k, s).pred.map(CLASSES.index).values for k in SYSTEMS for s in SEEDS}
 
 

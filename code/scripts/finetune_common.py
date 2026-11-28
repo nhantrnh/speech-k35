@@ -2,7 +2,7 @@
 
 The recipe is the one first used in script 17 for ExHuBERT: random 3 s crops,
 class-weighted cross-entropy, AdamW + OneCycle with a higher learning rate for
-the new head, 15% of the training speakers held out to pick the best epoch, the
+the new head, 15% of the training speakers held out to pick the best epoch (HOLDOUT below), the
 test fold scored once on whole utterances. Folds come from
 code/results/folds_visec.csv so every backbone sees the same split.
 
@@ -21,8 +21,13 @@ import torch.nn.functional as F
 from sklearn.metrics import balanced_accuracy_score
 
 CODE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(os.path.dirname(CODE_DIR), "data")
 RESULTS = os.path.join(CODE_DIR, "results")
+# DATASET (paper/PLAN_C.md): visec (default; paths and output names as before) | thaiser
+# (data in data_thaiser/, folds in code/results/folds_thaiser.csv, "_thaiser" in output names)
+DATASET = os.environ.get("DATASET", "visec")
+assert DATASET in ("visec", "thaiser")
+DATA_DIR = os.path.join(os.path.dirname(CODE_DIR), "data" if DATASET == "visec" else f"data_{DATASET}")
+FOLDS_CSV = os.path.join(RESULTS, f"folds_{DATASET}.csv")
 SR = 16000
 CROP = 3 * SR
 HOP = 160  # pitch frame hop (10 ms)
@@ -39,11 +44,21 @@ def env_int(name, default):
 KEEP = os.environ.get("KEEP", "best")
 SEED = env_int("SEED", 42)
 assert KEEP in ("best", "last")
+# Validation holdout. "seed" (default; every run up to 29/11/2026): 15% of the training speakers
+# (THAI-SER: sessions) drawn with the run seed, so two seeds of one model train on different
+# speaker subsets. "none": train on every training speaker; only with KEEP=last, where the
+# validation set picks nothing (paper/PLAN_C.md, code/results/matched_control.md).
+HOLDOUT = os.environ.get("HOLDOUT", "seed")
+assert HOLDOUT in ("seed", "none")
+assert not (HOLDOUT == "none" and KEEP == "best"), "KEEP=best needs a validation set (HOLDOUT=seed)"
+REQUIRED = {"idx", "wav_path", "speaker_id", "emotion", "gender", "accent"} | (
+    {"session_id"} if DATASET == "thaiser" else set())
 
 
 def run_tag():
-    """Output-name suffix for non-default KEEP/SEED, so a new run never resumes an old CSV."""
-    return ("_last" if KEEP == "last" else "") + (f"_seed{SEED}" if SEED != 42 else "")
+    """Output-name suffix for non-default DATASET/KEEP/HOLDOUT/SEED, so a new run never resumes an old CSV."""
+    return ((f"_{DATASET}" if DATASET != "visec" else "") + ("_last" if KEEP == "last" else "")
+            + ("_nohold" if HOLDOUT == "none" else "") + (f"_seed{SEED}" if SEED != 42 else ""))
 
 
 class Data:
@@ -51,8 +66,16 @@ class Data:
 
     def __init__(self, fe, split="speaker", limit=0, pitch_norm=None):
         man = pd.read_csv(os.path.join(DATA_DIR, "manifest.csv"))
-        folds = pd.read_csv(os.path.join(RESULTS, "folds_visec.csv"))
-        assert (folds.idx.values == man.idx.values).all(), "folds file does not match manifest"
+        folds = pd.read_csv(FOLDS_CSV)
+        # fail before any training: missing columns would only crash after a fold has trained
+        missing = REQUIRED - set(man.columns)
+        assert not missing, f"manifest lacks {sorted(missing)}"
+        # idx alone is 0..n-1 in both files, so it cannot catch a reordered manifest: compare the
+        # columns the two files share, or folds would land on the wrong utterances (speaker leak)
+        assert len(folds) == len(man), "folds file and manifest differ in length"
+        for col in ("idx", "speaker_id", "emotion", "session_id", "audio_id"):
+            if col in folds and col in man:
+                assert (folds[col].values == man[col].values).all(), f"folds file does not match manifest on {col}"
         man["fold"] = (folds.fold if split == "speaker" else folds.fold_utt).values
         if limit:
             man = man.head(limit)
@@ -202,20 +225,34 @@ def run_cv(build, forward, data, folds, out_csv, rng, device, epochs, batch, lr,
     validation set and halve the training data. Run one fold per process on a 16 GB GPU:
     ExHuBERT does not release all GPU memory between folds."""
     man, all_preds = data.man, []
+    # every setting that changes the result, stored with the predictions; a resumed CSV must match
+    cfg = (f"dataset={DATASET} epochs={epochs} batch={batch} lr={lr} head_lr={head_lr} keep={keep} "
+           f"seed={seed} holdout={HOLDOUT} split={os.environ.get('SPLIT', 'speaker')} "
+           f"pool={os.environ.get('POOL', '')} backbone={os.environ.get('BACKBONE', '')} "
+           f"pitch={os.environ.get('PITCH', '')}")
+    print("config:", cfg, flush=True)
     if os.path.exists(out_csv):
-        all_preds.append(pd.read_csv(out_csv))
-        folds = [f for f in folds if f not in set(all_preds[0].fold)]
+        old = pd.read_csv(out_csv)
+        if "cfg" in old:
+            assert (old.cfg == cfg).all(), f"{out_csv} was made with another config: {old.cfg.iloc[0]}"
+        all_preds.append(old)
+        folds = [f for f in folds if f not in set(old.fold)]
         print(f"resuming, folds left: {folds}")
     for fold in folds:
         t0 = time.time()
         rng = np.random.default_rng(seed)
         torch.manual_seed(seed)
+        np.random.seed(seed)  # global numpy RNG (e.g. SpecAugment masks in transformers)
         test, train_all = man[man.fold == fold], man[man.fold != fold]
         split = os.environ.get("SPLIT", "speaker")
-        if split == "speaker":
-            spk = train_all.speaker_id.unique()
+        if split == "speaker" and HOLDOUT == "none":
+            is_val = pd.Series(False, index=train_all.index)
+        elif split == "speaker":
+            # THAI-SER: hold out whole sessions (two actors in one conversation), as its folds do
+            grp = "session_id" if "session_id" in train_all else "speaker_id"
+            spk = train_all[grp].unique()
             val_spk = set(rng.choice(spk, size=max(1, int(0.15 * len(spk))), replace=False))
-            is_val = train_all.speaker_id.isin(val_spk)
+            is_val = train_all[grp].isin(val_spk)
         else:
             is_val = train_all.index.isin(train_all.groupby("label").sample(frac=0.1, random_state=42).index)
         val, tr = train_all[is_val], train_all[~is_val]
@@ -233,6 +270,7 @@ def run_cv(build, forward, data, folds, out_csv, rng, device, epochs, batch, lr,
         for k, c in enumerate(CLASSES):
             out[f"p_{c}"] = probs[:, k]
         out["best_val_UA"] = best
+        out["cfg"] = cfg
         all_preds.append(out)
         if len(man) > 1000:  # not a LIMIT smoke test
             os.makedirs(os.path.dirname(out_csv), exist_ok=True)

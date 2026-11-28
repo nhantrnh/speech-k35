@@ -26,6 +26,12 @@ import sys
 out, kid, jobs = sys.argv[1], sys.argv[2], json.loads(sys.argv[3])
 opts = json.loads(sys.argv[4]) if len(sys.argv) > 4 else {}
 repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# the kernel embeds the committed code: refuse when the working tree differs, or the kernel would
+# silently run older code than the one just reviewed
+dirty = subprocess.run(["git", "-C", repo, "status", "--porcelain", "--", "code/scripts", "code/kaggle"],
+                       capture_output=True, text=True, check=True).stdout.strip()
+if dirty and opts.get("ref", "HEAD") == "HEAD" and not opts.get("allow_dirty"):
+    sys.exit(f"uncommitted changes in code/ (commit them first):\n{dirty}")
 tgz = subprocess.run(["git", "-C", repo, "archive", "--format=tar.gz", opts.get("ref", "HEAD"), "code/scripts",
                       "code/results/folds_visec.csv", *opts.get("extra", [])], capture_output=True, check=True).stdout
 commit = subprocess.run(["git", "-C", repo, "rev-parse", "--short", opts.get("ref", "HEAD")], capture_output=True,
@@ -49,14 +55,19 @@ base_env = dict(os.environ, PYTHONUNBUFFERED="1", HF_HUB_DISABLE_XET="1")
 for s in ["00_download_visec.py", "01_extract_wavs.py"]:
     if subprocess.run([sys.executable, f"code/scripts/{{s}}"], env=base_env).returncode:
         sys.exit(f"FAILED {{s}}")
+failed = []
 for j in JOBS:
     print(f"\\n######## {{j}}", flush=True)
     r = subprocess.run([sys.executable, f"code/scripts/{{j['script']}}"], env={{**base_env, **j["env"]}})
     print(f"######## rc={{r.returncode}}", flush=True)
+    if r.returncode:
+        failed.append(j)
     for f in glob.glob(f"{{work}}/code/results/*_preds.csv") + glob.glob(f"{{work}}/code/models/*.pt"):
         shutil.copy(f, results)
 shutil.rmtree(work)  # the dataset copy would otherwise fill the output
 print(sorted(os.listdir(results)))
+if failed:  # make Kaggle report an error instead of "complete"
+    sys.exit(f"FAILED jobs: {{failed}}")
 '''
 os.makedirs(out, exist_ok=True)
 with open(os.path.join(out, "run.py"), "w") as fh:

@@ -36,8 +36,12 @@ def tag(s):
     return "" if s == 42 else f"_seed{s}"
 
 
-SEEDS = [s for s in (42, 1, 2, 3, 4)
-         if all(os.path.exists(os.path.join(RESULTS, f"{r}{tag(s)}_preds.csv")) for r in RUNS.values())]
+# Fixed seed list (env SEEDS, default "42,1,2"): picking up whatever files exist would mix 5-seed and
+# 3-seed tables once seeds 3 and 4 arrive, while script 34 labels the tables "seed 42 / 1 / 2".
+SEEDS = [int(s) for s in os.environ.get("SEEDS", "42,1,2").split(",")]
+for s in SEEDS:
+    for r in RUNS.values():
+        assert os.path.exists(os.path.join(RESULTS, f"{r}{tag(s)}_preds.csv")), f"missing {r}{tag(s)}"
 man = pd.read_csv(os.path.join(os.path.dirname(CODE), "data", "manifest.csv")).set_index("idx").sort_index()
 folds = pd.read_csv(os.path.join(RESULTS, "folds_visec.csv")).set_index("idx").sort_index()
 man["fold"] = folds.fold
