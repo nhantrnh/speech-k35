@@ -57,6 +57,17 @@ Theo paper THAI-SER (arXiv 2507.09618, mục 5) và metadata đọc trực tiế
 3. Sau khi fine-tune thật: B1, B2 không thấp hơn 0,626 − 0,05. Thấp hơn thì dừng tìm lỗi trước khi chạy seed tiếp.
 4. Xuất 10 câu ngẫu nhiên mỗi lớp để người trong nhóm nghe thử (nhận cảm xúc qua giọng, không cần hiểu lời).
 
+## Quy tắc báo cáo đối chứng "ensemble cùng encoder" (chốt 29/11, trước khi có số THAI-SER và trước khi phân tích seed 3, 4 của ViSEC)
+
+Đối chứng này nảy ra **sau** khi đã thấy kết quả 3 seed của ViSEC (PILOT_AB, hậu kiểm). Với ViSEC seed 42, 1, 2 nó là phân tích hồi cứu; với ViSEC 5 seed và THAI-SER, quy tắc dưới đây cố định từ bây giờ. Ghi nhận: khi kiểm tra mã thoát, log fold 0 của seed 3 và 4 (ViSEC) có in UA từng job; chưa có phân tích nào trên các số đó.
+
+- **Mức tăng khác encoder** `g_cross(s)`: với mỗi seed s, trung bình xác suất (trọng số bằng nhau) của ExHuBERT và wav2vec 2.0 cùng seed s, trừ UA gộp của **model tốt hơn trong cặp**, tính riêng trên từng góc nhìn (toàn bộ; ViSEC: bỏ speaker 0, fold 0, 2, 3, 4) trên cùng tập câu.
+- **Mức tăng cùng encoder** `g_same(e, s, s')`: với mỗi encoder e và **mọi cặp seed** s < s' (5 seed: 10 cặp mỗi encoder), trung bình xác suất của hai lần chạy, trừ UA của model tốt hơn trong cặp, cùng cách tính và cùng góc nhìn.
+- **Đại lượng chính:** `Δ = mean_s g_cross(s) − mean_{e,s,s'} g_same(e, s, s')`.
+- **Độ bất định:** bootstrap ghép cặp theo người nói (1.000 lần, rng seed 0): mỗi lần lấy mẫu lại người nói, tính lại **mọi** g_cross và g_same trên cùng mẫu, rồi tính Δ; KTC 95% theo phân vị. Báo cáo thêm từng g_cross(s), phân bố của g_same (min, trung vị, max).
+- **Kết luận "khác encoder bổ sung hơn ensemble cùng encoder"** chỉ khi Δ > 0 trên mọi góc nhìn **và** KTC 95% của Δ trên toàn bộ dữ liệu nằm trên 0. Trường hợp khác viết "không phân biệt được".
+- Encoder dùng cho g_same: ViSEC: ExHuBERT và wav2vec2-base-vi (đối chứng phụ: wav2vec2-base tiếng Anh, 3 seed); THAI-SER: ExHuBERT và wav2vec2-base tiếng Anh.
+
 ## Thiết kế (giữ nguyên protocol ViSEC)
 - 5 fold theo người nói; số epoch cố định chọn một lần trên một fold như ViSEC; UA gộp; bootstrap theo người nói; tiêu chí "A hơn B" như PROPOSAL 3.6.
 - Mỗi bộ: B1 (ExHuBERT, `masked_mean`) và B2 (wav2vec2 đúng ngôn ngữ, không đệm), **3 seed**; B3 và ensemble hai seed cùng encoder tính từ dự đoán, không tốn GPU. Bản đệm (B0, B0') chỉ chạy nếu còn quota.
