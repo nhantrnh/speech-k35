@@ -262,7 +262,7 @@ Kernel Kaggle `speech-k35-s3-f{0..4}` (avanrager, nguyennn2603), một kernel m�
 
 ### 5.4 Kết quả bước 4 (26/11, fusion trên encoder đóng băng, seed 42, tạm thời)
 
-> **Đã được bước 5 (3 seed, mục 5.5) sửa lại.** Seed 42 hoá ra là seed mà wav2vec2-vi + `masked_mean` (B2) mạnh bất thường; B4 so với B2 dưới đây vì vậy cũng chỉ đúng cho seed 42.
+> **Đã được bước 5 (3 seed, mục 5.5) sửa lại.** Seed 42 hoá ra là seed mà wav2vec2-vi + `masked_mean` (B2) mạnh bất thường; B4 so với B2 dưới đây vì vậy cũng chỉ đúng cho seed 42. Qua 3 seed, B4 **hơn** B2r và H-vi theo quy tắc 3.6 nhưng vẫn không hơn B3r (mục "B4 qua 3 seed" ở 5.5).
 
 - Đặc trưng: kernel `speech-k35-s4-feat-a` (avanrager, fold 0–2) và `speech-k35-s4-feat-b` (nguyennn2603, fold 3–4), khoảng 1,5 giờ GPU. Cả 15 lần nạp checkpoint (3 encoder × 5 fold) đều tái lập dự đoán test của bước 3: argmax khớp ≥ 99,87%, xác suất lệch tối đa 0,006. B1r, B2r, B3r tính lại từ checkpoint fp16: 0,581 / 0,612 / 0,614 (bước 3: 0,581 / 0,611 / 0,614).
 - Số epoch đầu fusion: chốt trên UA validation fold 1 (295 câu, 16 người nói), không xem số test. Cả B4 và H-vi đều tốt nhất ở **epoch 1** (0,587 và 0,583); đường validation gần như phẳng và nhiễu (B4: 0,587 → 0,551 sau 10 epoch). Dùng 1 epoch cho mọi đầu, mọi fold và cả hai cách chọn dữ liệu train, đúng quy tắc đã chốt. Với dữ liệu validation (191–473 câu) thì 1 epoch chỉ là 3–8 bước cập nhật, nên phân tích độ nhạy có thể bị train thiếu.
@@ -292,7 +292,7 @@ Kernel Kaggle `speech-k35-s3-f{0..4}` (avanrager, nguyennn2603), một kernel m�
 - Có một **tín hiệu nhỏ, chưa chắc**: so với đầu một encoder train y hệt, B4 hơn +0,007 (chính) và +0,008 (độ nhạy, dương ở cả 5 fold). KTC trên toàn bộ dữ liệu đều chứa 0; chỉ một trong ba cách tính của mỗi phương án loại được 0. Cần seed mới nói được.
 - **B4 − B4-en lớn (+0,039) nhưng chủ yếu phản ánh model đơn:** H-vi hơn H-en +0,069, nên ghép với encoder mạnh hơn thì kết quả mạnh hơn. Không đọc thành "tính bổ sung phụ thuộc ngôn ngữ". Ở phương án độ nhạy, chênh lệch chỉ còn +0,005.
 - Train đầu trên người nói validation kém hơn hẳn (B4 0,595 so với 0,613), đúng như lo ngại về dữ liệu ít; không đổi kết luận.
-- **Theo quy tắc ở 5.6, bước 6 (B5 gated, B6 cross-attention) không chạy**, vì B4 không có tín hiệu so với B2/B3.
+- ~~Theo quy tắc ở 5.6, bước 6 (B5 gated, B6 cross-attention) không chạy, vì B4 không có tín hiệu so với B2/B3.~~ Kết luận này chỉ dựa trên seed 42; quyết định bước 6 xem lại sau 3 seed (5.5, 5.6).
 
 ### 5.5 Kết quả bước 5 (27/11, B0, B0', B1, B2 với seed 42, 1, 2)
 
@@ -324,7 +324,41 @@ Kernel Kaggle `speech-k35-s3-f{0..4}` (avanrager, nguyennn2603), một kernel m�
 - **Sửa phần đệm không có tác dụng nhất quán lên UA.** wav2vec2-vi: +0,004 ± 0,014 (đổi dấu giữa các seed), dù số đo cosine ở 5.1 cho thấy encoder này bị phần đệm ảnh hưởng nặng nhất. ExHuBERT: +0,012 ± 0,007, dương ở cả 3 seed trên toàn bộ dữ liệu nhưng không qua quy tắc (bỏ speaker 0 có một seed âm). Model fine-tune nhiều khả năng đã thích nghi với kiểu đệm cũ (dòng "B1/B2 không hơn B0/B0'" của bảng 4.1).
 - **Insight mục tiêu ở đầu (tính bổ sung nhạy với cách gộp frame) không được ủng hộ.** Tính bổ sung theo định nghĩa thực nghiệm còn nguyên khi sửa phần đệm (B3 − B2 ≈ B2' − B0').
 - **Bài học về phương pháp, có thể thành một đóng góp:** độ lệch do seed (SD của UA gộp tới 0,017 với B2) cùng cỡ với mọi hiệu ứng đang đo (0,004–0,015). Chỉ với seed 42, paper đã có thể viết hai kết luận sai: "sửa phần đệm giúp encoder group norm" và "tính bổ sung biến mất khi gộp frame đúng".
-- **B4 phải xem lại:** kết quả B4 ở 5.4 chỉ có seed 42, đúng seed mà B2 mạnh bất thường. Cần B4 cho seed 1 và 2 (checkpoint đã có) trước khi kết luận về fusion đặc trưng và trước khi quyết định bước 6.
+- **B4 phải xem lại:** kết quả B4 ở 5.4 chỉ có seed 42, đúng seed mà B2 mạnh bất thường. Đã làm lại cho seed 1 và 2, xem ngay dưới.
+
+#### B4 qua 3 seed (28/11)
+
+- Đặc trưng: kernel `speech-k35-s5-feat-seed1` (avanrager) và `speech-k35-s5-feat-seed2` (nguyennn2603), khoảng 1 giờ GPU mỗi kernel, chỉ ExHuBERT và wav2vec2-vi (seed 1, 2 không có wav2vec2-en, nên **B4-en chỉ có seed 42**). Cả 20 lần nạp checkpoint tái lập dự đoán test của bước 5: argmax khớp 100%, xác suất lệch tối đa 0,006. B1r, B2r tính lại trùng 100% dự đoán với B1, B2 của seed 1, 2.
+- Đầu fusion như 5.4, 1 epoch (chốt trên seed 42, không chọn lại); seed đầu = seed của lần fine-tune; người nói validation rút như `run_cv` với seed đó. Chạy lại seed 42 sau khi thêm `RUN_SEED` cho ra file y hệt.
+- Script [30_step4_seeds.py](../code/scripts/30_step4_seeds.py); bảng [step5_fusion_seed_pairs.csv](../code/results/step5_fusion_seed_pairs.csv); dự đoán `code/results/fusion_*_seed{1,2}_preds.csv`.
+
+| Hệ thống (UA gộp) | Seed 42 / 1 / 2, train đầu trên người nói train (chính) | Mean ± SD | Trên người nói validation (độ nhạy), mean ± SD |
+|---|---|---|---|
+| H-ex (một encoder) | 0,575 / 0,578 / 0,565 | 0,573 ± 0,007 | 0,567 ± 0,014 |
+| H-vi (một encoder) | 0,607 / 0,596 / 0,569 | 0,591 ± 0,019 | 0,571 ± 0,015 |
+| **B4** = ExHuBERT ⊕ wav2vec2-vi | 0,613 / 0,610 / 0,583 | **0,602 ± 0,017** | 0,585 ± 0,009 |
+| Mốc: B2r (đầu của bước 3) | 0,612 / 0,588 / 0,577 | 0,592 ± 0,018 | như cột bên |
+| Mốc: B3r (trung bình xác suất) | 0,614 / 0,604 / 0,599 | **0,606 ± 0,008** | như cột bên |
+
+| So sánh (chênh lệch UA gộp) | Seed 42 / 1 / 2 | Mean ± SD | Dương ở (toàn bộ; bỏ spk 0; fold 0, 2, 3, 4) | KTC > 0 ở | Theo quy tắc 3.6 |
+|---|---|---|---|---|---|
+| **B4 − B3r** (fusion đặc trưng so với trung bình xác suất) | −0,001 / +0,006 / −0,016 | −0,004 ± 0,011 | 1/3; 1/3; 2/3 | 0/3 (seed 2, fold 0, 2, 3, 4: KTC < 0) | không khác biệt |
+| **B4 − B2r** (so với model đơn mạnh hơn) | +0,002 / +0,022 / +0,005 | +0,010 ± 0,011 | 3/3; 3/3; 3/3 | 1/3 | **hơn** (mức nhỏ) |
+| **B4 − H-vi** (so với đầu một encoder train y hệt) | +0,007 / +0,014 / +0,014 | **+0,012 ± 0,004** | 3/3; 3/3; 3/3 | 2/3 | **hơn** |
+| B4 − H-ex | +0,038 / +0,032 / +0,018 | +0,029 ± 0,010 | 3/3; 3/3; 3/3 | 3/3 | hơn |
+| B3r − B2r (trung bình xác suất, checkpoint fp16) | +0,003 / +0,016 / +0,022 | +0,014 ± 0,010 | 3/3; 3/3; 3/3 | 2/3 | hơn (khớp B3 − B2 ở trên) |
+| H-vi − B2r (chỉ train lại đầu) | −0,005 / +0,008 / −0,008 | −0,002 ± 0,009 | 1/3; 2/3; 1/3 | 0/3 | không khác biệt |
+| *Độ nhạy:* B4 − B3r | −0,020 / −0,021 / −0,023 | −0,021 ± 0,002 | 0/3; 0/3; 0/3 | KTC < 0 ở 3/3 (toàn bộ) | **B3r hơn B4** |
+| *Độ nhạy:* B4 − B2r | −0,017 / −0,005 / −0,001 | −0,007 ± 0,008 | 0/3; 0/3; 1/3 | 0/3 | không khác biệt |
+| *Độ nhạy:* B4 − H-vi | +0,008 / +0,013 / +0,019 | +0,013 ± 0,006 | 3/3; 3/3; 3/3 | 2/3 (bỏ spk 0: 3/3) | hơn |
+| *Độ nhạy:* H-vi − B2r | −0,025 / −0,017 / −0,020 | −0,021 ± 0,004 | 0/3 | 0/3 | đầu train trên ít câu kém hơn |
+
+**Đọc kết quả (3 seed):**
+- **Tính bổ sung ở mức embedding được xác nhận, nhưng nhỏ.** B4 hơn model đơn mạnh hơn (B2r, +0,010 ± 0,011) và hơn đầu một encoder train y hệt (H-vi, +0,012 ± 0,004), dương ở mọi seed và cả ba cách tính. So sánh sạch nhất là B4 − H-vi, vì việc train lại đầu một mình không đổi gì (H-vi − B2r = −0,002 ± 0,009). Theo bảng 4.1: "có tính bổ sung theo định nghĩa thực nghiệm, ở mức kết hợp embedding".
+- **Fusion đặc trưng không hơn trung bình xác suất.** B4 − B3r = −0,004 ± 0,011, đổi dấu giữa các seed; ở phương án độ nhạy B3r hơn rõ (−0,021 ± 0,002). Theo 4.1: "fusion đặc trưng phức tạp hơn chưa chứng minh được lợi ích". Phần lợi của việc ghép đã nằm trong dự đoán của hai model; ghép embedding với một MLP không khai thác thêm được gì.
+- **Hai phương án train đầu cho cùng một hướng ở so sánh có đối chứng** (B4 − H-vi ≈ +0,012 ở cả hai), nên tính bổ sung ở mức embedding không phải do đặc trưng in-sample. Trên người nói validation mọi đầu đều yếu hơn (H-vi −0,021 so với B2r), nên B4 ở phương án này không vượt được B2r.
+- **Seed 42 lại là seed gây hiểu nhầm:** chỉ với seed 42, B4 − B2r = +0,002 và đã bị đọc thành "không có tính bổ sung" (5.4).
+- **Câu chuyện của paper sau 3 seed:** (1) ghép hai biểu diễn hơn model đơn mạnh hơn khoảng 1–1,5 điểm UA, ở cả mức dự đoán và mức embedding, ổn định qua seed và khi bỏ speaker 0; (2) cách ghép đơn giản nhất (trung bình xác suất) là đủ; (3) sửa phần đệm không đổi UA một cách nhất quán; (4) độ lệch do seed cùng cỡ các hiệu ứng, và một seed có thể cho kết luận ngược.
 
 ### 5.6 Các bước
 
@@ -336,9 +370,9 @@ Kernel Kaggle `speech-k35-s3-f{0..4}` (avanrager, nguyennn2603), một kernel m�
 | 2b | Đọc toàn văn Wang et al. 2022 và PARROT; chốt lại đóng góp 1 | Không | ✅ 25/11 ([related_work_notes.md](related_work_notes.md)): Wang, PARROT, Atmaja & Sasou; còn Wu et al. 2023 (cần PDF thủ công) |
 | 3 | B0, B0', B1, B2 (5 fold, seed 42, lưu checkpoint B1/B2 từng fold); rồi B2', B3 (không tốn GPU) | ~16–18 giờ | ✅ 26/11 (5.3) |
 | 3b | wav2vec2-en theo protocol mới (cho B4-en) | ~5 giờ | ✅ cùng đợt bước 3 |
-| 4 | B4 và B4-en, encoder đóng băng; so với B3 **và** B2 | ~1,5 giờ GPU + CPU | ✅ 26/11 (5.4): B4 không hơn B3r, B2r |
-| 5 | Cấu hình chính: thêm seed 2 và 3 (5 seed nếu còn quota), **ưu tiên B1, B2** (B3 − B2 quyết định kết luận), rồi B0, B0', B4 | ~15–20 giờ (3 seed) | ✅ 27/11 B0, B0', B1, B2 (5.5); còn B4 cho seed 1, 2 |
-| 6 | B5, B6 | ~4 giờ | **Chỉ khi** B4 có tín hiệu qua các seed. Không có thì bỏ, viết theo 4.1. Sau seed 42: không có tín hiệu |
+| 4 | B4 và B4-en, encoder đóng băng; so với B3 **và** B2 | ~1,5 giờ GPU + CPU | ✅ 26/11 (5.4), seed 42 |
+| 5 | Cấu hình chính: thêm seed 2 và 3 (5 seed nếu còn quota), **ưu tiên B1, B2** (B3 − B2 quyết định kết luận), rồi B0, B0', B4 | ~15–20 giờ (3 seed) | ✅ 27/11 B0, B0', B1, B2; 28/11 B4 (5.5): B4 hơn B2r, H-vi; không hơn B3r |
+| 6 | B5, B6 | ~4 giờ | **Chỉ khi** B4 có tín hiệu qua các seed. Không có thì bỏ, viết theo 4.1. Sau 3 seed: có tín hiệu so với model đơn, không có so với B3r. **Bỏ (28/11):** B4 ≈ B3r nên concatenation không khai thác thêm gì so với trung bình xác suất; paper không đề xuất phương pháp fusion; quota GPU gần hết. Viết theo 4.1 |
 | 7 | (Nếu còn quota) phương án B, độ nhạy ±1 epoch trên 4 fold không dùng để chọn | ~10 giờ | — |
 
 **Cấu hình chạy của bước 3** (mỗi fold một tiến trình, `FOLDS=k`; `KEEP=last` giữ epoch cuối; tập validation 15% người nói vẫn được tách ra như ở bước 2, chỉ để ghi log):
