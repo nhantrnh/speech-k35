@@ -26,6 +26,14 @@ RESULTS = os.path.join(CODE_DIR, "results")
 # (data in data_thaiser/, folds in code/results/folds_thaiser.csv, "_thaiser" in output names)
 DATASET = os.environ.get("DATASET", "visec")
 assert DATASET in ("visec", "thaiser")
+# THAI-SER recipe (paper/PLAN_C.md): EPOCHS and POOL fixed per encoder (ExHuBERT 4 epochs
+# masked_mean, wav2vec2-base 9 epochs unpadded masked_mean). The script defaults (19: EPOCHS=6,
+# POOL=mean) are the old ViSEC ones and are not in the output name, so a forgotten variable would
+# write a wrong run under the right file name: require both to be given explicitly.
+if DATASET == "thaiser":
+    _unset = [v for v in ("EPOCHS", "POOL") if not os.environ.get(v)]
+    assert not _unset, (f"DATASET=thaiser needs {' and '.join(_unset)} set explicitly "
+                        "(paper/PLAN_C.md: ExHuBERT EPOCHS=4 POOL=masked_mean; wav2vec2-base EPOCHS=9 POOL=masked_mean)")
 DATA_DIR = os.path.join(os.path.dirname(CODE_DIR), "data" if DATASET == "visec" else f"data_{DATASET}")
 FOLDS_CSV = os.path.join(RESULTS, f"folds_{DATASET}.csv")
 SR = 16000

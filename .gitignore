@@ -26,3 +26,7 @@ report/*.pptx
 
 # Frozen-encoder embeddings for the fusion runs (~85 MB; Kaggle kernels speech-k35-s4-feat-a/b, script 26)
 code/results/features/
+data_thaiser/
+
+# THAI-SER frozen embeddings (~105 MB; Kaggle, script 42)
+code/results/thaiser_emb_*.npz
