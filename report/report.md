@@ -47,7 +47,7 @@ Tiếng Việt có hai đặc điểm làm bài toán khó hơn tiếng Anh:
 3. Sáu ablation có so sánh theo cặp và khoảng tin cậy (tầng emotion2vec, cách dùng ExHuBERT, cách chia dữ liệu, nhánh cao độ, dữ liệu pretrain, ghép model), cùng một phân tích chẩn đoán về thiên lệch kích động trên giọng đọc trung tính (Phần 3a).
 4. Web app vẽ đường cảm xúc theo thời gian, có tab thời gian thực (Phần 3b).
 5. Phân tích sâu ExHuBERT: lỗi nằm ở đâu, nguyên nhân nào đã kiểm được và nguyên nhân nào bị dữ liệu bác, và cải tiến (Phần 4).
-   - Ghép ExHuBERT với wav2vec2 tiếng Việt đạt **UA 0,622**, cao nhất của nhóm. Nhưng ở 1 seed, bản ghép chỉ hơn model đơn tốt hơn (wav2vec2-vi) +0,014 UA gộp, và KTC chứa 0.
+   - Ghép ExHuBERT với wav2vec2 tiếng Việt đạt **UA 0,622** theo trung bình fold (0,608 UA gộp), cao nhất của nhóm. Nhưng ở 1 seed, bản ghép chỉ hơn model đơn tốt hơn (wav2vec2-vi) +0,014 UA gộp, và KTC chứa 0.
    - Chạy lại với 3 seed (mục 4.5): bản ghép hơn model đơn tốt hơn ở cả 3 seed (trung bình +0,014). Ghép hai lần chạy của cùng ExHuBERT hoặc cùng wav2vec2-vi thì không tăng (+0,000), nhưng ghép hai lần chạy của wav2vec2-en thì tăng tương đương (+0,012). Đối chứng này là hậu kiểm.
    - Phát hiện phần đệm làm biểu diễn của câu ngắn khác đi (4.3). Khi sửa phần đệm và chạy 3 seed: ExHuBERT có xu hướng tăng, wav2vec2-vi đổi dấu theo seed (4.5).
 
@@ -409,7 +409,7 @@ Mỗi nguyên nhân được ghi rõ: **đã kiểm**, **bị dữ liệu làm y
 4. **Câu ngắn bị đệm số 0 (cơ chế có thật, nhưng chưa thấy tác động lên UA).**
    - Khi train và test, câu ngắn hơn 3 giây được đệm số 0 theo hướng dẫn của model card ExHuBERT, rồi lấy trung bình **cả frame đệm** và không truyền attention mask. Mục 4.3 cho thấy cách này làm biểu diễn của câu ngắn khác đi.
    - Nhưng bỏ speaker 0 thì câu ≤ 1,5 giây không còn yếu hơn câu dài hơn (4.1).
-   - Phép thử trực tiếp (sau ngày nộp, 3 seed): sửa phần đệm cho ExHuBERT (truyền mask) thay đổi UA của câu ≤ 1,5 giây +0,011 / −0,000 / +0,038, nhưng câu dài hơn 3 giây, vốn không bị đệm, cũng dao động −0,015 / +0,018 / +0,006. Nhiễu do train lại cùng cỡ với tác dụng cần đo, nên chưa thấy tác động của phần đệm lên UA ([report_recheck.md](../code/results/report_recheck.md) mục B2c).
+   - Phép thử trực tiếp (sau ngày nộp, 3 seed): sửa phần đệm cho ExHuBERT (truyền mask) thay đổi UA của câu ≤ 1,5 giây +0,011 / −0,000 / +0,038, nhưng câu dài hơn 3 giây, vốn không bị đệm, cũng dao động −0,015 / +0,018 / +0,006. Nhiễu do train lại cùng cỡ với tác dụng cần đo, nên chưa thấy tác động của phần đệm lên UA ([report_recheck.md](../code/results/report_recheck.md) mục B2c; [matched_control.md](../code/results/matched_control.md) mục 2).
 
 ### 4.3 Kiểm chứng điểm yếu về phần đệm (CPU)
 Chạy forward với trọng số pretrain thật trên 3 câu ViSEC dài 1,3–1,5 giây, rồi so vector gộp khi đệm lên 3 giây với khi không đệm (cosine; 1,0 là giống hệt):
@@ -487,7 +487,11 @@ Nguồn: [paper/PROPOSAL.md](../paper/PROPOSAL.md) §5.3–5.7, [paper/PILOT_AB.
 
 - **Cải tiến đứng được:** ghép ExHuBERT với wav2vec2-vi bằng trung bình xác suất. Bản ghép hơn model đơn tốt hơn +0,014 UA gộp (trung bình 3 seed), dương ở mọi seed, trong khi ghép hai lần chạy của chính từng thành phần không tăng (+0,000). Với cặp này, mức tăng không chỉ do lấy trung bình giảm nhiễu.
 - **Với cặp ExHuBERT + wav2vec2-en thì chưa tách được:** ghép hai lần chạy của wav2vec2-en đã tăng tương đương (+0,012). wav2vec2-en là model yếu nhất và các lần chạy của nó bất đồng nhiều nhất (26–30% số câu), nên lấy trung bình có lợi hơn.
-- **Giới hạn của đối chứng:** nó được tính sau khi đã có kết quả (hậu kiểm), và mốc "lần chạy tốt hơn" được chọn theo UA test nên hơi thuận lợi cho bản ghép cùng model bị so sánh.
+- **Giới hạn của đối chứng:** nó được tính sau khi đã có kết quả (hậu kiểm), và mốc "lần chạy tốt hơn" được chọn theo UA test.
+- **Đối chứng chưa ngang hàng, và cách kiểm lại.** Code train chọn người nói validation theo seed, nên hai seed của cùng một model bị bỏ ra những nhóm người nói khác nhau (16–21 người, 4–17% số câu train), tức là train trên hai tập hơi khác nhau. Trong khi đó, bản ghép khác encoder cùng seed dùng chung một tập train. Để so ngang hàng, nhóm ghép thêm ExHuBERT seed s với wav2vec2 seed s' khác ([matched_control.md](../code/results/matched_control.md)):
+  - ExHuBERT + wav2vec2-vi khác seed vẫn tăng +0,014 (bỏ speaker 0: +0,020), trong khi ghép hai seed của cùng ExHuBERT +0,002 và của cùng wav2vec2-vi −0,002. Kết luận cho cặp này giữ nguyên.
+  - Sự khác nhau về tập train không giải thích được mức tăng khi ghép hai seed của wav2vec2-en, vì ExHuBERT và wav2vec2-vi cũng khác tập train mà gần như không tăng. Khả năng cao hơn là wav2vec2-en dao động mạnh giữa các lần chạy.
+  - Với cặp ExHuBERT + wav2vec2-en: tính trên toàn bộ câu thì ngang ghép cùng encoder (+0,010 so với +0,012); bỏ speaker 0 thì hơn rõ (+0,021 so với +0,006). Chưa đủ để kết luận cho cặp này.
 - **Mức tăng nhỏ** (khoảng 1,2–1,4 điểm). Độ lệch giữa các seed của model đơn cùng cỡ: wav2vec2-vi dao động 0,577–0,611.
 - **Hai lần chạy seed 42 khác nhau:** ở 3a.7 (cách gộp frame cũ, chọn epoch theo validation), bản ghép hơn wav2vec2-vi +0,014; ở đây (gộp frame đã sửa, epoch cố định) chỉ +0,003. Cùng seed mà khác công thức train đã cho số khác, nên một lần chạy không đủ để kết luận (3a.7).
 - **Ghép với encoder tiếng Việt hay tiếng Anh tăng tương đương** (+0,014 so với +0,012) so với model đơn tốt hơn, nên kết quả không cho thấy encoder tiếng Việt quan trọng hơn khi ghép.

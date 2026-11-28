@@ -48,8 +48,10 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 - Mục 3a.7, 4.5.
 
 **9. ★ Ghép hai seed của cùng một model thì được bao nhiêu? Mức tăng có phải chỉ do lấy trung bình giảm nhiễu?**
-- Ghép hai lần chạy của cùng encoder (6 cặp ExHuBERT và wav2vec2-vi): trung bình +0,000, từ −0,013 đến +0,008.
-- Ghép hai encoder khác nhau: +0,012 đến +0,014, dương ở mọi seed. Nên mức tăng không chỉ do giảm nhiễu.
+- Ghép hai lần chạy của cùng ExHuBERT hoặc cùng wav2vec2-vi: khoảng +0,000. Ghép ExHuBERT + wav2vec2-vi: +0,014, dương ở mọi seed. Với cặp này, mức tăng không chỉ do giảm nhiễu.
+- Nhưng ghép hai lần chạy của wav2vec2-en cũng tăng +0,012, ngang ghép ExHuBERT + wav2vec2-en. Nên với cặp có wav2vec2-en thì chưa tách được.
+- Hai seed của cùng model còn bị bỏ ra những nhóm người nói validation khác nhau (code chọn theo seed), nên đối chứng ban đầu chưa ngang hàng. Kiểm lại bằng cách ghép ExHuBERT seed s với wav2vec2-vi seed s' khác: vẫn +0,014. Kết luận cho cặp ExHuBERT + vi giữ nguyên.
+- Đây là đối chứng hậu kiểm. Mục 4.5; `code/results/matched_control.md`.
 - Mục 4.5.
 
 **10. Ghép với wav2vec2 tiếng Việt có tốt hơn ghép với tiếng Anh không?**
