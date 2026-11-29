@@ -91,6 +91,16 @@ Theo paper THAI-SER (arXiv 2507.09618, mục 5) và metadata đọc trực tiế
 - **Kết luận "khác encoder bổ sung hơn ensemble cùng encoder"** chỉ khi Δ > 0 trên mọi góc nhìn **và** KTC 95% của Δ trên toàn bộ dữ liệu nằm trên 0. Trường hợp khác viết "không phân biệt được".
 - Encoder dùng cho g_same: ViSEC: ExHuBERT và wav2vec2-base-vi (đối chứng phụ: wav2vec2-base tiếng Anh, 3 seed); THAI-SER: ExHuBERT và wav2vec2-base tiếng Anh.
 
+
+**Phát hiện sau review Draft 5 (29/11, hậu kiểm; [ensemble_vs_ensemble.md](../code/results/ensemble_vs_ensemble.md)):** Δ chốt trước so mỗi bản ghép với **model tốt hơn trong cặp**. Với hai lần chạy cùng encoder, model tốt hơn là lần chạy may mắn hơn (wav2vec2-vi: E[max] − TB = +0,009), nên g_same bị kéo xuống và Δ bị phóng đại. So thẳng bản ghép với bản ghép cùng cỡ (2 model): (ExHuBERT + vi) − (2 seed vi) = +0,0035 [−0,004; +0,021] toàn bộ, +0,010 [−0,001; +0,022] bỏ speaker 0; ghép 2 seed vi − 1 seed vi = +0,009 [+0,007; +0,012]. Phần lớn mức tăng của ghép khác encoder là mức tăng của ghép nói chung. Δ chốt trước vẫn báo đúng như đã chốt, nhưng không còn là bằng chứng chính cho tính bổ sung.
+
+**Phép so bản ghép cùng cỡ cho THAI-SER, chốt 29/11 trước khi chạy hay phân tích seed 1, 2 (chỉ đã có seed 42):**
+- Hệ thống, trên tập test của cách chia "Cách chia, chốt 29/11", UA gộp: cross = trung bình xác suất ExHuBERT seed s + wav2vec2-base (EN) seed s, s ∈ {42, 1, 2}; same_EN = EN seed s + EN seed t (s < t, 3 cặp); same_B1 = ExHuBERT seed s + seed t (3 cặp); mỗi hệ thống lấy trung bình UA qua các cặp của nó.
+- **Đại lượng chính:** D_TH = cross − same_M, với M là encoder có UA gộp trung bình 3 seed cao hơn (ExHuBERT hoặc EN; chọn theo UA trung bình, ghi rõ). Báo thêm cross − same của encoder còn lại.
+- **Độ bất định:** bootstrap theo người nói (1.000 lần, `np.unique`, `default_rng(0)`, mọi hệ thống tính trên cùng mẫu), KTC 95%.
+- **Kết luận:** viết "ghép khác encoder hơn ghép hai lần chạy của encoder mạnh hơn" chỉ khi D_TH > 0 **và** KTC 95% trên toàn bộ tập test nằm trên 0; trường hợp khác viết "không phân biệt được". Phần kịch bản và phần ứng tác chỉ mô tả.
+- Δ theo quy tắc cũ (so với model tốt hơn trong cặp) vẫn được tính và báo như đã chốt, kèm ghi chú về độ lệch của mốc đó (xem mục "Phát hiện sau review Draft 5").
+
 ## Thiết kế (giữ nguyên protocol ViSEC)
 - 5 fold theo người nói; số epoch cố định chọn một lần trên một fold như ViSEC; UA gộp; bootstrap theo người nói; tiêu chí "A hơn B" như PROPOSAL 3.6.
 - Mỗi bộ: B1 (ExHuBERT, `masked_mean`) và B2 (wav2vec2 đúng ngôn ngữ, không đệm), **3 seed**; B3 và ensemble hai seed cùng encoder tính từ dự đoán, không tốn GPU. Bản đệm (B0, B0') chỉ chạy nếu còn quota.

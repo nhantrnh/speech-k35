@@ -44,15 +44,14 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 
 **8. ★ So với wav2vec2-vi thì bản ghép chỉ hơn +0,014, KTC chứa 0. Vì sao lấy ExHuBERT làm mốc?**
 - Bản nộp 15/11 so với ExHuBERT là chưa đúng; mốc đúng là model đơn tốt hơn. Bản sửa báo cả hai: +0,032 so với ExHuBERT, +0,014 [−0,001; +0,041], 4/5 fold so với wav2vec2-vi. Ở 1 seed thì chưa kết luận được.
-- Chạy 3 seed: bản ghép hơn model đơn tốt hơn ở cả 3 seed (+0,003 / +0,016 / +0,022), trên cả ba góc nhìn (toàn bộ, bỏ speaker 0, bỏ fold 1).
+- Chạy 3 seed: bản ghép hơn model đơn tốt hơn ở cả 3 seed (+0,003 / +0,016 / +0,022). Nhưng so với bản ghép 2 seed của chính wav2vec2-vi thì chỉ hơn +0,004, khoảng tin cậy chứa 0 (câu 9).
 - Mục 3a.7, 4.5.
 
-**9. ★ Ghép hai seed của cùng một model thì được bao nhiêu? Mức tăng có phải chỉ do lấy trung bình giảm nhiễu?**
-- Ghép hai lần chạy của cùng ExHuBERT hoặc cùng wav2vec2-vi: khoảng +0,000. Ghép ExHuBERT + wav2vec2-vi: +0,014, dương ở mọi seed. Với cặp này, mức tăng không chỉ do giảm nhiễu.
-- Nhưng ghép hai lần chạy của wav2vec2-en cũng tăng +0,012, ngang ghép ExHuBERT + wav2vec2-en. Nên với cặp có wav2vec2-en thì chưa tách được.
-- Hai seed của cùng model còn bị bỏ ra những nhóm người nói validation khác nhau (code chọn theo seed), nên đối chứng ban đầu chưa ngang hàng. Kiểm lại bằng cách ghép ExHuBERT seed s với wav2vec2-vi seed s' khác: vẫn +0,014. Kết luận cho cặp ExHuBERT + vi giữ nguyên.
-- Đây là đối chứng hậu kiểm. Mục 4.5; `code/results/matched_control.md`.
-- Mục 4.5.
+**9. ★ Ghép hai seed của cùng một model thì được bao nhiêu? Mức tăng có phải chỉ do lấy trung bình?**
+- So với lần chạy tốt hơn, ghép hai seed cùng ExHuBERT hoặc cùng wav2vec2-vi trông như không tăng (+0,000). Nhưng mốc đó bị lệch: khi hai lần chạy ngang nhau, lần tốt hơn chỉ là lần may mắn hơn.
+- So với một lần chạy trung bình, ghép 2 seed wav2vec2-vi đã tăng +0,009. So thẳng hai bản ghép cùng cỡ (5 seed): ExHuBERT + wav2vec2-vi chỉ hơn 2 seed wav2vec2-vi +0,004 [−0,004; +0,021].
+- **Trả lời thẳng:** chưa tách được. Phần lớn mức tăng có thể chỉ là tác dụng của lấy trung bình hai model; phần do khác encoder nhỏ, khoảng tin cậy chứa 0.
+- Thêm: validation được rút theo seed nên hai seed cùng model train trên tập người nói hơi khác nhau. Đây là phân tích hậu kiểm. Mục 4.5; `code/results/ensemble_vs_ensemble.md`.
 
 **10. Ghép với wav2vec2 tiếng Việt có tốt hơn ghép với tiếng Anh không?**
 - Ở 1 seed có vẻ có (+0,032 so với +0,007, đều so với ExHuBERT). Nhưng ở 3 seed, so với model tốt hơn, hai cặp tăng tương đương (+0,014 và +0,012). Không kết luận encoder tiếng Việt quan trọng hơn khi ghép.

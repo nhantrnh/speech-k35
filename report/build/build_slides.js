@@ -217,14 +217,14 @@ const rows = [
 ];
 s.addTable(rows, { x: M, y: 1.55, w: 12.1, colW: [5.0, 1.4, 3.9, 1.8], rowH: 0.42, border: { type: "solid", color: "DDE2EA", pt: 0.75 },
   fill: { color: "FFFFFF" }, fontFace: "Arial", objectName: "tbl_ablation" });
-const take = [["Cao độ", "KTC chứa 0 ở cả 3 biến thể"], ["Pretrain tiếng Việt", "+0,044 so với tiếng Anh (5/5 fold). So với ExHuBERT: ngang ở 1 seed, hơn ở 3 seed."], ["Chạy lại 3 seed", "Frame đã sửa, epoch cố định: ghép − wav2vec2-vi +0,003 / +0,016 / +0,022. Ghép 2 seed cùng ExHuBERT hoặc cùng vi: +0,000; cùng en: có tăng."]];
+const take = [["Cao độ", "KTC chứa 0 ở cả 3 biến thể"], ["Pretrain tiếng Việt", "+0,044 so với tiếng Anh (5/5 fold). So với ExHuBERT: ngang ở 1 seed; 3 seed: hơn ở 2 seed, gần hoà ở seed 2."], ["Chạy lại 3 seed", "Frame đã sửa, epoch cố định: hơn wav2vec2-vi ở mọi seed (+0,003 / +0,016 / +0,022), nhưng không hơn rõ bản ghép 2 seed vi (+0,004, KTC chứa 0)."]];
 take.forEach(([h, b], i) => {
   const x = M + i * 4.1;
   box(s, x, 5.5, 3.85, 1.42, HEX.lt2);
   s.addText(h, tb({ x: x + 0.25, y: 5.58, w: 3.4, h: 0.4, fontSize: 15, bold: true, color: C.text1 }));
   s.addText(b, tb({ x: x + 0.25, y: 5.97, w: 3.4, h: 0.9, fontSize: 13, color: C.text2, valign: "top" }));
 });
-s.addNotes("Bảng ablation chính, bản 1 seed (cách gộp frame cũ, chọn epoch theo validation), cùng fold, so theo cặp. KTC chứa 0 nghĩa là chưa đủ bằng chứng. Bản ghép hơn ExHuBERT +0,032 (KTC không chứa 0, 5/5 fold), nhưng mốc đúng là model đơn tốt hơn: so với wav2vec2-vi chỉ +0,014 [−0,001; +0,041], 4/5 fold, thua ở fold 0. Ô cuối là lần chạy khác: 3 seed, gộp frame đã sửa, số epoch cố định. Ở đó bản ghép hơn wav2vec2-vi ở cả 3 seed (+0,003 / +0,016 / +0,022); +0,003 của seed 42 không mâu thuẫn với +0,014 vì là hai lần chạy khác nhau. Đối chứng hậu kiểm: ghép hai seed của cùng ExHuBERT hoặc cùng wav2vec2-vi thì +0,000, nhưng ghép hai seed của cùng wav2vec2-en lại tăng (+0,015 / +0,006 / +0,014), ngang ghép ExHuBERT + en (+0,012). Nên kết luận \"ghép hai model khác nhau có ích\" chỉ đứng được cho cặp ExHuBERT + wav2vec2-vi. wav2vec2-vi ngang ExHuBERT ở 1 seed (+0,018 [−0,022; +0,036]) nhưng hơn ở mọi seed khi chạy 3 seed (+0,030 / +0,018 / +0,000). Pretrain tiếng Việt hơn tiếng Anh, nhưng hai checkpoint khác cả lượng dữ liệu (13.000 so với 960 giờ). Quyết định ghép được đưa ra sau khi thấy kết quả từng model.");
+s.addNotes("Bảng ablation chính, bản 1 seed (cách gộp frame cũ, chọn epoch theo validation), cùng fold, so theo cặp. KTC chứa 0 nghĩa là chưa đủ bằng chứng. Bản ghép hơn ExHuBERT +0,032 (KTC không chứa 0, 5/5 fold), nhưng mốc đúng là model đơn tốt hơn: so với wav2vec2-vi chỉ +0,014 [−0,001; +0,041], 4/5 fold, thua ở fold 0. Ô cuối là lần chạy khác: 3 seed, gộp frame đã sửa, số epoch cố định; +0,003 của seed 42 ở đó không mâu thuẫn với +0,014 vì là hai lần chạy với công thức train khác nhau. Bản ghép hơn wav2vec2-vi ở cả 3 seed (+0,003 / +0,016 / +0,022). Nhưng ghép 2 seed của chính wav2vec2-vi đã tăng +0,009 so với một lần chạy; so thẳng hai bản ghép cùng cỡ (5 seed, hậu kiểm), bản ghép ExHuBERT + vi chỉ hơn bản ghép 2 seed vi +0,004 [−0,004; +0,021]. Vì vậy chưa tách được phần do hai encoder khác nhau với phần do lấy trung bình hai model. wav2vec2-vi ngang ExHuBERT ở 1 seed (+0,018 [−0,022; +0,036]); ở 3 seed hơn ở 2 seed và gần hoà ở seed 2 (+0,030 / +0,018 / +0,000). Pretrain tiếng Việt hơn tiếng Anh, nhưng hai checkpoint khác cả lượng dữ liệu (13.000 so với 960 giờ). Quyết định ghép được đưa ra sau khi thấy kết quả từng model.");
 
 // 9. App ---------------------------------------------------------------------
 pres.addSection({ title: "Phần 3b: Web app" });
@@ -313,14 +313,14 @@ s.addNotes("Cơ chế này được phát hiện khi phân tích lỗi theo đ�
 
 // 12. Improvements -----------------------------------------------------------
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Phần 4: Phân tích sâu" });
-s.addText("Cải tiến: ghép hai model, tăng nhỏ nhưng ổn định", { placeholder: "title" });
+s.addText("Ghép hai model: tăng nhỏ, chưa rõ do khác encoder", { placeholder: "title" });
 box(s, M, 1.55, 4.6, 5.0, HEX.dk1);
 s.addText("0,622", tb({ x: M + 0.4, y: 1.9, w: 3.9, h: 1.3, fontSize: 66, bold: true, color: HEX.lt1 }));
 s.addText("UA (1 seed, TB fold) khi ghép ExHuBERT với wav2vec2 tiếng Việt", tb({ x: M + 0.4, y: 3.2, w: 3.9, h: 0.8, fontSize: 16, color: HEX.lt2, valign: "top" }));
 s.addText("+0,032 so với ExHuBERT; chỉ +0,014 [−0,001; +0,041], 4/5 fold so với wav2vec2-vi", tb({ x: M + 0.4, y: 3.95, w: 3.9, h: 0.8, fontSize: 15, bold: true, color: HEX.accent2 }));
 s.addText("Recall so với wav2vec2-vi: happy 0,408 → 0,454, neutral 0,560 → 0,534", tb({ x: M + 0.4, y: 4.9, w: 3.9, h: 0.8, fontSize: 14, color: HEX.lt2, valign: "top" }));
 s.addText("3 seed: 0,606 ± 0,008 UA gộp", tb({ x: M + 0.4, y: 5.75, w: 3.9, h: 0.5, fontSize: 15, bold: true, color: HEX.accent2 }));
-const next = [["1", "3 seed: ExHuBERT + vi vẫn hơn", "Ghép − wav2vec2-vi: +0,003 / +0,016 / +0,022. Ghép 2 seed cùng ExHuBERT hoặc cùng vi: +0,000; cùng wav2vec2-en lại tăng (+0,015 / +0,006 / +0,014)."],
+const next = [["1", "3 seed: hơn model đơn ở mọi seed", "Ghép − wav2vec2-vi: +0,003 / +0,016 / +0,022. Nhưng không hơn rõ bản ghép 2 seed wav2vec2-vi: +0,004 [−0,004; +0,021] (5 seed, hậu kiểm)."],
   ["2", "Cách ghép phức tạp hơn: không hơn", "Ghép đặc trưng (nối embedding + MLP), trung bình có trọng số, stacking, router: không hơn trung bình xác suất."],
   ["3", "Sửa phần đệm: chưa nhất quán", "ExHuBERT có xu hướng tăng (+0,004 / +0,012 / +0,018) nhưng chưa qua quy tắc; wav2vec2-vi đổi dấu theo seed."]];
 next.forEach(([k, h, b], i) => {
@@ -331,7 +331,7 @@ next.forEach(([k, h, b], i) => {
   s.addText(h, tb({ x: 6.7, y: y + 0.15, w: 5.8, h: 0.45, fontSize: 18, bold: true, color: C.text1 }));
   s.addText(b, tb({ x: 6.7, y: y + 0.6, w: 5.8, h: 0.8, fontSize: 14, color: C.text2, valign: "top" }));
 });
-s.addNotes("Cải tiến đã làm: ghép hai model bằng trung bình xác suất. Ở 1 seed (TB fold 0,622), bản ghép hơn ExHuBERT +0,032 nhưng so với model đơn tốt hơn (wav2vec2-vi) chỉ +0,014, KTC chứa 0. Sau ngày nộp, nhóm chạy lại 3 seed với gộp frame đã sửa, số epoch cố định và quy tắc kết luận viết trước khi chạy: bản ghép đạt 0,606 ± 0,008 UA gộp và hơn wav2vec2-vi ở mọi seed (trung bình +0,014). Đối chứng hậu kiểm: ghép hai seed của cùng ExHuBERT hoặc cùng wav2vec2-vi không tăng (+0,000), nên với cặp này mức tăng không chỉ do lấy trung bình giảm nhiễu. Nhưng ghép hai seed của cùng wav2vec2-en lại tăng (+0,015 / +0,006 / +0,014), ngang ghép ExHuBERT + en (+0,012), nên kết luận chỉ đứng được cho cặp ExHuBERT + wav2vec2-vi. Mức tăng nhỏ, khoảng 1,2–1,4 điểm, cùng cỡ độ lệch giữa các seed. Oracle (accuracy 0,711) chỉ đo mức khác nhau giữa hai model, không chứng minh hai model bổ sung cho nhau: cặp với wav2vec2-en cũng có 0,706. Một số quyết định đưa ra sau khi thấy seed 42, nên đây vẫn là kết quả hồi cứu.");
+s.addNotes("Cải tiến đã làm: ghép hai model bằng trung bình xác suất. Ở 1 seed (TB fold 0,622), bản ghép hơn ExHuBERT +0,032 nhưng so với model đơn tốt hơn (wav2vec2-vi) chỉ +0,014, KTC chứa 0. Sau ngày nộp, nhóm chạy lại 3 seed với gộp frame đã sửa, số epoch cố định và quy tắc kết luận viết trước khi chạy: bản ghép đạt 0,606 ± 0,008 UA gộp và hơn wav2vec2-vi ở mọi seed (trung bình +0,014). Nhưng ghép 2 seed của chính wav2vec2-vi đã tăng +0,009 so với một lần chạy. So thẳng hai bản ghép cùng cỡ (5 seed, hậu kiểm), bản ghép ExHuBERT + vi chỉ hơn bản ghép 2 seed vi +0,004 [−0,004; +0,021], KTC chứa 0. Vậy phần lớn mức tăng có thể chỉ do lấy trung bình hai model; phần do khác encoder nhỏ và chưa phân biệt được với 0. Phép so với \"lần chạy tốt hơn\" (+0,000) bị lệch vì lần tốt hơn chỉ là lần may mắn hơn. Ghép hai seed của cùng wav2vec2-en cũng tăng (+0,015 / +0,006 / +0,014). Oracle (accuracy 0,711) chỉ đo mức khác nhau giữa hai model, không chứng minh hai model bổ sung cho nhau: cặp với wav2vec2-en cũng có 0,706.");
 
 // 13. Conclusion -------------------------------------------------------------
 pres.addSection({ title: "Kết luận" });
@@ -339,11 +339,11 @@ s = pres.addSlide({ masterName: "TITLE_DARK", sectionTitle: "Kết luận" });
 s.addText("Kết luận và hướng phát triển", { placeholder: "title" });
 s.addText([
   { text: "Với người nói mới, cao nhất là bản ghép: UA 0,622 (1 seed, TB fold), 0,606 ± 0,008 UA gộp (3 seed); chia theo câu, ExHuBERT đạt 0,694", options: { bullet: true, breakLine: true } },
-  { text: "Ghép ExHuBERT + wav2vec2-vi tăng nhỏ nhưng ổn định qua 3 seed; wav2vec2-vi ngang ExHuBERT ở 1 seed, hơn ở 3 seed; cao độ chưa giúp", options: { bullet: true, breakLine: true } },
+  { text: "Ghép ExHuBERT + wav2vec2-vi hơn model đơn ở mọi seed, nhưng không hơn rõ bản ghép 2 seed wav2vec2-vi (+0,004, KTC chứa 0); cao độ chưa giúp", options: { bullet: true, breakLine: true } },
   { text: "Giới hạn: 1 seed không đủ cho hiệu ứng 1–2 điểm (đã chạy lại 3 seed); speaker 0 chiếm 42%", options: { bullet: true, breakLine: true } },
   { text: "Tiếp theo: kiểm chứng trên bộ dữ liệu khác (tiếng Thái), encoder tiếng Việt lớn hơn, app nhiều người nói bằng FastDiar", options: { bullet: true } },
 ], { placeholder: "body", paraSpaceAfter: 8 });
-s.addNotes("Tóm lại ba ý: con số thật khi gặp người nói mới, điều gì giúp và điều gì không, và giới hạn còn lại. Kết luận về ghép chỉ đứng cho cặp ExHuBERT + wav2vec2-vi: ghép hai seed của cùng wav2vec2-en cũng tăng. Sửa phần đệm: ExHuBERT có xu hướng tăng, wav2vec2-vi đổi dấu theo seed; các cách ghép phức tạp hơn không hơn trung bình xác suất. Mời thầy và các bạn đặt câu hỏi.");
+s.addNotes("Tóm lại ba ý: con số thật khi gặp người nói mới, điều gì giúp và điều gì không, và giới hạn còn lại. Ghép hai model hơn model đơn ở mọi seed, nhưng chưa tách được phần do hai encoder khác nhau với phần do lấy trung bình hai model. wav2vec2-vi ngang ExHuBERT ở 1 seed; ở 3 seed hơn ở 2 seed, gần hoà ở seed 2. Sửa phần đệm: ExHuBERT có xu hướng tăng, wav2vec2-vi đổi dấu theo seed; các cách ghép phức tạp hơn không hơn trung bình xác suất. Mời thầy và các bạn đặt câu hỏi.");
 
 pres.writeFile({ fileName: OUT }).then(async () => {
   await applyTheme(OUT, THEME);
