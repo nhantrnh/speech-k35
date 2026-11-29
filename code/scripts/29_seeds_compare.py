@@ -22,7 +22,10 @@ import pandas as pd
 RESULTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results")
 CLASSES = ["angry", "happy", "neutral", "sad"]
 P = [f"p_{c}" for c in CLASSES]
-SEEDS = [42, 1, 2]
+# env SEEDS (default "42,1,2", the set the course report and draft cite); other seed sets write
+# step5_seed_*_s<seeds>.csv so the 3-seed tables are never overwritten
+SEEDS = [int(x) for x in os.environ.get("SEEDS", "42,1,2").split(",")]
+SUFFIX = "" if SEEDS == [42, 1, 2] else "_s" + "-".join(map(str, SEEDS))
 B, SELECTION_FOLD = 1000, 1
 RUNS = {"B0": "exhubert_finetune_last", "B1": "exhubert_finetune_pool_masked_mean_last",
         "B0'": "w2v2_vi_finetune_last", "B2": "w2v2_vi_finetune_pool_masked_mean_last"}
@@ -80,7 +83,7 @@ for k in list(RUNS) + list(ENSEMBLES):
         r[f"UA_{n}_mean"], r[f"UA_{n}_sd"] = np.mean(v), np.std(v, ddof=1)
     sys_rows.append(r)
 systems = pd.DataFrame(sys_rows)
-systems.to_csv(os.path.join(RESULTS, "step5_seed_systems.csv"), index=False)
+systems.to_csv(os.path.join(RESULTS, f"step5_seed_systems{SUFFIX}.csv"), index=False)
 print("Pooled UA per seed (42 / 1 / 2), mean ± SD")
 for r in sys_rows:
     print(f"  {r['system']:4s}  all " + " / ".join(f"{r[f'UA_all_seed{s}']:.3f}" for s in SEEDS)
@@ -106,7 +109,7 @@ for a, b, q in PAIRS:
         r[f"diff_{n}_ci_above0_seeds"] = int(sum(lo > 0 for lo, _ in cis))
         print(f"  {n:9s} " + "  ".join(f"{d:+.3f} [{lo:+.3f}; {hi:+.3f}]" for d, (lo, hi) in zip(diffs, cis))
               + f"   mean {np.mean(diffs):+.3f} ± {np.std(diffs, ddof=1):.3f}"
-              + f"   positive {r[f'diff_{n}_positive_seeds']}/3, CI > 0 in {r[f'diff_{n}_ci_above0_seeds']}/3")
+              + f"   positive {r[f'diff_{n}_positive_seeds']}/{len(SEEDS)}, CI > 0 in {r[f'diff_{n}_ci_above0_seeds']}/{len(SEEDS)}")
     fd = [[ua(np.where(fold == f)[0], preds[s][a]) - ua(np.where(fold == f)[0], preds[s][b])
            for f in range(5)] for s in SEEDS]
     r.update({f"diff_fold{f}_mean": np.mean([x[f] for x in fd]) for f in range(5)})
@@ -114,4 +117,4 @@ for a, b, q in PAIRS:
     r["beats"] = all(r[f"diff_{n}_seed{s}"] > 0 for n in ("all", "no_spk0", "folds0234") for s in SEEDS)
     print(f"  'A beats B' by the PROPOSAL 3.6 rule: {r['beats']}")
     pair_rows.append(r)
-pd.DataFrame(pair_rows).to_csv(os.path.join(RESULTS, "step5_seed_pairs.csv"), index=False)
+pd.DataFrame(pair_rows).to_csv(os.path.join(RESULTS, f"step5_seed_pairs{SUFFIX}.csv"), index=False)
