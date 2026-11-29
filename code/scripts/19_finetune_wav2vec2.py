@@ -9,6 +9,7 @@ The CNN feature encoder is frozen; all transformer layers and a mean-pool + line
 head are trained.
 
 Env vars: BACKBONE vi | en (required); FOLDS, EPOCHS (default 6), BATCH (8), LR (2e-5), LIMIT
+  SPLIT       speaker (default) | cross (THAI-SER, finetune_common.py; "_cross" in the output name)
   POOL        mean (default, the head above) | masked_mean | attn (paper proposal B0'/B2):
               the masked ones run every clip unpadded (see pooled_models.py)
   SAVE_FOLDS  directory: also save each fold's trainable weights there

@@ -35,7 +35,17 @@ if DATASET == "thaiser":
     assert not _unset, (f"DATASET=thaiser needs {' and '.join(_unset)} set explicitly "
                         "(paper/PLAN_C.md: ExHuBERT EPOCHS=4 POOL=masked_mean; wav2vec2-base EPOCHS=9 POOL=masked_mean)")
 DATA_DIR = os.path.join(os.path.dirname(CODE_DIR), "data" if DATASET == "visec" else f"data_{DATASET}")
-FOLDS_CSV = os.path.join(RESULTS, f"folds_{DATASET}.csv")
+# SPLIT: speaker (default: column `fold`) | utt (column `fold_utt`, ViSEC) | cross (THAI-SER only,
+# paper/PLAN_C.md "Cách chia, chốt 29/11 ... chỉ tách nội dung cho phần ứng tác"):
+# code/results/folds_thaiser_cross.csv from script 44 (cpart = -1 for scripted utterances); fold k
+# tests on sfold == k and (cpart == -1 or cpart == k) and trains on sfold != k and
+# (cpart == -1 or cpart != k): no shared speaker, session or improvisation situation. Under cross,
+# LIMIT takes evenly spaced utterances (so every session group is present) and the run config also
+# records the folds file's md5 and the code commit (CODE_COMMIT, set by make_kernel.py, else git).
+SPLIT = os.environ.get("SPLIT", "speaker")
+assert SPLIT in ("speaker", "utt", "cross")
+assert SPLIT != "cross" or DATASET == "thaiser", "SPLIT=cross exists only for DATASET=thaiser"
+FOLDS_CSV = os.path.join(RESULTS, f"folds_{DATASET}{'_cross' if SPLIT == 'cross' else ''}.csv")
 SR = 16000
 CROP = 3 * SR
 HOP = 160  # pitch frame hop (10 ms)
@@ -59,20 +69,52 @@ assert KEEP in ("best", "last")
 HOLDOUT = os.environ.get("HOLDOUT", "seed")
 assert HOLDOUT in ("seed", "none")
 assert not (HOLDOUT == "none" and KEEP == "best"), "KEEP=best needs a validation set (HOLDOUT=seed)"
+assert SPLIT != "cross" or HOLDOUT == "none", "SPLIT=cross needs HOLDOUT=none (and so KEEP=last)"
 REQUIRED = {"idx", "wav_path", "speaker_id", "emotion", "gender", "accent"} | (
     {"session_id"} if DATASET == "thaiser" else set())
 
 
 def run_tag():
-    """Output-name suffix for non-default DATASET/KEEP/HOLDOUT/SEED, so a new run never resumes an old CSV."""
-    return ((f"_{DATASET}" if DATASET != "visec" else "") + ("_last" if KEEP == "last" else "")
+    """Output-name suffix for non-default DATASET/SPLIT=cross/KEEP/HOLDOUT/SEED, so a new run never
+    resumes an old CSV."""
+    return ((f"_{DATASET}" if DATASET != "visec" else "") + ("_cross" if SPLIT == "cross" else "")
+            + ("_last" if KEEP == "last" else "")
             + ("_nohold" if HOLDOUT == "none" else "") + (f"_seed{SEED}" if SEED != 42 else ""))
+
+
+def file_md5(path):
+    import hashlib
+
+    with open(path, "rb") as fh:
+        return hashlib.md5(fh.read()).hexdigest()
+
+
+def code_commit():
+    """CODE_COMMIT (set by make_kernel.py: the embedded commit or tree), else the git HEAD here
+    ("+dirty" if code/scripts has uncommitted changes), else "unknown"."""
+    if os.environ.get("CODE_COMMIT"):
+        return os.environ["CODE_COMMIT"]
+    import subprocess
+
+    repo = os.path.dirname(CODE_DIR)
+    try:
+        sha = subprocess.run(["git", "-C", repo, "rev-parse", "HEAD"], capture_output=True, text=True,
+                             check=True).stdout.strip()
+        dirty = subprocess.run(["git", "-C", repo, "status", "--porcelain", "--", "code/scripts"],
+                               capture_output=True, text=True, check=True).stdout.strip()
+        return sha + ("+dirty" if dirty else "")
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
 
 
 class Data:
     """Manifest + folds + cached normalised waveforms (and pitch, if asked)."""
 
-    def __init__(self, fe, split="speaker", limit=0, pitch_norm=None):
+    def __init__(self, fe, split=None, limit=0, pitch_norm=None):
+        """split: speaker | utt | cross; None = "cross" under SPLIT=cross, else "speaker" (as before,
+        script 19 passes no split)."""
+        split = split or ("cross" if SPLIT == "cross" else "speaker")
+        assert (split == "cross") == (SPLIT == "cross"), f"split={split} with SPLIT={SPLIT}"
         man = pd.read_csv(os.path.join(DATA_DIR, "manifest.csv"))
         folds = pd.read_csv(FOLDS_CSV)
         # fail before any training: missing columns would only crash after a fold has trained
@@ -84,8 +126,16 @@ class Data:
         for col in ("idx", "speaker_id", "emotion", "session_id", "audio_id"):
             if col in folds and col in man:
                 assert (folds[col].values == man[col].values).all(), f"folds file does not match manifest on {col}"
-        man["fold"] = (folds.fold if split == "speaker" else folds.fold_utt).values
-        if limit:
+        if split == "cross":
+            # fold = the one fold whose test set holds the utterance (its sfold, if scripted or its
+            # situation is in part sfold), else -1
+            man["sfold"], man["cpart"] = folds.sfold.values, folds.cpart.values
+            man["fold"] = np.where((man.cpart == -1) | (man.cpart == man.sfold), man.sfold, -1)
+        else:
+            man["fold"] = (folds.fold if split == "speaker" else folds.fold_utt).values
+        if limit and split == "cross":  # head() would be one session: no fold has train and test
+            man = man.iloc[np.linspace(0, len(man) - 1, limit).astype(int)]
+        elif limit:
             man = man.head(limit)
         man["label"] = man.emotion.map(CLASSES.index)
         self.man, self.fe, self.cache = man, fe, {}
@@ -238,6 +288,8 @@ def run_cv(build, forward, data, folds, out_csv, rng, device, epochs, batch, lr,
            f"seed={seed} holdout={HOLDOUT} split={os.environ.get('SPLIT', 'speaker')} "
            f"pool={os.environ.get('POOL', '')} backbone={os.environ.get('BACKBONE', '')} "
            f"pitch={os.environ.get('PITCH', '')}")
+    if SPLIT == "cross":  # data and code identity: per-fold kernels are merged only if equal (script 45)
+        cfg += f" folds_md5={file_md5(FOLDS_CSV)} code={code_commit()}"
     print("config:", cfg, flush=True)
     if os.path.exists(out_csv):
         old = pd.read_csv(out_csv)
@@ -252,8 +304,11 @@ def run_cv(build, forward, data, folds, out_csv, rng, device, epochs, batch, lr,
         torch.manual_seed(seed)
         np.random.seed(seed)  # global numpy RNG (e.g. SpecAugment masks in transformers)
         test, train_all = man[man.fold == fold], man[man.fold != fold]
-        split = os.environ.get("SPLIT", "speaker")
-        if split == "speaker" and HOLDOUT == "none":
+        split = SPLIT
+        if split == "cross":  # train: other session groups, scripted or a situation not in part k
+            train_all = man[(man.sfold != fold) & ((man.cpart == -1) | (man.cpart != fold))]
+            assert len(test) and len(train_all), f"fold {fold}: empty train or test (LIMIT too small?)"
+        if split in ("speaker", "cross") and HOLDOUT == "none":
             is_val = pd.Series(False, index=train_all.index)
         elif split == "speaker":
             # THAI-SER: hold out whole sessions (two actors in one conversation), as its folds do

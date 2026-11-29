@@ -64,6 +64,22 @@ Theo paper THAI-SER (arXiv 2507.09618, mục 5) và metadata đọc trực tiế
   - **Số probe của XLSR-53-th** chỉ được báo như mô tả trong bài (encoder tiếng Thái đóng băng đạt bao nhiêu), không dùng để chọn gì.
   - **Cặp phụ ExHuBERT + XLSR-53-th** chỉ chạy nếu còn quota sau cặp chính; quyết định chạy hay không dựa trên quota, không dựa trên số probe hay số fine-tune của cặp chính. Nếu chạy thì báo đầy đủ như cặp chính và ghi rõ là phân tích bổ sung.
 
+**Kết quả bước 2 (29/11, kernel `nguyennn2603/speech-k35-th-probe`, commit `ad4a79a`; chưa fine-tune gì):**
+- Probe đạt cả hai tiêu chí: wav2vec2-base UA 0,808 ± 0,046, ExHuBERT 0,841 ± 0,030; xáo nhãn 0,251 và 0,250. Tham khảo: XLSR-53-th tầng cuối 0,827, trung bình tầng 0,876 ([thaiser_probe_summary.csv](../code/results/thaiser_probe_summary.csv)).
+- Dữ liệu: 8.375 câu, trung vị 4,40 s (tối đa 88,9 s), 23% câu dưới 3 s; tổng 11,8 giờ.
+- **Lộ nội dung** (kiểm vì probe cao bất thường so với mốc 0,626 của paper; [thaiser_leakage.md](../code/results/thaiser_leakage.md)):
+  - **Đính chính (29/11, sau review độc lập):** bản kiểm đầu tiên kết luận sai rằng phần đọc kịch bản lộ nội dung. Phép kiểm đã dùng mã trong tên file (`scriptN_t_E…`), mà chữ số `E` chính là ô cảm xúc được giao (1 neutral, 2 angry, 3 happy, 4 sad, 5 frustrated), tức là đọc nhãn từ tên file. Thực tế phần kịch bản chỉ có **3 câu thoại** (`script_sent`), mỗi câu được đọc với đủ mọi cảm xúc, nên lời nói tiết lộ rất ít về nhãn (baseline theo câu có hiệu chỉnh tần suất lớp đạt UA 0,31, so với 0,25 ngẫu nhiên).
+  - **Phần ứng tác lộ thật:** 15 tình huống, 30 vai (`situation_desc`); mỗi vai gần như gắn một cảm xúc và lặp ở nhiều session. Không nghe âm thanh, chỉ biết vai đã đạt UA khoảng 0,92 trên 8 fold của paper; chia theo session (cả protocol của paper THAI-SER) không ngăn được.
+- **Hệ quả:** phải tách nội dung cho phần ứng tác **trước khi fine-tune**. Thay đổi này do phép kiểm metadata gây ra, nhưng phép kiểm được làm sau khi thấy số probe: ghi rõ điều đó trong bài.
+
+**Cách chia, chốt 29/11 trước mọi lần fine-tune THAI-SER (người dùng chọn "chỉ tách nội dung cho phần ứng tác"; thay cho bản "tách cả session lẫn nội dung cho mọi câu" viết trước đó cùng ngày, chưa chạy):**
+- **Nhóm session** = cột `fold` hiện có (5 fold theo session). **Nhóm nội dung** = 15 tình huống ứng tác (`impro1`–`impro15` trong `audio_id`), chia vào 5 phần; câu kịch bản không thuộc phần nào.
+- **Fold k (k = 0..4):** test = câu có session thuộc nhóm k **và** (là câu kịch bản **hoặc** tình huống thuộc phần k); train = câu có session **không** thuộc nhóm k **và** (là câu kịch bản **hoặc** tình huống **không** thuộc phần k); câu còn lại không dùng ở fold k. Test không trùng người nói, session hay tình huống ứng tác với train; câu kịch bản (3 câu thoại, đủ mọi cảm xúc) được phép có ở cả hai bên.
+- **Chia 15 tình huống vào 5 phần:** thử 10.000 cách chia ngẫu nhiên hợp lệ (`default_rng(0)`, mỗi phần ít nhất một tình huống); chọn cách có số câu của lớp ít nhất trong tập test, lấy nhỏ nhất qua 5 fold, lớn nhất; hoà thì chọn cách có tập train nhỏ nhất (qua 5 fold) lớn nhất. Chỉ dùng nhãn và metadata.
+- **Chỉ số:** UA gộp trên hợp của 5 tập test; bootstrap theo người nói. Quy tắc Δ và "A hơn B" quyết định trên **toàn bộ tập test** (80% là câu kịch bản). UA riêng phần kịch bản và riêng phần ứng tác chỉ để mô tả, chỉ báo gộp qua 5 fold, không báo từng fold, vì phần ứng tác của vài fold thiếu hẳn một lớp (939 câu, mỗi lớp từ 2–3 tình huống).
+- **Vận hành:** mọi kernel của một cấu hình được dựng từ cùng một commit, để script gộp (45) nhận cùng cấu hình. Kiểm tra trước khi fine-tune: baseline theo vai/tình huống (không dùng mã trong tên file) phải về mức ngẫu nhiên trên phần ứng tác của tập test.
+- Các phần khác giữ nguyên: HOLDOUT=none, KEEP=last, ExHuBERT `masked_mean` 4 epoch, wav2vec2-base không đệm 9 epoch, 3 seed, quy tắc Δ ở mục dưới.
+
 ## Quy tắc báo cáo đối chứng "ensemble cùng encoder" (chốt 29/11, trước khi có số THAI-SER và trước khi phân tích seed 3, 4 của ViSEC)
 
 Đối chứng này nảy ra **sau** khi đã thấy kết quả 3 seed của ViSEC (PILOT_AB, hậu kiểm). Với ViSEC seed 42, 1, 2 nó là phân tích hồi cứu; với ViSEC 5 seed và THAI-SER, quy tắc dưới đây cố định từ bây giờ. Ghi nhận: khi kiểm tra mã thoát, log fold 0 của seed 3 và 4 (ViSEC) có in UA từng job; chưa có phân tích nào trên các số đó.

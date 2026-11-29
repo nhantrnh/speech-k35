@@ -16,6 +16,8 @@ options json: {"sources": ["user/kernel", ...],   other kernels whose output is 
                                  (default ["00_download_visec.py", "01_extract_wavs.py"])
                "pip": ["pkg", ...],   more packages to pip install (librosa, soundfile and
                                  praat-parselmouth always are)
+              Every script gets CODE_COMMIT = the full id of ref (finetune_common.py stores it in
+              the run config under SPLIT=cross).
               The kernel passes the Kaggle secret HF_TOKEN (if attached to the kernel) to every
               script as HF_TOKEN; it is skipped silently when absent and never printed.
                "ref": "HEAD",   commit or tree to embed (a tree from `git write-tree` lets a smoke
@@ -42,6 +44,11 @@ opts = json.loads(sys.argv[4]) if len(sys.argv) > 4 else {}
 repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ref = opts.get("ref", "HEAD")
 embed = ["code/results/folds_visec.csv", *opts.get("extra", []), *opts.get("files", [])]
+# a SPLIT=cross job reads folds_thaiser_cross.csv: fail here, not after the 4.5 GB data download
+if any(j.get("env", {}).get("SPLIT") == "cross" for j in jobs):
+    for need in ("code/results/folds_thaiser.csv", "code/results/folds_thaiser_cross.csv"):
+        if need not in embed:
+            sys.exit(f"SPLIT=cross jobs need {need} in options[\"files\"]")
 prep = opts.get("prep", ["00_download_visec.py", "01_extract_wavs.py"])
 # the kernel embeds the committed code: refuse when the working tree differs, or the kernel would
 # silently run older code than the one just reviewed
@@ -59,6 +66,8 @@ tgz = subprocess.run(["git", "-C", repo, "archive", "--format=tar.gz", ref, "cod
                      capture_output=True, check=True).stdout
 commit = subprocess.run(["git", "-C", repo, "rev-parse", "--short", ref], capture_output=True,
                         text=True, check=True).stdout.strip()
+commit_full = subprocess.run(["git", "-C", repo, "rev-parse", ref], capture_output=True,
+                             text=True, check=True).stdout.strip()
 run = f'''"""Kaggle runner ({kid}) @ {commit}: {", ".join(prep)}, then {len(jobs)} job(s)."""
 import base64, glob, io, json, os, shutil, subprocess, sys, tarfile
 
@@ -76,7 +85,8 @@ os.chdir(work)
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "librosa", "soundfile",
                 "praat-parselmouth", *PIP], check=False)
 subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv"], check=False)
-base_env = dict(os.environ, PYTHONUNBUFFERED="1", HF_HUB_DISABLE_XET="1")
+base_env = dict(os.environ, PYTHONUNBUFFERED="1", HF_HUB_DISABLE_XET="1",
+                CODE_COMMIT="{commit_full}")  # the embedded commit (or tree); recorded in run configs
 try:  # Kaggle secret HF_TOKEN, if the account has one attached: higher Hub rate limits (never printed)
     from kaggle_secrets import UserSecretsClient
     _tok = UserSecretsClient().get_secret("HF_TOKEN")

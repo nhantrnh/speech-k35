@@ -19,6 +19,7 @@ Pooling (paper proposal B0/B1, see pooled_models.py):
 
 Env vars:
   FOLDS   comma-separated folds (default 0,1,2,3,4);  SPLIT speaker (default) | utt
+          | cross (THAI-SER: no shared session or content, see finetune_common.py; "_cross" in the name)
   SAVE_FOLDS  directory: also save each fold's trainable weights there
   EPOCHS  default 4;  BATCH default 8;  LR (extension layers) default 2e-5
   KEEP    best (default: epoch with the best validation UA) | last (paper protocol: fixed epochs)
@@ -48,7 +49,7 @@ SPLIT = os.environ.get("SPLIT", "speaker")
 PITCH = os.environ.get("PITCH", "none")
 PITCH_NORM = os.environ.get("PITCH_NORM", "utt")
 POOL = os.environ.get("POOL", "mean")
-assert SPLIT in ("speaker", "utt") and PITCH in ("none", "linear", "cnn") and PITCH_NORM in ("utt", "spk")
+assert SPLIT in ("speaker", "utt", "cross") and PITCH in ("none", "linear", "cnn") and PITCH_NORM in ("utt", "spk")
 assert POOL in POOLS and (POOL == "mean" or PITCH == "none"), "POOL and PITCH do not combine"
 tag = f"_pitch_{PITCH}_{PITCH_NORM}" if PITCH != "none" else (f"_pool_{POOL}" if POOL != "mean" else "")
 OUT_CSV = os.path.join(RESULTS, f"exhubert_finetune{'_utt' if SPLIT == 'utt' else ''}{tag}{run_tag()}_preds.csv")
