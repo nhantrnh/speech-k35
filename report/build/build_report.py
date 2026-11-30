@@ -24,7 +24,8 @@ GITHUB = "https://github.com/nhantrnh/speech-k35/blob/report-2026-11-30/"  # tag
 MD = "markdown+lists_without_preceding_blankline"  # report lists follow their lead-in line directly
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 TITLE = "Nhận dạng cảm xúc tiếng nói tiếng Việt trên ViSEC"
-SUBTITLE = "Đồ án cuối kỳ môn Xử lý tiếng nói, MS HCMUS · Nhóm: Nhân (trưởng nhóm), Vỹ, Quang"
+SUBTITLE = ("Đồ án cuối kỳ môn Xử lý tiếng nói, MS HCMUS · Nhóm: Trương Thành Nhân (MSHV 25C15053, trưởng nhóm), "
+            "Trần Ngọc Vỹ (MSHV 25C15069), Trần Đình Quang (MSHV 25C11060)")
 
 
 def absolute_links(text, base_dir):
