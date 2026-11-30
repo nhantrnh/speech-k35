@@ -441,9 +441,9 @@ Sửa phần đệm và chạy 3 seed: ExHuBERT có xu hướng tăng (+0,004 / 
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.36\textwidth}
 \begin{contextblock}{Bản ghép ExHuBERT + wav2vec2-vi}
-\centering\bignum{hcmusblue}{0,622}\par
-\raggedright UA (1 seed, TB fold). +0,032 so với ExHuBERT; chỉ +0,014 [−0,001; +0,041], 4/5 fold so với wav2vec2-vi.\par\medskip
-\textbf{3 seed: 0,606 ± 0,008 UA gộp.}
+\centering\bignum{hcmusblue}{0,606}\par
+\raggedright UA gộp, 3 seed (± 0,008).\par\medskip
+1 seed: 0,622 (TB fold); +0,032 so với ExHuBERT, chỉ +0,014 [−0,001; +0,041] so với wav2vec2-vi.
 \end{contextblock}
 \end{column}
 \begin{column}{0.61\textwidth}
@@ -460,7 +460,7 @@ Phần do hai encoder khác nhau với phần do lấy trung bình hai model.
 \end{columns}
 \end{frame}
 
-\begin{frame}{Cải tiến đo được: hiệu chỉnh độ tin cậy}
+\begin{frame}{Hiệu chỉnh độ tin cậy (temperature scaling, Guo et al. 2017)}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.34\textwidth}
 \begin{contextblock}{ECE của ExHuBERT}
@@ -497,8 +497,8 @@ Sau hiệu chỉnh, wav2vec2-vi (0,021) thấp hơn bản ghép (0,033): ECE th�
 \begin{contextblock}{Kết quả}
 \begin{itemize}
 \item Với người nói mới, bản ghép đạt 0,606 ± 0,008 UA gộp (3 seed), wav2vec2-vi đơn 0,592; chia theo câu, ExHuBERT đạt 0,694.
-\item Ghép ExHuBERT + wav2vec2-vi hơn model đơn ở mọi seed, nhưng không hơn rõ bản ghép 2 seed wav2vec2-vi (+0,004, KTC chứa 0); cao độ chưa giúp.
-\item Cải tiến đo được: hiệu chỉnh nhiệt độ giảm ECE của ExHuBERT 0,178 → 0,090, UA không đổi.
+\item Ghép ExHuBERT + wav2vec2-vi hơn model đơn ở mọi seed, nhưng không hơn rõ bản ghép 2 seed wav2vec2-vi (+0,004, KTC chứa 0); nhánh cao độ (F0 thô) chưa giúp.
+\item Các cải tiến đều là kỹ thuật có sẵn. Hiệu chỉnh nhiệt độ giảm ECE của ExHuBERT 0,178 → 0,090, UA không đổi.
 \end{itemize}
 \end{contextblock}
 \begin{riskblock}{Giới hạn}

@@ -167,6 +167,16 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 - Tầng cuối là đầu ra mặc định của emotion2vec, giữ app đơn giản. Đổi sang trung bình 8 tầng là việc dễ nếu muốn, nhưng cần chọn tầng bằng cross-validation lồng nhau trước.
 - Mục 2.1, 3a.1, 3b.2.
 
+**31. ★ Nhóm đề xuất gì mới?**
+- Không có phương pháp mới. Ba cải tiến đều là kỹ thuật có sẵn: lấy trung bình xác suất hai model, nhánh cao độ theo PCM [4], hiệu chỉnh nhiệt độ (Guo et al., ICML 2017 [24]).
+- Đóng góp là áp dụng và kiểm chứng đúng cách trên ViSEC: chia theo người nói, đo mức chênh so với chia theo câu, nhiều seed, và đối chứng ghép cùng model để thấy phần lớn mức tăng của bản ghép có thể chỉ do lấy trung bình.
+- Mục 0.4, 4.7.
+
+**32. Quy tắc "dương ở mọi seed" với 3 seed có chặt không?**
+- Không chặt. Không có khác biệt thật thì 3 seed cùng dương với xác suất khoảng 1/8 mỗi góc nhìn, và ba góc nhìn tương quan với nhau.
+- Vì vậy nhóm chỉ coi đó là điều kiện cần; kết luận còn dựa vào độ lớn và đối chứng. Ví dụ wav2vec2-vi − ExHuBERT qua quy tắc nhưng seed 2 chỉ +0,0002, nên chỉ nói "không kém".
+- Mục 4.5.
+
 ## Giới hạn (nên tự nói trước khi bị hỏi)
 
 - Phần 2 đến 4.4 chỉ 1 seed; chỉ các so sánh ở 4.5 có 3 seed, và vẫn là phân tích hồi cứu.

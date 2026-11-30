@@ -329,5 +329,6 @@ Bài trong nước đạt chuẩn venue là EmoDim (Information Sciences, Q1 the
 [21] Y. Xu et al. *SECap: Speech Emotion Captioning with Large Language Model.* AAAI 2024. arXiv:2312.10381.
 [22] W. Chen, X. Xing, P. Chen, X. Xu. *Vesper: A Compact and Effective Pretrained Model for Speech Emotion Recognition.* IEEE Trans. Affective Computing, 2024. arXiv:2307.10757.
 [23] Bài tổng quan shared task ASR/SER của VLSP 2025, ACL Anthology 2025.vlsp-1.1: https://aclanthology.org/2025.vlsp-1.1 (tên bài và tác giả chưa đối chiếu).
+[24] C. Guo, G. Pleiss, Y. Sun, K. Q. Weinberger. *On Calibration of Modern Neural Networks.* ICML 2017. arXiv:1706.04599. (Hiệu chỉnh nhiệt độ, dùng ở mục 4.6.)
 
 *Bản đầy đủ của từng bài (template 8 mục): `literature/summaries/03, 09, 12, 13, 14, 15`. Phân tích chéo chi tiết: `literature/analysis_top5.md`. Quy tắc chọn bài và script: `literature/top5_methods.md`, `literature/scripts/08_score_directions.py`.*
