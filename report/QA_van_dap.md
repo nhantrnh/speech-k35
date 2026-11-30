@@ -50,8 +50,8 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 **9. ★ Ghép hai seed của cùng một model thì được bao nhiêu? Mức tăng có phải chỉ do lấy trung bình?**
 - So với lần chạy tốt hơn, ghép hai seed cùng ExHuBERT hoặc cùng wav2vec2-vi trông như không tăng (+0,000). Nhưng mốc đó bị lệch: khi hai lần chạy ngang nhau, lần tốt hơn chỉ là lần may mắn hơn.
 - So với một lần chạy trung bình, ghép 2 seed wav2vec2-vi đã tăng +0,009. So thẳng hai bản ghép cùng cỡ (5 seed): ExHuBERT + wav2vec2-vi chỉ hơn 2 seed wav2vec2-vi +0,004 [-0,004; +0,021].
-- Theo quy tắc chốt trước ngày 29/11 (trước khi xem seed 3, 4), đại lượng Δ = mức tăng khi ghép khác encoder - mức tăng khi ghép cùng encoder là +0,010 [+0,004; +0,024], qua quy tắc. Nhưng Δ so với model mạnh hơn trong cặp, mốc này bị lệch có lợi cho ghép khác encoder. Kết luận: khác encoder giúp thêm, nhưng ít (+0,004 đến +0,010), độ lớn chưa chắc.
-- **Trả lời thẳng:** phần lớn mức tăng có thể chỉ do lấy trung bình hai model. Phần do khác encoder có nhưng nhỏ: +0,010 theo quy tắc chốt trước (5 seed, KTC không chứa 0), +0,004 khi so hai bản ghép cùng cỡ (hậu kiểm, KTC chứa 0).
+- Theo quy tắc chốt trước ngày 29/11 (trước khi xem seed 3, 4), đại lượng Δ là +0,010 [+0,004; +0,024], qua quy tắc. Nhưng Δ so mức tăng của ghép cùng encoder với lần chạy may mắn hơn trong cặp; chênh lệch mốc này khoảng +0,009, đúng bằng phần Δ vượt quá phép so cùng cỡ.
+- **Trả lời thẳng:** chưa phân biệt được. So hai bản ghép cùng cỡ, KTC chứa cả 0 lẫn toàn bộ mức tăng. Nhóm báo cả đối chứng chốt trước và giải thích vì sao nó cho số lớn hơn.
 - Thêm: validation được rút theo seed nên hai seed cùng model train trên tập người nói hơi khác nhau. Đây là phân tích hậu kiểm. Mục 4.5.
 
 **10. Ghép với wav2vec2 tiếng Việt có tốt hơn ghép với tiếng Anh không?**

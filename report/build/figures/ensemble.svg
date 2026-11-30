@@ -60,5 +60,5 @@
   <text x="770.0" y="166.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">log p / T</text>
   <text x="745.0" y="212.0" font-size="15" fill="#4B5563" text-anchor="middle">T chọn trên fold khác; UA không đổi</text>
   <text x="450.0" y="310.0" font-size="16" fill="#4B5563" text-anchor="middle">Đối chứng (4.5): ghép 2 lần chạy của cùng wav2vec2-vi đã tăng +0,009 UA;</text>
-  <text x="450.0" y="334.0" font-size="16" fill="#4B5563" text-anchor="middle">khác encoder chỉ hơn thêm +0,004 (hậu kiểm) đến +0,010 (quy tắc chốt trước).</text>
+  <text x="450.0" y="334.0" font-size="16" fill="#4B5563" text-anchor="middle">ghép khác encoder chỉ hơn thêm +0,004, KTC chứa 0: chưa phân biệt được.</text>
 </svg>

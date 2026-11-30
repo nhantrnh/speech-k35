@@ -153,6 +153,23 @@
 \end{frame}
 
 % ======================================================================
+\begin{frame}{Câu chuyện của đồ án: tài liệu nói gì, ViSEC nói gì}
+\begin{ctab}\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\bfseries}p{2.6cm} L L@{}}
+\rowcolor{hcmusblue}\thead{Hướng (bài)} & \thead{Tài liệu thế giới báo} & \thead{Nhóm đo trên ViSEC, người nói mới} \\
+\midrule
+Cách đánh giá & Challenge chia theo người nói, test kín; số trên ViSEC chia theo câu, 1 lần chạy & Chia theo câu cao hơn \emphkey{+0,117} UA: hiệu ứng lớn nhất \\
+\rowcolor{BlueBg!45}Model cảm xúc (ExHuBERT) & Fine-tune trên 37 bộ cảm xúc giúp nhiều & Không hơn wav2vec2 tiếng Việt nhỏ hơn 7 lần (0,576 so với 0,592) \\
+Cao độ (PCM, Pitch-fusion) & Pitch-fusion +11 điểm trên ViSEC (chia theo câu) & Nhánh F0 thô: KTC chứa 0 \\
+\rowcolor{BlueBg!45}Ghép encoder (SAILER) & Thành phần tăng rõ nhất của đội dẫn đầu & +0,014, nhưng 2 lần chạy cùng model đã +0,009 \\
+Độ tin cậy & Không bài nào đo & Tự tin quá mức; ECE 0,178 → 0,090 sau hiệu chỉnh \\
+\bottomrule
+\end{tabularx}
+\end{ctab}
+\takeaway{Đánh giá đúng cách thì các kỹ thuật cho mức tăng nhỏ hơn nhiều so với cách báo cáo thường thấy; cách đánh giá đổi bức tranh nhiều nhất.}
+\end{frame}
+
+% ======================================================================
 \section{Mở đầu}
 \begin{frame}{ViSEC: nhỏ và lệch về speaker 0}
 \begin{columns}[c,onlytextwidth]
@@ -232,7 +249,7 @@ ExHuBERT & 4 mức thích nghi, mức cuối đúng công thức bài & 2.2 & 0,
 \rowcolor{BlueBg!45}SAILER, challenge & Chia theo người nói thay vì theo câu & 3a.3 & Theo câu cao hơn +0,117 UA gộp \\
 PCM, Pitch-fusion & Nhánh cao độ trên ExHuBERT, 3 biến thể & 3a.5 & KTC chứa 0 ở cả 3 \\
 \rowcolor{BlueBg!45}PCM, ExHuBERT & Encoder pretrain tiếng Việt so với tiếng Anh & 3a.6 & +0,044, thắng 5/5 fold \\
-SAILER & Ghép trung bình xác suất hai encoder & 4.5 & 0,606 ± 0,008; phần do khác encoder nhỏ (+0,004 đến +0,010) \\
+SAILER & Ghép trung bình xác suất hai encoder & 4.5 & 0,606 ± 0,008; chưa phân biệt được với tác dụng lấy trung bình \\
 \rowcolor{BlueBg!45}Cả 6 bài không đo & Hiệu chỉnh nhiệt độ [Guo 2017] & 4.6 & ECE 0,178 → 0,090 \\
 \bottomrule
 \end{tabularx}
@@ -295,12 +312,12 @@ wav2vec2-base tiếng Anh & 0,568 & -0,026 [-0,046; -0,009] & 0/5 \\
 \takeaway{Nhánh cao độ (F0 thô): KTC chứa 0 ở cả 3 biến thể. Pretrain 13.000 giờ tiếng Việt hơn 960 giờ tiếng Anh +0,044 (5/5 fold).}
 \end{frame}
 
-\begin{frame}{Ghép hai model: khác encoder giúp thêm, nhưng ít}
+\begin{frame}{Ghép hai model: hơn model đơn, nhưng chưa rõ do khác encoder}
 \fig[4.6cm]{ensemble.pdf}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.31\textwidth}\stat{0,606}{UA gộp, 3 seed (± 0,008)}\end{column}
-\begin{column}{0.31\textwidth}\stat{+0,010}{phần do khác encoder, quy tắc chốt trước (5 seed), KTC [+0,004; +0,024]}\end{column}
-\begin{column}{0.31\textwidth}\stat{\textcolor{riskred}{+0,004}}{so với ghép 2 seed wav2vec2-vi (hậu kiểm), KTC chứa 0}\end{column}
+\begin{column}{0.31\textwidth}\stat{+0,009}{chỉ ghép 2 lần chạy của cùng wav2vec2-vi (5 seed)}\end{column}
+\begin{column}{0.31\textwidth}\stat{\textcolor{riskred}{+0,004}}{bản ghép khác encoder so với ghép 2 lần chạy wav2vec2-vi, KTC [-0,004; +0,021]}\end{column}
 \end{columns}
 \end{frame}
 
@@ -344,21 +361,22 @@ ExHuBERT (layer norm) & 0,49 / 0,87 / 0,97 & \emphkey{1,000} & Truyền mask \\
 
 % ======================================================================
 \section{Kết luận}
-\begin{frame}{Kết luận}
-\begin{ctab}\renewcommand{\arraystretch}{1.25}
-\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{4.2cm} L@{}}
-\rowcolor{hcmusblue}\thead{Câu hỏi} & \thead{Trả lời} \\
+\begin{frame}{Kết luận: cách đánh giá quan trọng hơn mẹo kiến trúc}
+\begin{ctab}\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\bfseries}p{3.6cm} L@{}}
+\rowcolor{hcmusblue}\thead{Câu hỏi} & \thead{Trả lời (người nói mới)} \\
 \midrule
-Người nói mới đạt bao nhiêu? & Bản ghép 0,606 ± 0,008 UA gộp (3 seed); chia theo câu: 0,694 \\
-\rowcolor{BlueBg!45}Ghép hai model có giúp? & Hơn model đơn ở mọi seed; phần do khác encoder nhỏ (+0,004 đến +0,010) \\
-Cao độ có giúp? & Nhánh F0 thô, 4 epoch: không thấy cải thiện; chưa kết luận về vai trò của cao độ \\
-\rowcolor{BlueBg!45}Độ tin cậy? & Hiệu chỉnh nhiệt độ: ECE 0,178 → 0,090 \\
-App & 5 chế độ; ghép v1 + v2 tốt nhất trên 304 câu của 2 người nói (0,660, lạc quan vì chọn sau khi xem), chưa đo trên ghi âm thật \\
-\rowcolor{BlueBg!45}\textcolor{riskred}{Giới hạn} & Speaker 0 chiếm 42\%; phần lớn 1 seed; 2 ghi âm thật có nhãn \\
+Cách chia làm đổi điểm bao nhiêu? & Chia theo câu cao hơn +0,117 UA gộp (+0,062 khi bỏ speaker 0) \\
+\rowcolor{BlueBg!45}Model cảm xúc lớn có cần? & wav2vec2 tiếng Việt không kém ExHuBERT \\
+Cao độ có giúp? & Nhánh F0 thô không thấy cải thiện; chưa kết luận về vai trò của cao độ \\
+\rowcolor{BlueBg!45}Ghép hai model? & 0,606 ± 0,008, hơn model đơn ở mọi seed, nhưng chưa phân biệt được với tác dụng lấy trung bình \\
+Độ tin cậy? & Hiệu chỉnh nhiệt độ: ECE 0,178 → 0,090, UA không đổi \\
+\rowcolor{BlueBg!45}App & 5 chế độ; ghép v1 + v2 tốt nhất trên 304 câu của 2 người nói (0,660, lạc quan), chưa đo trên ghi âm thật \\
+\textcolor{riskred}{Giới hạn} & Speaker 0 chiếm 42\%; phần lớn 1 seed; 2 ghi âm thật có nhãn \\
 \bottomrule
 \end{tabularx}
 \end{ctab}
-\takeaway{Tiếp theo: kiểm chứng trên tiếng Thái, encoder tiếng Việt lớn hơn, tập ghi âm thật có nhãn cho app.}
+\takeaway{Tiếp theo: các ý tưởng rút từ tài liệu (mục 1.7: kiểm nhánh F0, adapter nhẹ, tách người nói), kiểm chứng trên tiếng Thái, tập ghi âm thật có nhãn.}
 \end{frame}
 
 \end{document}

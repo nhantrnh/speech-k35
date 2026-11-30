@@ -44,6 +44,12 @@ Tiếng Việt có hai đặc điểm làm bài toán khó hơn tiếng Anh:
 ![Hình 2. Đánh giá theo người nói: 5 fold, fold 0 chỉ gồm speaker 0; mỗi lượt train trên 4 fold, test trên fold còn lại.](build/figures/protocol.png)
 
 ## 0.4 Đóng góp của đồ án
+**Thông điệp chính.** Tài liệu thế giới (Phần 1) đi theo ba hướng để làm SER khi ít dữ liệu: model pretrain cho cảm xúc, đưa cao độ vào tường minh, và ghép nhiều encoder. Các số đã công bố trên ViSEC đều chia theo câu và chạy một lần. Nhóm đem ba hướng này sang tiếng Việt và đánh giá trên người nói chưa gặp, nhiều seed, có đối chứng. Kết quả: các kỹ thuật cho mức tăng nhỏ hơn nhiều so với cách báo cáo thường thấy, còn cách đánh giá làm thay đổi bức tranh nhiều nhất.
+- Chia theo câu cao hơn chia theo người nói +0,117 UA gộp: hiệu ứng lớn nhất trong đồ án (3a.3).
+- Nhánh cao độ (F0 thô) không thấy cải thiện (3a.5); encoder pretrain tiếng Việt không kém model cảm xúc lớn hơn khoảng 7 lần (3a.6, 4.5).
+- Ghép hai encoder hơn model đơn ở mọi seed, nhưng chưa phân biệt được với tác dụng của việc lấy trung bình hai model (4.5).
+- Model tự tin quá mức; hiệu chỉnh nhiệt độ sửa được phần lớn (4.6). Model tốt nhất trên ViSEC chưa chắc tốt nhất trên ghi âm thật (3b).
+
 **Kết quả chính** (đánh giá theo người nói; UA gộp trung bình 3 seed, trừ khi ghi khác):
 
 | Hệ thống hoặc câu hỏi | Kết quả | Mục |
@@ -63,7 +69,7 @@ Tiếng Việt có hai đặc điểm làm bài toán khó hơn tiếng Anh:
    - **Các cải tiến đều là kỹ thuật có sẵn:** lấy trung bình xác suất hai model, nhánh cao độ theo PCM [4], hiệu chỉnh nhiệt độ [24]. Đóng góp của nhóm là áp dụng và kiểm chứng chúng trên ViSEC theo người nói, có đối chứng và nhiều seed, không phải đề xuất phương pháp mới. Bảng tóm tắt ở mục 4.7.
    - **Con số chính của bản ghép ExHuBERT + wav2vec2 tiếng Việt là 0,606 ± 0,008 UA gộp** (3 seed, cách gộp frame đã sửa, 4.5). Số 1 seed (0,622 trung bình fold, 0,608 UA gộp; 3a.7) chỉ dùng để so trong Phần 3a. Ở 1 seed, bản ghép chỉ hơn model đơn mạnh hơn (wav2vec2-vi) +0,014 UA gộp, và KTC chứa 0.
    - Chạy lại với 3 seed (mục 4.5): bản ghép hơn model đơn mạnh hơn ở cả 3 seed (trung bình +0,014). Nhưng cùng so với một lần chạy wav2vec2-vi (5 seed), bản ghép khác encoder tăng +0,013, còn ghép hai lần chạy của **chính** wav2vec2-vi đã tăng +0,009.
-   - Phần do khác encoder vì vậy nhỏ, và độ lớn phụ thuộc mốc so: theo quy tắc chốt trước (Δ, 5 seed) là +0,010 [+0,004; +0,024], qua quy tắc; theo phép so hai bản ghép cùng cỡ (hậu kiểm) chỉ +0,004 [-0,004; +0,021], KTC chứa 0 (mục 4.5).
+   - So thẳng hai bản ghép cùng cỡ (hậu kiểm), bản ghép khác encoder chỉ hơn +0,004 [-0,004; +0,021]: KTC chứa cả 0 lẫn toàn bộ mức tăng, nên **chưa phân biệt được** phần do hai encoder khác nhau với tác dụng của việc lấy trung bình. Đối chứng chốt trước (Δ, 5 seed) qua quy tắc (+0,010 [+0,004; +0,024]), nhưng nó so với "model mạnh hơn trong cặp", một mốc bị lệch (mục 4.5).
    - Phát hiện phần đệm làm biểu diễn của câu ngắn khác đi (4.3). Khi sửa phần đệm và chạy 3 seed: ExHuBERT có xu hướng tăng, wav2vec2-vi đổi dấu theo seed (4.5).
    - **Cải tiến về độ tin cậy:** ExHuBERT tự tin quá mức. Hiệu chỉnh nhiệt độ [24], chọn T trên người nói khác, giảm ECE từ 0,178 xuống 0,090 và giảm số câu sai với độ tin cậy trên 0,8 từ 14,6% xuống 6,1% số câu, không đổi UA (4.6). Mới đo trên ViSEC, chưa đo trên ghi âm thật.
 
@@ -626,7 +632,7 @@ Bốn khối [4, Hình 1, tr. 2]:
 - **Không hợp ở điểm nào:** ViSEC chỉ có một nhãn mỗi câu, nên không học được phân bố phiếu; không có transcript, phải chạy ASR tiếng Việt (PhoWhisper → PhoBERT) trên giọng phim, lỗi ASR chưa đo được vì không có transcript chuẩn. Các lớp ViSEC khá cân (neutral 1.507, sad 1.079 câu), nên "lớp hiếm" ở đây là lớp yếu (happy) chứ không phải lớp ít mẫu.
 - **Nhóm đã lấy gì:**
   - **Chia theo người nói** như challenge: kết quả chia theo câu cao hơn +0,117 UA gộp (→ 3a.3).
-  - **Ensemble** – thành phần có mức tăng rõ nhất của SAILER và của 95% đội dẫn đầu: trung bình xác suất ExHuBERT + wav2vec2-vi đạt 0,606 ± 0,008 UA gộp (3 seed), hơn model đơn mạnh hơn +0,014 ở mọi seed. Phần do khác encoder nhỏ: +0,010 [+0,004; +0,024] theo quy tắc chốt trước (5 seed), chỉ +0,004 [-0,004; +0,021] khi so với bản ghép 2 seed của riêng wav2vec2-vi (→ 3a.7, 4.5). Tức phần lớn mức tăng do lấy trung bình hai model – điều bài SAILER cũng không tách.
+  - **Ensemble** – thành phần có mức tăng rõ nhất của SAILER và của 95% đội dẫn đầu: trung bình xác suất ExHuBERT + wav2vec2-vi đạt 0,606 ± 0,008 UA gộp (3 seed), hơn model đơn mạnh hơn +0,014 ở mọi seed. Nhưng so với bản ghép 2 seed của riêng wav2vec2-vi thì chỉ +0,004 [-0,004; +0,021] (→ 3a.7, 4.5): chưa phân biệt được phần do khác encoder với tác dụng lấy trung bình – điều bài SAILER cũng không tách.
   - **Ghép đặc trưng bằng nối vector + MLP**, như cách SAILER ghép giọng nói và văn bản: không hơn trung bình xác suất (-0,001 / +0,006 / -0,016, → 4.5).
 - **Hướng mở cho nhóm (→ 1.7):** nhánh văn bản qua ASR, nhãn phụ giới tính và vùng miền, metric validation riêng cho lớp yếu (ý tưởng 7).
 
@@ -785,7 +791,7 @@ Bảng dưới nối mỗi quan sát từ tài liệu với ý tưởng nhóm r�
 | [4] Nhánh F0 + cross-attention; [8] +11 điểm trên ViSEC khi chia theo câu | Nhánh cao độ trên ExHuBERT, 3 biến thể | 3a.5 | -0,003 [-0,013; +0,010], -0,002 [-0,016; +0,013], +0,005 [-0,005; +0,023] UA gộp; cả ba KTC chứa 0 | Kiểm nhánh có dùng F0 không; tách thanh điệu; thử trên wav2vec2-vi (ý tưởng 2) |
 | [2] Nghe ngữ điệu tốt hơn (25,71 → 75,11) nhưng accuracy chỉ +1,8 (tác dụng gộp, gồm cả mẫu lập luận khởi động và dữ liệu văn bản, ASR) | Không giả định cao độ giúp; đo trực tiếp | 3a.5 | Như dòng trên (KTC đều chứa 0). Phép đo độc lập với [2]; [2] không có biến thể bỏ SFT ngữ điệu để so | Tác vụ phụ về ngữ điệu, rẻ hơn LLM (ý tưởng 4) |
 | [4] Khớp ngôn ngữ pretrain đổi cách nhúng tốt nhất; [1] lẫn lộn trên bộ thanh điệu; [6] chỉ pretrain tiếng Anh | Encoder pretrain tiếng Việt so với tiếng Anh, cùng kiến trúc | 3a.6, 4.5 | wav2vec2-vi - wav2vec2-en: +0,044 [+0,008; +0,062], thắng 5/5 fold. wav2vec2-vi - ExHuBERT: +0,030 / +0,018 / +0,000 (3 seed) | Chưa tách ngôn ngữ khỏi lượng dữ liệu pretrain; encoder tiếng Việt lớn hơn (5.3) |
-| [5], [7] Ensemble là thành phần tăng rõ nhất; 95% đội dẫn đầu dùng | Trung bình xác suất ExHuBERT + wav2vec2-vi | 3a.7, 4.5 | 0,606 ± 0,008 UA gộp (3 seed); +0,014 so với model đơn mạnh hơn, dương ở mọi seed. Phần do khác encoder: +0,010 [+0,004; +0,024] theo quy tắc chốt trước (5 seed), +0,004 [-0,004; +0,021] khi so hai bản ghép cùng cỡ | Khác encoder giúp thêm ít; độ lớn còn phụ thuộc mốc so |
+| [5], [7] Ensemble là thành phần tăng rõ nhất; 95% đội dẫn đầu dùng | Trung bình xác suất ExHuBERT + wav2vec2-vi | 3a.7, 4.5 | 0,606 ± 0,008 UA gộp (3 seed); +0,014 so với model đơn mạnh hơn, dương ở mọi seed. So hai bản ghép cùng cỡ: +0,004 [-0,004; +0,021] | Chưa phân biệt được với tác dụng lấy trung bình; cần đối chứng chốt trước trên bộ dữ liệu khác |
 | [5] Ghép hai nhánh bằng nối vector rồi MLP | Ghép đặc trưng hai encoder | 4.5 | Không hơn trung bình xác suất: -0,001 / +0,006 / -0,016 | Không làm tiếp |
 | [1] Model zero-shot với 6 ô kích động × cảm xúc; dữ liệu train phần lớn 0–5 giây | E1: giọng đọc trung tính có bị xem là kích động? | 3a.4 | Nguyên câu 2–4%, đoạn 3 giây 13–27% (FLEURS); ở 3 giây tiếng Việt - tiếng Anh +0,10 [+0,04; +0,16], nguyên câu +0,004 [-0,015; +0,022] | Ngôn ngữ còn lẫn với người đọc; chưa phải bằng chứng về thanh điệu |
 | Cả 6 bài không đo calibration; kỹ thuật lấy từ [24] | Hiệu chỉnh nhiệt độ, chọn T trên người nói khác | 4.6 | ECE 0,178 → 0,090; sai với độ tin cậy > 0,8: 14,6% → 6,1% số câu; UA không đổi | Chưa đo trên ghi âm thật (5.3) |
@@ -1018,7 +1024,7 @@ Cùng công thức fine-tune ExHuBERT, chỉ đổi cách chia (Hình 5):
   - Nhưng khi chạy 3 seed với cách gộp frame đã sửa (mục 4.5), hai cặp tăng tương đương nhau (+0,014 và +0,012 so với model tốt hơn). Vì vậy chênh lệch giữa hai cặp ở 1 seed có thể chỉ là nhiễu.
 - **Còn thiếu ở bản 1 seed:**
   - Chưa có đối chứng ghép hai lần chạy (hai seed) của **cùng** một model. Thiếu nó thì không phân biệt được "hai model bổ sung cho nhau" với "trung bình hai lần chạy giảm nhiễu".
-  - Mục 4.5 bổ sung đối chứng này. Kết quả: ghép hai lần chạy của cùng wav2vec2-vi đã tăng gần ngang ghép khác encoder. Phần do khác encoder nhỏ: +0,010 theo quy tắc chốt trước (Δ, 5 seed, KTC không chứa 0), nhưng chỉ +0,004 khi so hai bản ghép cùng cỡ (hậu kiểm, KTC chứa 0).
+  - Mục 4.5 bổ sung đối chứng này. Kết quả: ghép hai lần chạy của cùng wav2vec2-vi đã tăng gần ngang ghép khác encoder. So hai bản ghép cùng cỡ thì chưa phân biệt được (+0,004, KTC chứa 0); đối chứng chốt trước cho +0,010 nhưng dùng mốc bị lệch (4.5).
 - **Lưu ý:** quyết định ghép hai model này được đưa ra sau khi đã thấy kết quả từng model, nên đây là phân tích hậu kiểm, không phải giả thuyết đặt trước. Phép đối chứng với wav2vec2-en cũng được tính sau.
 
 ## 3a.8 Tóm tắt ablation
@@ -1031,7 +1037,7 @@ Cùng công thức fine-tune ExHuBERT, chỉ đổi cách chia (Hình 5):
 | Model zero-shot có nghe giọng đọc thành "kích động"? | Có, nhất là đoạn ngắn 3 giây; chênh lệch giữa các ngôn ngữ chỉ có ở đoạn ngắn, chưa chứng minh được do thanh điệu | E1 (3a.4) |
 | Thêm nhánh cao độ (F0 thô, 4 epoch) có giúp? | Không thấy cải thiện (KTC chứa 0). Chưa tách cao độ do thanh điệu, chưa loại trừ khả năng nhánh này chưa học đủ, nên không kết luận được về vai trò của cao độ | 3a.5 |
 | Pretrain 13.000 giờ tiếng Việt có giúp? | Có, +0,044 UA gộp so với 960 giờ tiếng Anh; chưa tách được riêng tác dụng của ngôn ngữ | 3a.6 |
-| Ghép model có giúp? | Ở 1 seed: +0,032 so với ExHuBERT nhưng chỉ +0,014 (KTC chứa 0) so với wav2vec2-vi. Hơn model đơn ở mọi seed. Phần do khác encoder nhỏ: +0,010 theo quy tắc chốt trước (5 seed), +0,004 (KTC chứa 0) khi so hai bản ghép cùng cỡ | 3a.7, 4.5 |
+| Ghép model có giúp? | Ở 1 seed: +0,032 so với ExHuBERT nhưng chỉ +0,014 (KTC chứa 0) so với wav2vec2-vi. Hơn model đơn ở mọi seed, nhưng chưa phân biệt được với tác dụng lấy trung bình: so hai bản ghép cùng cỡ chỉ +0,004 (KTC chứa 0) | 3a.7, 4.5 |
 
 ---
 
@@ -1323,12 +1329,12 @@ Sau ngày nộp, nhóm chạy các cải tiến đề xuất ở bản đầu v�
 
 ![Hình 11. Chênh lệch UA gộp theo seed, KTC 95% theo người nói, trên ba góc nhìn. Từ trên xuống: sửa phần đệm ExHuBERT; sửa phần đệm wav2vec2-vi; bản ghép - model đơn mạnh hơn; ghép đặc trưng - đầu MLP một encoder; ghép đặc trưng - trung bình xác suất.](build/figures/seeds.png)
 
-- **Ghép ExHuBERT với wav2vec2-vi hơn model đơn mạnh hơn** +0,014 UA gộp (trung bình 3 seed), dương ở mọi seed. **Nhưng phần lớn mức tăng có thể chỉ do lấy trung bình hai model; phần do hai encoder khác nhau nhỏ, và độ lớn phụ thuộc mốc so:**
+- **Ghép ExHuBERT với wav2vec2-vi hơn model đơn mạnh hơn** +0,014 UA gộp (trung bình 3 seed), dương ở mọi seed. **Nhưng chưa phân biệt được phần do hai encoder khác nhau với tác dụng của việc lấy trung bình hai model:**
   - So với "lần chạy tốt hơn", ghép hai lần chạy cùng encoder trông như không tăng (khoảng 0). Mốc này bị lệch: khi hai lần chạy ngang nhau, lần tốt hơn chỉ là lần may mắn hơn (với wav2vec2-vi, cao hơn trung bình khoảng +0,009), nên mức tăng của ghép cùng encoder bị kéo xuống.
   - So thẳng hai bản ghép cùng cỡ (5 seed, hậu kiểm): ghép 2 seed wav2vec2-vi đã tăng +0,009 so với một lần chạy; bản ghép khác encoder chỉ hơn bản ghép 2 seed đó +0,004 [-0,004; +0,021] (bỏ speaker 0: +0,010 [-0,001; +0,022]).
-  - Vậy phần lớn mức tăng có thể chỉ là tác dụng của việc lấy trung bình hai model; theo phép so này, phần do khác encoder nhỏ và chưa phân biệt được với 0.
-- **Quy tắc chốt trước với 5 seed.** Trước khi xem seed 3 và 4, nhóm chốt một đại lượng: Δ = trung bình mức tăng khi ghép khác encoder (5 seed) trừ trung bình mức tăng khi ghép hai seed của cùng encoder (20 cặp), cả hai so với model mạnh hơn trong cặp. Kết quả Δ = +0,010 [+0,004; +0,024]; bỏ speaker 0: +0,016 [+0,007; +0,025]; fold 0, 2, 3, 4: +0,012 [+0,007; +0,025]. Theo quy tắc đã chốt, **ghép khác encoder bổ sung hơn ghép cùng encoder**. Ghép khác encoder nhưng khác seed (hậu kiểm, so ngang hàng hơn) cho kết quả tương tự: +0,012 [+0,005; +0,025].
-- **Hai phép so cho độ lớn khác nhau.** Δ dùng mốc "model mạnh hơn trong cặp", mốc bị lệch như đã nói ở trên, nên làm ghép khác encoder trông tốt hơn. Phép so hai bản ghép cùng cỡ không có lệch này nhưng là hậu kiểm, và KTC chứa 0. Kết luận của nhóm: khác encoder có giúp thêm, nhưng ít, khoảng +0,004 đến +0,010 UA gộp; độ lớn chưa chắc chắn.
+  - KTC chứa cả 0 lẫn toàn bộ mức tăng +0,013: phần do khác encoder có thể bằng 0, cũng có thể là toàn bộ. Bỏ speaker 0 thì nghiêng về dương (+0,010 [-0,001; +0,022]) nhưng vẫn chứa 0.
+- **Quy tắc chốt trước với 5 seed.** Trước khi xem seed 3 và 4, nhóm chốt một đại lượng: Δ = trung bình mức tăng khi ghép khác encoder (5 seed) trừ trung bình mức tăng khi ghép hai seed của cùng encoder (20 cặp), cả hai so với model mạnh hơn trong cặp. Kết quả Δ = +0,010 [+0,004; +0,024]; bỏ speaker 0: +0,016 [+0,007; +0,025]; fold 0, 2, 3, 4: +0,012 [+0,007; +0,025]. Theo đúng quy tắc đã chốt, kết luận là "ghép khác encoder bổ sung hơn ghép cùng encoder"; nhóm báo nguyên kết luận này. Ghép khác encoder nhưng khác seed (hậu kiểm, so ngang hàng hơn) cho kết quả tương tự: +0,012 [+0,005; +0,025].
+- **Vì sao hai phép so khác nhau.** Δ so mức tăng của ghép cùng encoder với lần chạy may mắn hơn trong cặp, còn mức tăng của ghép khác encoder thì so với một lần chạy bình thường của wav2vec2-vi. Chênh lệch giữa hai mốc này khoảng +0,009, đúng bằng phần Δ vượt quá phép so cùng cỡ. Phép so hai bản ghép cùng cỡ không có lệch này nhưng là hậu kiểm. **Kết luận của nhóm:** bản ghép hơn model đơn, nhưng chưa phân biệt được phần do hai encoder khác nhau với tác dụng của việc lấy trung bình.
 - **Với cặp ExHuBERT + wav2vec2-en thì chưa tách được:** ghép hai lần chạy của wav2vec2-en đã tăng tương đương (+0,012). wav2vec2-en là model yếu nhất và các lần chạy của nó bất đồng nhiều nhất (26–30% số câu), nên lấy trung bình có lợi hơn.
 - **Giới hạn của đối chứng:** nó được tính sau khi đã có kết quả (hậu kiểm), và mốc "lần chạy tốt hơn" được chọn theo UA test, nên kéo mức tăng của ghép cùng encoder xuống và làm ghép khác encoder trông tốt hơn thực tế.
 - **Đối chứng chưa ngang hàng, và cách kiểm lại.** Code train chọn người nói validation theo seed, nên hai seed của cùng một model bị bỏ ra những nhóm người nói khác nhau (16–21 người, 4–16% số câu train), tức là train trên hai tập hơi khác nhau. Trong khi đó, bản ghép khác encoder cùng seed dùng chung một tập train. Để so ngang hàng, nhóm ghép thêm ExHuBERT seed s với wav2vec2 seed s' khác:
@@ -1368,7 +1374,7 @@ Mọi cải tiến đều là kỹ thuật có sẵn, áp dụng lên ExHuBERT t
 |-------------|----|-----------------------------|--------------|
 | Nhánh cao độ (PCM [4]) | UA | -0,003 đến +0,005, KTC chứa 0 (1 seed; 3a.5) | Không cải thiện |
 | Thay bằng wav2vec2-vi [17] | UA | +0,030 / +0,018 / +0,000 (3 seed; 4.5) | Không kém; chưa tách khỏi số epoch (9 so với 4) |
-| Ghép trung bình xác suất ExHuBERT + wav2vec2-vi | UA | 0,606 ± 0,008 UA gộp; +0,014 so với model đơn mạnh hơn, dương ở mọi seed. Phần do khác encoder: +0,010 [+0,004; +0,024] theo quy tắc chốt trước, +0,004 [-0,004; +0,021] khi so hai bản ghép cùng cỡ (4.5) | Hơn model đơn; phần do khác encoder nhỏ, độ lớn chưa chắc |
+| Ghép trung bình xác suất ExHuBERT + wav2vec2-vi | UA | 0,606 ± 0,008 UA gộp; +0,014 so với model đơn mạnh hơn, dương ở mọi seed. So hai bản ghép cùng cỡ: +0,004 [-0,004; +0,021]; đối chứng chốt trước +0,010 nhưng mốc bị lệch (4.5) | Hơn model đơn; chưa phân biệt được với tác dụng lấy trung bình |
 | Sửa phần đệm | UA | ExHuBERT +0,004 / +0,012 / +0,018; wav2vec2-vi đổi dấu (4.5) | Chưa qua quy tắc |
 | Ghép đặc trưng, trung bình có trọng số, stacking, router | UA | Không hơn trung bình xác suất (4.5) | Không dùng |
 | Hiệu chỉnh nhiệt độ [24] | Độ tin cậy | ECE 0,178 → 0,090; sai với độ tin cậy > 0,8: 14,6% → 6,1% (1 seed; 4.6) | Có tác dụng trên ViSEC; chưa thử trên ghi âm thật |
@@ -1380,7 +1386,7 @@ Mọi cải tiến đều là kỹ thuật có sẵn, áp dụng lên ExHuBERT t
 ## 5.1 Thảo luận
 - **Đánh giá theo người nói thay đổi bức tranh.** Chia theo người nói là cách đánh giá chuẩn ở các bộ như MSP-Podcast [7] và IEMOCAP (chia theo session) [11]; đóng góp của nhóm chỉ là áp dụng nó cho ViSEC và đo mức chênh. Các số đã công bố trên ViSEC đều chia theo câu hoặc không nói rõ cách chia. Với ExHuBERT, chia theo câu cao hơn +0,117 UA gộp, và vẫn còn +0,062 khi bỏ speaker 0 (3a.3). Vì vậy so sánh với các bài trước chỉ nên dùng kết quả chia theo câu của nhóm (0,694).
 - **Một seed là không đủ cho các hiệu ứng cỡ 1–2 điểm.** Ở seed 42, bản ghép hơn wav2vec2-vi chỉ +0,003; ở seed 2 là +0,022. KTC bootstrap theo người nói của một seed không thể hiện độ dao động này (4.5).
-- **Model pretrain tiếng Việt không kém model hướng cảm xúc trên ViSEC:** ngang nhau ở 1 seed; với 3 seed, hơn ở 2 seed và gần như hoà ở seed còn lại, dù ExHuBERT lớn hơn khoảng 7 lần và đã học cảm xúc trên 37 bộ dữ liệu. Ghép hai model này hơn model đơn ít (+0,014) nhưng ổn định qua các seed; phần do khác encoder nhỏ: +0,010 theo quy tắc chốt trước, +0,004 (KTC chứa 0) khi so với bản ghép 2 seed của riêng wav2vec2-vi.
+- **Model pretrain tiếng Việt không kém model hướng cảm xúc trên ViSEC:** ngang nhau ở 1 seed; với 3 seed, hơn ở 2 seed và gần như hoà ở seed còn lại, dù ExHuBERT lớn hơn khoảng 7 lần và đã học cảm xúc trên 37 bộ dữ liệu. Ghép hai model này hơn model đơn ít (+0,014) nhưng ổn định qua các seed; tuy nhiên so với bản ghép 2 seed của riêng wav2vec2-vi thì chỉ +0,004 (KTC chứa 0), nên chưa phân biệt được với tác dụng lấy trung bình.
 - **App:** model có UA cao hơn trên ViSEC (v2) chưa chắc tốt hơn trên giọng thu thật. Nhóm mới có 2 ghi âm có nhãn nên chưa kết luận được (3b).
 
 ## 5.2 Giới hạn
