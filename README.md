@@ -68,6 +68,8 @@ python scripts/23_app_padding.py              # app: đệm hay không đệm c�
 python scripts/measure_short_ua.py            # như trên, so với cách đệm lúc train (CPU, cần .pt)
 python scripts/24_app_recordings.py "happy=/đường/dẫn/75.mp3" ...  # app: chấm ghi âm thật (CPU, cần .pt; file ghi âm không có trong repo)
 python scripts/test_pooling.py                # 17 test CPU cho cách gộp frame có mask
+python scripts/34_report_recheck.py           # tính lại mọi số của Phần 4 báo cáo -> results/report_recheck.md (CPU)
+python scripts/51_report_calibration_v1.py    # hiệu chỉnh nhiệt độ (4.6), v1 trên 304 câu (3b.6) -> results/report_calibration_v1.md (CPU, cần embedding của script 02)
 python app.py                                 # mở http://127.0.0.1:7860
 ```
 
@@ -75,7 +77,7 @@ Hướng dẫn chạy ExHuBERT (máy cá nhân hoặc Kaggle): [code/EXHUBERT.md
 
 - **Script cần GPU** (thực tế chạy trên Kaggle T4): 12, 14, 17, 18, 19. Các script còn lại trong danh sách trên chạy được trên CPU. Script 17 và 19 nên chạy **mỗi fold một tiến trình** (`FOLDS=0`, `FOLDS=1`, …), chạy liền 5 fold trong một tiến trình dễ hết bộ nhớ GPU.
 - **Tạo lại model v2 của app:** `FINAL=1 EPOCHS=3 python scripts/17_finetune_exhubert.py` train trên mọi người nói trừ speaker 2 và 15, giữ epoch cuối, ghi trọng số các phần đã train (fp16) vào `code/models/exhubert_finetuned.pt` (đổi chỗ ghi bằng `SAVE`). File tự train sẽ khác MD5 của bản trên Drive.
-- Script 25 trở đi phục vụ paper ([paper/](paper/)), không cần cho đồ án; xem mục "Paper" ở dưới.
+- Script 25 trở đi phục vụ paper ([paper/](paper/)), không cần cho đồ án, trừ 34 và 51 (số liệu của báo cáo); xem mục "Paper" ở dưới.
 - **Biến môi trường của script 17/19:** `FOLDS` (mặc định 0,1,2,3,4), `SPLIT=speaker|utt`, `EPOCHS`, `BATCH`, `LR`, `POOL=mean|masked_mean|attn`, `PITCH=none|linear|cnn` và `PITCH_NORM=utt|spk` (chỉ script 17), `FINAL=1` (train model cho app, bỏ speaker 2 và 15), `SAVE_FOLDS` (lưu trọng số từng fold), `KEEP=best|last` (giữ epoch có UA validation cao nhất, hoặc epoch cuối theo protocol của paper), `SEED` (mặc định 42), `LIMIT` (chạy thử nhỏ). Mô tả đầy đủ ở docstring đầu mỗi script.
 
 App chỉ cần `code/models/` và `code/examples/` (đã có trong repo), không cần chạy các script trước. Chế độ v2 cần thêm `code/models/exhubert_finetuned.pt` (674 MB, không có trong git). Link Drive của file được gửi trong nhóm chat; giảng viên nhận link riêng từ nhóm. Có ba cách lấy file: tải tay rồi đặt vào `code/models/`; chạy `EXHUBERT_DRIVE_ID=<id trong link> python app.py`, khi đó app tự tải ở lần đầu và kiểm tra MD5; hoặc tự train lại (script 17, ở trên). **Thiếu file thì app vẫn chạy, chỉ có hai chế độ v1** (4 cảm xúc và angry / không angry); chế độ v2 bị ẩn.
@@ -130,7 +132,7 @@ UA trung bình ± độ lệch chuẩn theo fold. Bảng so sánh theo cặp có
 | **Ghép ExHuBERT + wav2vec2 tiếng Việt** (trung bình xác suất) | **62,2 ± 5,0** |
 | ExHuBERT fine-tune, **chia theo câu** (như các bài đã công bố) | 69,4 ± 2,6 |
 
-Bảng trên là 1 seed. Với 5 seed và so công bằng giữa hai bản ghép cùng cỡ, bản ghép ExHuBERT + wav2vec2-vi chỉ hơn bản ghép 2 seed của riêng wav2vec2-vi +0,003 [−0,004; +0,021] UA gộp ([ensemble_vs_ensemble.md](code/results/ensemble_vs_ensemble.md)); xem mục 4.5 của báo cáo và [paper/draft.md](paper/draft.md).
+Bảng trên là 1 seed. Với 5 seed và so công bằng giữa hai bản ghép cùng cỡ, bản ghép ExHuBERT + wav2vec2-vi chỉ hơn bản ghép 2 seed của riêng wav2vec2-vi +0,004 [−0,004; +0,021] UA gộp ([ensemble_vs_ensemble.md](code/results/ensemble_vs_ensemble.md)); xem mục 4.5 của báo cáo và [paper/draft.md](paper/draft.md).
 
 Bài toán nhị phân angry / không angry (chế độ phụ của app): script 04 cho UA 69,4 ± 6,2 (C = 1, không cân bằng lớp; [cv_predictions.csv](code/results/cv_predictions.csv)).
 

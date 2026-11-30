@@ -1,6 +1,6 @@
 # Câu hỏi vấn đáp dự kiến
 
-Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả lời ngắn, kèm mục trong [report_full.pdf](report_full.pdf) để mở ra khi cần. Số liệu theo **bản sửa 30/11/2026**. Các câu đánh dấu ★ là câu mà 5 lượt chấm thử (vai giảng viên, 29/11) đều hỏi.
+Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả lời ngắn, kèm mục trong [report_full.pdf](report_full.pdf) để mở ra khi cần. Số liệu theo **bản sửa 30/11/2026**; câu 24–30 thêm sau lượt rà ngày 30/11. Các câu đánh dấu ★ là câu mà 5 lượt chấm thử (vai giảng viên, 29/11) đều hỏi.
 
 ## Dữ liệu và cách đánh giá
 
@@ -17,7 +17,7 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 
 **3. Vì sao số của nhóm (0,60) thấp hơn các bài đã công bố (72–77)?**
 - Các bài đó chia theo câu hoặc không nói rõ cách chia. Khi chia theo câu giống họ, nhóm đạt 0,694.
-- Phần còn chênh có thể do họ fine-tune toàn bộ model tới 30 epoch; nhóm chỉ train phần mở rộng của ExHuBERT tối đa 4 epoch. Không cùng fold, không cùng seed nên chênh dưới khoảng 2 điểm không đủ để so.
+- Chia theo câu, 0,694 vẫn thấp hơn 72,7 (Pitch-fusion) và 77,4 (EmoDim) khoảng 3–8 điểm. Phần còn chênh có thể do họ fine-tune toàn bộ model tới 30 epoch; nhóm chỉ train phần mở rộng của ExHuBERT tối đa 4 epoch. Khác fold, khác seed, khác model nên không kết luận được bên nào tốt hơn; chỉ nói được là cách chia giải thích phần lớn khoảng cách (+0,099 theo trung bình fold).
 - Mục 1.6, 3a.3, 5.2.
 
 **4. UA trung bình fold và UA gộp khác nhau thế nào?**
@@ -71,6 +71,7 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 - Pitch-fusion chia 80/10/10 theo câu và dùng model nền khác; nhóm chia theo người nói, gắn cao độ vào ExHuBERT. Hai kết quả không so trực tiếp được.
 - Nhóm chưa kiểm module có thật sự dùng cao độ không (ví dụ xáo trộn F0 lúc test) và chưa train lâu hơn 4 epoch, nên "không cải thiện" chưa loại trừ khả năng nhánh này chưa học đủ.
 - Bản tốt nhất chuẩn hoá cao độ theo người nói bằng toàn bộ âm thanh người nói test (không nhãn): transductive.
+- Nói đúng mức: với cách gắn cao độ đã thử, trong 4 epoch, không thấy tăng. Chưa nói được cao độ vô ích với tiếng Việt, vì chưa tách cao độ do thanh điệu khỏi cao độ do cảm xúc.
 - Mục 1.6, 1.7, 3a.5.
 
 **14. E1 có chứng minh thanh điệu làm model nghe thành "kích động" không?**
@@ -114,8 +115,9 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 **21. Vì sao app mặc định emotion2vec (v1) mà không phải ExHuBERT (v2), model có UA cao hơn?**
 - Bằng chứng yếu: trên 2 ghi âm thật có nhãn, v2 sai cả 2 và rất tự tin; v1 đúng câu 76, còn câu 75 gần như hoà (happy 0,281, neutral 0,267, sad 0,260). Nhãn chưa được người thứ hai kiểm.
 - Giải thích khả dĩ, chưa kiểm: v2 giữ nguyên 24 tầng gốc nhưng train 24 tầng mở rộng trên ViSEC, đủ lớn để học cả đặc điểm riêng của ViSEC; v1 chỉ học một bộ phân loại tuyến tính.
-- Chưa so v1 với v2 trên 304 câu của speaker 2 và 15.
-- Mục 3b.2, 3b.6.
+- Trên 304 câu ViSEC của speaker 2 và 15 (app chưa thấy): v2 hơn v1 (UA 0,616 so với 0,540), nhưng sai mà rất chắc chắn ở 9,5% số câu, v1 chỉ 1,3%. Cùng kiểu lỗi với ghi âm thật.
+- Hiệu chỉnh nhiệt độ (T = 2,23) đưa số câu sai mà rất chắc chắn của v2 trên 304 câu này về 0% (kiểm tra sơ bộ, app chưa áp dụng).
+- Mục 3b.2, 3b.6, 4.6.
 
 **22. ★ Demo: im lặng hay tiếng quạt thì app ra gì?**
 - Sau khi sửa (29/11): không có cửa sổ nào đạt ngưỡng tuyệt đối thì app báo "Không phát hiện tiếng nói". Tab thời gian thực không chấm những giây đầu chỉ có tiếng ồn nhỏ.
@@ -126,6 +128,44 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 - Bảng kết quả là model đánh giá 5 fold (tối đa 4 epoch, chọn epoch theo validation).
 - Model app train trên mọi người nói trừ speaker 2 và 15 (4.920 câu), 3 epoch, không có validation, giữ epoch cuối.
 - Mục 3b.2.
+
+## Câu hỏi bổ sung (rà ngày 30/11)
+
+**24. ★ Phần 4 rốt cuộc cải tiến được gì cho ExHuBERT?**
+- Về UA, chưa có cải tiến nào được chứng minh: nhánh cao độ ≈ 0 (3a.5); thay bằng wav2vec2-vi là đổi model và chỉ nói được là "không kém" (4.5); bản ghép hơn model đơn +0,014 qua 3 seed, nhưng chưa tách được khỏi tác dụng của việc lấy trung bình hai model (4.5).
+- Cải tiến đo được là **độ tin cậy**: hiệu chỉnh nhiệt độ, chọn T trên người nói khác, giảm ECE của ExHuBERT 0,178 → 0,090 và số câu sai với độ tin cậy > 0,8 từ 14,6% xuống 6,1%; UA không đổi. Đây đúng là lỗi khiến app không dùng v2 làm mặc định.
+- Mục 4.5, 4.6.
+
+**25. Chia theo câu thì các câu cùng một clip hay cùng cảnh có bị lộ sang tập test không?**
+- Có thể. ViSEC không có mã clip hay mã cảnh trong metadata (chỉ có mã người nói, giới tính, vùng miền), nên nhóm không kiểm được.
+- Vì vậy mức +0,062 (bỏ speaker 0) có thể gồm cả lộ theo người nói lẫn lộ theo cảnh. Chia theo người nói không khử được lộ theo cảnh nếu một cảnh có nhiều người nói.
+- Mục 3a.3.
+
+**26. Speaker 0 chiếm 42% số câu. Bootstrap theo người nói khi đó đo được gì?**
+- Mỗi lần rút 147 người nói có hoàn lại, xác suất speaker 0 không được rút là (146/147)^147 ≈ 0,37. Vậy khoảng 37% số lần rút không có speaker 0, các lần khác có thể có nó 2–3 lần, nên UA gộp nhảy mạnh và KTC rộng.
+- KTC vì vậy phần lớn phản ánh độ bất định do speaker 0. Đó là lý do nhóm báo thêm số khi bỏ speaker 0 và khi bỏ fold 1, và ở 4.5 dùng quy tắc theo dấu qua các seed thay vì KTC.
+- Mục 0.3, 4.5.
+
+**27. Vì sao chưa kiểm speaker 0 là một người hay nhiều người?**
+- Chưa làm. Cách kiểm: trích speaker embedding (ví dụ ECAPA) cho 2.217 câu rồi gom cụm, hoặc nghe thử một mẫu.
+- Mã người nói còn chỗ khác lạ: speaker 25 và 63 mang cả hai nhãn giới tính; speaker 15, 26, 28, 34, 38, 113 mang nhiều vùng miền. Chia theo người nói chỉ sạch khi mã người nói đúng.
+- Mục 0.2, 5.2.
+
+**28. "wav2vec2-vi hơn ExHuBERT" có phải chỉ do train nhiều epoch hơn?**
+- Không loại trừ được. Ở 4.5, wav2vec2 train 9 epoch, ExHuBERT 4. Chênh lệch dương ở cả 5 seed (+0,030 / +0,018 / +0,000 / +0,031 / +0,021) nhưng KTC từng seed chứa 0 trừ seed 3, và seed 2 chỉ +0,0002.
+- Nói đúng mức: model pretrain tiếng Việt **không kém** model hướng cảm xúc trên ViSEC.
+- Mục 3a.6, 4.5.
+
+**29. Phần 1: quy tắc chọn bài có khách quan không?**
+- Hạng venue và năm là tiêu chí khách quan. Hai bài phần A chọn theo bằng chứng ngoài (hướng của đội dẫn đầu Interspeech 2025 Challenge, hướng tăng nhanh). Ba bài phần B chọn theo điểm P + A + R viết trước khi tính, có script tính lại (`literature/scripts/08_score_directions.py`).
+- Điểm yếu tự nhận: R (hướng có nhắm vào lỗi đã thấy trên ViSEC hay không) được gán sau khi nhóm đã thấy lỗi, và nhiều hướng có A = R = 1 nên thứ hạng giữa chúng chủ yếu do P.
+- EmoDim không có toàn văn mở; nhóm chỉ phân tích ở mức thông tin công khai và ghi rõ điều đó.
+- Mục 1.1–1.3, 1.6.
+
+**30. Vì sao app v1 dùng tầng cuối (UA 0,502) mà không dùng trung bình 8 tầng (0,529)?**
+- Trung bình 8 tầng được chọn sau khi nhìn kết quả trên chính các fold test, và mức chênh nhỏ hơn độ lệch chuẩn theo fold, nên chưa chắc nó tốt hơn (3a.1).
+- Tầng cuối là đầu ra mặc định của emotion2vec, giữ app đơn giản. Đổi sang trung bình 8 tầng là việc dễ nếu muốn, nhưng cần chọn tầng bằng cross-validation lồng nhau trước.
+- Mục 2.1, 3a.1, 3b.2.
 
 ## Giới hạn (nên tự nói trước khi bị hỏi)
 

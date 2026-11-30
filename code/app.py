@@ -106,7 +106,7 @@ DISPLAY = {"angry": "angry", "happy": "happy", "neutral": "neutral", "sad": "sad
 _encoder = AutoModel(model="iic/emotion2vec_plus_base", disable_update=True).model.eval()
 _classifiers = {mode: joblib.load(os.path.join(ROOT, "models", f))
                 for mode, (kind, f, _, _) in MODES.items() if kind == "e2v"}
-_exhubert = {}  # loaded on first use: the base model is ~1.3 GB
+_exhubert = {}  # loaded on first use: the base checkpoint is ~2.7 GB
 
 
 def exhubert():
