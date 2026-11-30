@@ -1,6 +1,8 @@
-# Cập nhật tiến độ: 25/11/2026
+# Cập nhật tiến độ: 30/11/2026
 
-**Đã nộp đồ án ngày 15/11/2026.** Bản nộp: báo cáo [report/report_full.pdf](report/report_full.pdf), slide [report/slides.pdf](report/slides.pdf). Câu hỏi vấn đáp dự kiến: [report/QA_van_dap.md](report/QA_van_dap.md). Sau ngày nộp, repo chỉ có các sửa nhỏ trong báo cáo (lý do ghép model ở 3a.7) và dọn README.
+**Đồ án:** nộp lần đầu 15/11/2026 (tag `submitted-2026-11-15`). **Bản sửa 30/11/2026** (tag `report-2026-11-30`): báo cáo [report/report_full.pdf](report/report_full.pdf), slide [report/slides.pdf](report/slides.pdf), câu hỏi vấn đáp [report/QA_van_dap.md](report/QA_van_dap.md). Bản sửa xử lý các lỗi tìm được khi chấm thử bản 15/11 (kế hoạch và danh sách lỗi: [report/FIX_PLAN.md](report/FIX_PLAN.md); thay đổi: Phụ lục A của báo cáo). Điểm quan trọng nhất: bản ghép ExHuBERT + wav2vec2-vi hơn model đơn, nhưng so với bản ghép 2 seed của chính wav2vec2-vi thì chưa phân biệt được (mục 4.5). Còn thiếu: MSSV ở trang đầu.
+
+**Paper (sau đồ án):** trạng thái, thí nghiệm và việc tiếp theo ở [paper/HANDOFF.md](paper/HANDOFF.md); bản nháp [paper/draft.md](paper/draft.md) (Draft 7).
 
 Phần dưới là bản tổng hợp ngày 01/11, giữ lại để tra cứu. Model tốt nhất: **UA 0,622**, ghép ExHuBERT với wav2vec2-vi, chia 5 fold theo người nói. App hiện mặc định chế độ v1 (emotion2vec), xem báo cáo 3b.6.
 
