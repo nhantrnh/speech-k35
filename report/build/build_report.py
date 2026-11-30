@@ -61,7 +61,46 @@ part1 = part1[:refs_at]
 
 split = body.index("# Phần 2")
 merged = (f"---\ntitle: \"{TITLE}\"\nsubtitle: \"{SUBTITLE}\"\nlang: vi\n---\n\n"
-          + body[:split].rstrip().rstrip("-").rstrip() + "\n\n" + part1.strip() + "\n\n" + body[split:].rstrip() + "\n\n" + refs.strip() + "\n")
+          + body[:split].rstrip().rstrip("-").rstrip() + "\n\n" + part1.strip() + "\n\n" + body[split:].rstrip() + "\n")
+# references go before the appendices
+apx = merged.index("\n# Phụ lục A")
+merged = merged[:apx].rstrip().rstrip("-").rstrip() + "\n\n" + refs.strip() + "\n\n" + merged[apx + 1:]
+
+
+def shape_tables(md):
+    """Column alignment and widths for pipe tables, from their content (the sources keep plain |---| rules).
+
+    A column whose body cells are mostly numbers (UA, CIs, counts, percentages) is centred; the others stay left.
+    Relative widths, which pandoc reads from the dash counts of the rule line, follow the mean cell length, so a
+    short numeric column no longer takes as much room as a column of sentences."""
+    num = re.compile(r"^[*\s]*([+\-−~≈<>≤≥]?\s*[\d\[(—–-])[\d\s.,;:/±%×→\[\]()+\-−–—*a-zA-Z]{0,40}$")
+    lines, out, i = md.split("\n"), [], 0
+    while i < len(lines):
+        if lines[i].startswith("|") and i + 1 < len(lines) and re.match(r"^\|(\s*:?-{3,}:?\s*\|)+\s*$", lines[i + 1]):
+            j = i + 2
+            while j < len(lines) and lines[j].startswith("|"):
+                j += 1
+            rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in [lines[i]] + lines[i + 2:j]]
+            ncol = len(rows[0])
+            body = [r for r in rows[1:] if len(r) == ncol]
+            spec = []
+            for k in range(ncol):
+                cells = [r[k] for r in body if r[k]]
+                numeric = cells and sum(bool(num.match(c)) for c in cells) >= 0.7 * len(cells)
+                mean = sum(len(r[k]) for r in rows) / len(rows)
+                width = max(8.0, min(mean, 60.0))
+                spec.append((numeric, width))
+            total = sum(w for _, w in spec)
+            rule = "|" + "|".join((":" if c else "") + "-" * max(3, round(60 * w / total)) + (":" if c else "") for c, w in spec) + "|"
+            out += [lines[i], rule] + lines[i + 2:j]
+            i = j
+        else:
+            out.append(lines[i])
+            i += 1
+    return "\n".join(out)
+
+
+merged = shape_tables(merged)
 out_md = os.path.join(REPORT, "report_full.md")
 with open(out_md, "w", encoding="utf-8") as f:
     f.write(merged)
@@ -89,6 +128,31 @@ with tempfile.TemporaryDirectory() as tmp:
     glyphs = {"≤": r"\ensuremath{\leq}", "≈": r"\ensuremath{\approx}", "≥": r"\ensuremath{\geq}", "α": r"\ensuremath{\alpha}", "β": r"\ensuremath{\beta}", "λ": r"\ensuremath{\lambda}", "τ": r"\ensuremath{\tau}", "ℓ": r"\ensuremath{\ell}", "′": r"\ensuremath{^{\prime}}", "ᵀ": r"\textsuperscript{T}", "✅": r"\textcolor{green!50!black}{\ding{51}}", "❌": r"\textcolor{red!70!black}{\ding{55}}",
               "🟡": r"\textcolor{orange}{\ding{108}}", "ᵇ": r"\textsuperscript{b}"}
     src = read(tex)
+
+    def rule_rows(m):
+        """Light rule between body rows and a shaded header row in every longtable."""
+        tab = m.group(0)
+        head_at = tab.find("\\toprule\\noalign{}\n")
+        if head_at >= 0:
+            k = head_at + len("\\toprule\\noalign{}\n")
+            tab = tab[:k] + "\\rowcolor{black!6}\n" + tab[k:]
+        foot = tab.find("\\endlastfoot")
+        if foot < 0:
+            return tab
+        start = foot + len("\\endlastfoot")
+        body = tab[start:]
+        rows = re.split(r"(\\\\\s*\n)", body)  # keep the row ends
+        ends = [idx for idx, s in enumerate(rows) if re.fullmatch(r"\\\\\s*\n", s or "x")]
+        if not ends:
+            return tab
+        last = ends[-1]
+        rows = [s + "\\arrayrulecolor{black!22}\\hline\\arrayrulecolor{black}\n"
+                if re.fullmatch(r"\\\\\s*\n", s or "x") and idx != last else s for idx, s in enumerate(rows)]
+        return tab[:start] + "".join(rows)
+    src = re.sub(r"\\begin\{longtable\}.*?\\end\{longtable\}", rule_rows, src, flags=re.S)
+    # every Part starts on a new page; the Markdown separators (---) between Parts are then redundant
+    src = re.sub(r"\\begin\{center\}\\rule\{0\.5\\linewidth\}\{0\.5pt\}\\end\{center\}\n*", "", src)
+    src = re.sub(r"(?m)^\\section\{", r"\\clearpage\n\\section{", src)
     for ch, cmd in glyphs.items():
         src = src.replace(ch, cmd)
     with open(tex, "w", encoding="utf-8") as f:

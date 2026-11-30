@@ -146,8 +146,8 @@ def fig_seeds():
     pairs = pd.concat([pd.read_csv(os.path.join(RESULTS, "step5_seed_pairs.csv")),
                        pd.read_csv(os.path.join(RESULTS, "step5_fusion_seed_pairs.csv")).query("train_on == 'train'")])
     rows = [("B1", "B0", "Sửa phần đệm, ExHuBERT"), ("B2", "B0'", "Sửa phần đệm, wav2vec2-vi"),
-            ("B3", "B2", "Bản ghép − model đơn tốt hơn"), ("B4", "H-vi", "Ghép đặc trưng − đầu MLP"),
-            ("B4", "B3r", "Ghép đặc trưng − TB xác suất")]
+            ("B3", "B2", "Bản ghép - model đơn mạnh hơn"), ("B4", "H-vi", "Ghép đặc trưng - đầu MLP"),
+            ("B4", "B3r", "Ghép đặc trưng - TB xác suất")]
     views = [("all", "Toàn bộ"), ("no_spk0", "Bỏ speaker 0"), ("folds0234", "Fold 0, 2, 3, 4")]
     seeds = [(42, "s1", "*"), (1, "s2", "square*"), (2, "s3", "triangle*")]
     pw, gap, rh = 2.6, 0.35, 0.8
@@ -208,7 +208,7 @@ if __name__ == "__main__":
     columns("classes", ["neutral", "angry", "happy", "sad"],
             [("", ["neutral", "angry", "happy", "sad"], [1507, 1466, 1228, 1079])], 1800, 0, "số câu",
             "data/manifest.csv (report 0.2)", height=3.8, bar_width=30, ytick="{0,500,1000,1500}", width=7)
-    columns("demo", [r"emotion2vec\\tầng cuối", r"emotion2vec\\TB 8 tầng", r"ExHuBERT\\zero-shot", r"ExHuBERT\\hiệu chỉnh",
+    columns("demo", [r"emotion2vec\\tầng cuối", r"emotion2vec\\TB 8 tầng", r"ExHuBERT\\zero-shot", r"ExHuBERT\\trừ độ lệch",
                      r"ExHuBERT\\emb. + LR", r"ExHuBERT\\fine-tune"],
             [("", ["s1!45", "s1!45", "s1", "s1", "s1", "s1d"], [0.502, 0.529, 0.387, 0.424, 0.545, 0.595])], 0.7, 3,
             "UA 4 lớp, trung bình 5 fold", "report 2.1, 2.2 (layerwise_probe.csv; code/EXHUBERT.md)", height=4.4,

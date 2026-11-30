@@ -39,17 +39,18 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 
 **7. Vì sao chọn ExHuBERT để phân tích sâu?**
 - Là model pretrain hướng cảm xúc, đã học 37 bộ dữ liệu, có code và trọng số công khai.
-- Khi dùng đơn lẻ, ExHuBERT ngang wav2vec2-vi (chênh +0,018 [−0,022; +0,036]), không phải mạnh nhất.
+- Khi dùng đơn lẻ, ExHuBERT ngang wav2vec2-vi (chênh +0,018 [-0,022; +0,036]), không phải mạnh nhất.
 - Mục 2.2, 3a.6, Phần 4.
 
 **8. ★ So với wav2vec2-vi thì bản ghép chỉ hơn +0,014, KTC chứa 0. Vì sao lấy ExHuBERT làm mốc?**
-- Bản nộp 15/11 so với ExHuBERT là chưa đúng; mốc đúng là model đơn tốt hơn. Bản sửa báo cả hai: +0,032 so với ExHuBERT, +0,014 [−0,001; +0,041], 4/5 fold so với wav2vec2-vi. Ở 1 seed thì chưa kết luận được.
-- Chạy 3 seed: bản ghép hơn model đơn tốt hơn ở cả 3 seed (+0,003 / +0,016 / +0,022). Nhưng so với bản ghép 2 seed của chính wav2vec2-vi thì chỉ hơn +0,004, khoảng tin cậy chứa 0 (câu 9).
+- Bản nộp 15/11 so với ExHuBERT là chưa đúng; mốc đúng là model đơn mạnh hơn. Bản sửa báo cả hai: +0,032 so với ExHuBERT, +0,014 [-0,001; +0,041], 4/5 fold so với wav2vec2-vi. Ở 1 seed thì chưa kết luận được.
+- Chạy 3 seed: bản ghép hơn model đơn mạnh hơn ở cả 3 seed (+0,003 / +0,016 / +0,022). Nhưng so với bản ghép 2 seed của chính wav2vec2-vi thì chỉ hơn +0,004, khoảng tin cậy chứa 0 (câu 9).
 - Mục 3a.7, 4.5.
 
 **9. ★ Ghép hai seed của cùng một model thì được bao nhiêu? Mức tăng có phải chỉ do lấy trung bình?**
 - So với lần chạy tốt hơn, ghép hai seed cùng ExHuBERT hoặc cùng wav2vec2-vi trông như không tăng (+0,000). Nhưng mốc đó bị lệch: khi hai lần chạy ngang nhau, lần tốt hơn chỉ là lần may mắn hơn.
-- So với một lần chạy trung bình, ghép 2 seed wav2vec2-vi đã tăng +0,009. So thẳng hai bản ghép cùng cỡ (5 seed): ExHuBERT + wav2vec2-vi chỉ hơn 2 seed wav2vec2-vi +0,004 [−0,004; +0,021].
+- So với một lần chạy trung bình, ghép 2 seed wav2vec2-vi đã tăng +0,009. So thẳng hai bản ghép cùng cỡ (5 seed): ExHuBERT + wav2vec2-vi chỉ hơn 2 seed wav2vec2-vi +0,004 [-0,004; +0,021].
+- Theo quy tắc chốt trước ngày 29/11 (trước khi xem seed 3, 4), đại lượng Δ = mức tăng khi ghép khác encoder - mức tăng khi ghép cùng encoder là +0,010 [+0,004; +0,024], qua quy tắc. Nhưng Δ so với model mạnh hơn trong cặp, mốc này bị lệch có lợi cho ghép khác encoder. Kết luận: khác encoder giúp thêm, nhưng ít (+0,004 đến +0,010), độ lớn chưa chắc.
 - **Trả lời thẳng:** chưa tách được. Phần lớn mức tăng có thể chỉ là tác dụng của lấy trung bình hai model; phần do khác encoder nhỏ, khoảng tin cậy chứa 0.
 - Thêm: validation được rút theo seed nên hai seed cùng model train trên tập người nói hơi khác nhau. Đây là phân tích hậu kiểm. Mục 4.5; `code/results/ensemble_vs_ensemble.md`.
 
@@ -75,7 +76,7 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 - Mục 1.6, 1.7, 3a.5.
 
 **14. E1 có chứng minh thanh điệu làm model nghe thành "kích động" không?**
-- Không. Chênh lệch giữa các ngôn ngữ chỉ có ở đoạn 3 giây (tiếng Việt − tiếng Anh +0,10); nghe nguyên câu thì gần 0 (+0,004 [−0,015; +0,022]). Mỗi ngôn ngữ do người đọc khác nhau thu âm.
+- Không. Chênh lệch giữa các ngôn ngữ chỉ có ở đoạn 3 giây (tiếng Việt - tiếng Anh +0,10); nghe nguyên câu thì gần 0 (+0,004 [-0,015; +0,022]). Mỗi ngôn ngữ do người đọc khác nhau thu âm.
 - E1 đo model zero-shot. Sau fine-tune, ExHuBERT đoán 49,6% câu kích động cao, gần tỉ lệ thật 51,0%.
 - Mục 3a.4, 4.2.
 
@@ -92,7 +93,7 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 - Mục 4.1.
 
 **17. ★ Câu ngắn yếu có phải do phần đệm không?**
-- Chưa thấy bằng chứng ở mức UA. Câu ≤ 1,5 giây có UA thấp nhất (0,543), nhưng gần một nửa là của speaker 0; bỏ speaker 0 thì chỉ kém câu 1,5–3 giây −0,015 [−0,060; +0,029].
+- Chưa thấy bằng chứng ở mức UA. Câu ≤ 1,5 giây có UA thấp nhất (0,543), nhưng gần một nửa là của speaker 0; bỏ speaker 0 thì chỉ kém câu 1,5–3 giây -0,015 [-0,060; +0,029].
 - wav2vec2-vi bị phần đệm làm lệch biểu diễn nhiều hơn mà ở câu ngắn lại tốt hơn ExHuBERT (0,560 so với 0,543).
 - Sửa phần đệm, chạy 3 seed: không tăng nhất quán.
 - Mục 4.2, 4.5.
@@ -103,11 +104,11 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 - Mục 4.3.
 
 **19. Chọn epoch theo validation có tác dụng không?**
-- Chưa trả lời được. Tương quan giữa các fold (−0,06 và −0,68) chỉ cho biết fold nào khó hơn. Phép thử đúng là so trong từng fold giữa epoch được chọn và epoch cố định, nhưng không lưu UA test từng epoch. Các lần chạy 3 seed dùng số epoch cố định.
+- Chưa trả lời được. Tương quan giữa các fold (-0,06 và -0,68) chỉ cho biết fold nào khó hơn. Phép thử đúng là so trong từng fold giữa epoch được chọn và epoch cố định, nhưng không lưu UA test từng epoch. Các lần chạy 3 seed dùng số epoch cố định.
 - Mục 4.2.
 
 **20. Ghép đặc trưng, stacking, router có hơn trung bình xác suất không?**
-- Không. Ghép đặc trưng − trung bình xác suất: −0,001 / +0,006 / −0,016. Stacking, router, trung bình có trọng số: không hơn. Chuẩn hoá theo người nói còn kém rõ (khoảng −0,07).
+- Không. Ghép đặc trưng - trung bình xác suất: -0,001 / +0,006 / -0,016. Stacking, router, trung bình có trọng số: không hơn. Chuẩn hoá theo người nói còn kém rõ (khoảng -0,07).
 - Mục 4.5.
 
 ## App
@@ -122,7 +123,7 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 
 **22. ★ Demo: im lặng hay tiếng quạt thì app ra gì?**
 - Sau khi sửa (29/11): không có cửa sổ nào đạt ngưỡng tuyệt đối thì app báo "Không phát hiện tiếng nói". Tab thời gian thực không chấm những giây đầu chỉ có tiếng ồn nhỏ.
-- Giới hạn: đây là lọc theo năng lượng, tiếng ồn to hơn −42 dBFS vẫn bị chấm như tiếng nói.
+- Giới hạn: đây là lọc theo năng lượng, tiếng ồn to hơn -42 dBFS vẫn bị chấm như tiếng nói.
 - Mục 3b.3, 3b.6, Phụ lục B.
 
 **23. Model của app khác model trong bảng kết quả thế nào?**
@@ -175,7 +176,7 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 
 **32. Quy tắc "dương ở mọi seed" với 3 seed có chặt không?**
 - Không chặt. Không có khác biệt thật thì 3 seed cùng dương với xác suất khoảng 1/8 mỗi góc nhìn, và ba góc nhìn tương quan với nhau.
-- Vì vậy nhóm chỉ coi đó là điều kiện cần; kết luận còn dựa vào độ lớn và đối chứng. Ví dụ wav2vec2-vi − ExHuBERT qua quy tắc nhưng seed 2 chỉ +0,0002, nên chỉ nói "không kém".
+- Vì vậy nhóm chỉ coi đó là điều kiện cần; kết luận còn dựa vào độ lớn và đối chứng. Ví dụ wav2vec2-vi - ExHuBERT qua quy tắc nhưng seed 2 chỉ +0,0002, nên chỉ nói "không kém".
 - Mục 4.5.
 
 ## Giới hạn (nên tự nói trước khi bị hỏi)
