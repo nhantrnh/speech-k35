@@ -167,7 +167,7 @@
 \end{column}
 \begin{column}{0.5\textwidth}
 \centering
-\includegraphics[width=\linewidth]{classes.pdf}
+\includegraphics[scale=0.72]{classes.pdf}
 \end{column}
 \end{columns}
 \end{frame}
@@ -253,63 +253,63 @@ Nhóm: ExHuBERT fine-tune & — & \emphkey{69,4 / 59,5} & Theo câu / theo ngư�
 % ======================================================================
 \section{Phần 2–3: Demo và ablation}
 \begin{frame}{Fine-tune vượt xa zero-shot và linear probe}
-\centering\includegraphics[height=4.1cm]{demo.pdf}\par\vspace{6pt}
+\centering\includegraphics[scale=0.72]{demo.pdf}\par\vspace{6pt}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.32\textwidth}
 \begin{contextblock}{Zero-shot đoán 61\% câu là giận}
-\eqbox{1.25cm}{81,7\% câu bị đoán kích động cao (thật: 51,0\%), không nặng hơn ở câu ngắn.}
+\eqbox{1.05cm}{81,7\% câu bị đoán kích động cao (thật: 51,0\%), không nặng hơn ở câu ngắn.}
 \end{contextblock}
 \end{column}
 \begin{column}{0.32\textwidth}
-\begin{contextblock}{Fine-tune thắng emotion2vec 5/5 fold}
-\eqbox{1.25cm}{Trung bình +6,6 điểm UA theo fold.}
+\begin{contextblock}{Thắng emotion2vec 5/5 fold}
+\eqbox{1.05cm}{Trung bình +6,6 điểm UA theo fold.}
 \end{contextblock}
 \end{column}
 \begin{column}{0.32\textwidth}
 \begin{contextblock}{Phải chạy fp32}
-\eqbox{1.25cm}{fp16 làm loss thành NaN ngay epoch 1.}
+\eqbox{1.05cm}{fp16 làm loss thành NaN ngay epoch 1.}
 \end{contextblock}
 \end{column}
 \end{columns}
 \end{frame}
 
 \begin{frame}{Chia theo câu cho điểm cao hơn: +0,117 UA gộp}
-\centering\includegraphics[height=2.6cm]{split.pdf}\par\vspace{6pt}
+\centering\includegraphics[scale=0.64]{split.pdf}\par\vspace{6pt}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.32\textwidth}
 \begin{contextblock}{Khi chia theo câu}
-\eqbox{1.25cm}{99,8\% câu test là của người nói đã có trong tập train.}
+\eqbox{1.05cm}{99,8\% câu test là của người nói đã có trong tập train.}
 \end{contextblock}
 \end{column}
 \begin{column}{0.32\textwidth}
-\begin{contextblock}{Không nghe âm thanh vẫn đạt 0,453}
-\eqbox{1.25cm}{Chỉ cần đoán cảm xúc phổ biến nhất của người nói đó; chia theo người nói thì chỉ 0,25.}
+\begin{contextblock}{Không nghe âm thanh: 0,453}
+\eqbox{1.05cm}{Chỉ cần đoán cảm xúc phổ biến nhất của người nói đó; chia theo người nói thì chỉ 0,25.}
 \end{contextblock}
 \end{column}
 \begin{column}{0.32\textwidth}
 \begin{contextblock}{Speaker 0 giải thích tối đa 47\%}
-\eqbox{1.25cm}{Bỏ speaker 0 vẫn còn +0,062 (0,677 so với 0,615). Theo trung bình fold: +0,099.}
+\eqbox{1.05cm}{Bỏ speaker 0 vẫn còn +0,062 (0,677 so với 0,615). Theo trung bình fold: +0,099.}
 \end{contextblock}
 \end{column}
 \end{columns}
 \end{frame}
 
 \begin{frame}{Zero-shot có nghe giọng đọc thành kích động?}
-\centering\includegraphics[height=3.6cm]{e1.pdf}\par\vspace{6pt}
+\centering\includegraphics[scale=0.64]{e1.pdf}\par\vspace{6pt}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.32\textwidth}
 \begin{contextblock}{Độ dài đoạn nghe}
-\eqbox{1.25cm}{FLEURS: nguyên câu 2–4\% bị xem là kích động, cắt còn 3 giây thì 13–27\%.}
+\eqbox{1.05cm}{FLEURS: nguyên câu 2–4\% bị xem là kích động, cắt còn 3 giây thì 13–27\%.}
 \end{contextblock}
 \end{column}
 \begin{column}{0.32\textwidth}
 \begin{contextblock}{Ngôn ngữ}
-\eqbox{1.25cm}{Chỉ lệch ở đoạn 3 giây (vi − en +0,10); nguyên câu: +0,004 [−0,015; +0,022].}
+\eqbox{1.05cm}{Chỉ lệch ở đoạn 3 giây (vi − en +0,10); nguyên câu: +0,004 [−0,015; +0,022].}
 \end{contextblock}
 \end{column}
 \begin{column}{0.32\textwidth}
 \begin{riskblock}{Chưa phải bằng chứng thanh điệu}
-\eqbox{1.25cm}{Người đọc khác nhau theo ngôn ngữ. Sau fine-tune: 49,6\% kích động cao (thật 51,0\%).}
+\eqbox{1.05cm}{Người đọc khác nhau theo ngôn ngữ. Sau fine-tune: 49,6\% kích động cao (thật 51,0\%).}
 \end{riskblock}
 \end{column}
 \end{columns}
@@ -402,7 +402,7 @@ Chấm mỗi 1 giây, mọi chế độ; encode riêng từng cửa sổ.
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.64\textwidth}
 \centering
-\includegraphics[width=\linewidth]{cm.pdf}\par
+\includegraphics[scale=0.66]{cm.pdf}\par
 {\scriptsize\muted{Ma trận nhầm lẫn (\%), hàng là nhãn thật.}}
 \end{column}
 \begin{column}{0.33\textwidth}

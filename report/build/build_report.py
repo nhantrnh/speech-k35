@@ -83,7 +83,8 @@ with tempfile.TemporaryDirectory() as tmp:
     # vector figures: report.md shows the PNGs (GitHub, .docx); LaTeX uses the PDFs written next to them by make_figures.py
     src0 = read(tex)
     with open(tex, "w", encoding="utf-8") as f:
-        f.write(re.sub(r"(build/figures/[a-z0-9_]+)\.png", r"\1.pdf", src0))
+        # 1.2x so the 9 pt figure text reads close to the 12 pt body; \pandocbounded still caps the width at the line
+        f.write(re.sub(r"\\includegraphics(\[[^\]]*\])?\{(build/figures/[a-z0-9_]+)\.png\}", r"\\includegraphics[scale=1.2]{\2.pdf}", src0))
     # characters Latin Modern lacks
     glyphs = {"≤": r"\ensuremath{\leq}", "✅": r"\textcolor{green!50!black}{\ding{51}}", "❌": r"\textcolor{red!70!black}{\ding{55}}",
               "🟡": r"\textcolor{orange}{\ding{108}}", "ᵇ": r"\textsuperscript{b}"}

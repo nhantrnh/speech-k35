@@ -1,13 +1,16 @@
-"""Figures of the course report and slides, drawn in TikZ/pgfplots (style of the LLM project's paper-figures
-skill: white background, dotted grid behind the data, sans labels, direct labels, legend in one row below, shape as
-well as colour, saturation only for the key result).
+"""Figures of the course report and slides, drawn in pgfplots in a dashboard style: solid columns, the value printed
+on every column, dark text, a light grid, one legend row on top, and the same width (12 cm) and font size for every
+figure, so the report includes them at natural size and the slides at one common scale.
 
-Writes report/build/figures/<name>.tex (the pgfplots code, data inline with a % source comment), compiles each with
-xelatex into a page cropped to the figure (<name>.pdf, used by the LaTeX report and the slides) and renders
-<name>.png (300 dpi, used by report.md on GitHub and by the .docx).
-Figures: classes, demo, split, e1 (numbers as in report/report.md), cm (from the 5-fold predictions), seeds (from
-code/results/step5_seed_pairs.csv and step5_fusion_seed_pairs.csv, heads trained on the training speakers).
-Run: python report/build/make_figures.py   (needs pandas, numpy, xelatex with pgfplots and TeX Gyre Heros, pdftoppm)
+Colours: the validated categorical palette of the dataviz skill (blue #257de0, aqua #00b894, yellow #f2a600; checked
+with its validate_palette script, colour-blind safe; the lighter two sit below 3:1 on white, which the printed values
+relieve), the deck's four emotion colours where the categories are emotions, and the skill's blue ramp for the
+heatmap.
+
+Writes report/build/figures/<name>.tex (pgfplots code, data inline, % source comment), compiles each with xelatex
+into a page cropped to the figure (<name>.pdf, used by the LaTeX report and the slides) and renders <name>.png
+(300 dpi, used by report.md on GitHub and by the .docx).
+Run: python report/build/make_figures.py   (needs pandas, xelatex with pgfplots and TeX Gyre Heros, pdftoppm)
 """
 import os
 import shutil
@@ -15,7 +18,6 @@ import subprocess
 import sys
 import tempfile
 
-import numpy as np
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -23,30 +25,25 @@ RESULTS = os.path.join(HERE, "..", "..", "code", "results")
 OUT = os.path.join(HERE, "figures")
 CLASSES = ["angry", "happy", "neutral", "sad"]
 
-# Colours: the team's chart catalog (answer-page-catalog mock): one fixed navy (--chart-bar #0c2262) for every neutral
-# magnitude and for the key result, orange (#f47b20) for the second series, a faint grey for context, text #2c3440;
-# good/warn/bad colours are not used, since no value here means good or bad. Mid blue (#3f7fd1, from the catalog's
-# categorical list) is the third seed. Shapes differ as well as colours (paper-figures skill).
-COLORS = r"""
-\definecolor{gz}{HTML}{8A93A3}\definecolor{bz}{HTML}{8A93A3}\definecolor{db}{HTML}{0C2262}
-\definecolor{dr}{HTML}{F47B20}\definecolor{dt}{HTML}{3F7FD1}\definecolor{ink}{HTML}{2C3440}
-\definecolor{muted}{HTML}{6B717C}\definecolor{rule}{HTML}{E5E7EB}
-"""
-# shared axis style: no frame, dotted vertical grid, comma decimals
-AXIS = r"""
-\pgfplotsset{compat=1.18,
-  dotaxis/.style={scale only axis, axis line style={draw=none}, tick style={draw=none}, xmajorgrids,
-    grid style={densely dotted, gray!45}, ymajorgrids=false, xtick pos=bottom, ytick pos=left, y dir=reverse,
-    enlarge y limits={abs=0.6}, clip=false, ticklabel style={font=\sffamily\footnotesize, text=muted},
-    scaled x ticks=false, /pgf/number format/.cd, use comma, 1000 sep={.}, assume math mode=true},
-}
-"""
 PREAMBLE = r"""\documentclass{article}
 \usepackage{fontspec}
-\setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]\renewcommand{\familydefault}{\sfdefault}
+\setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\renewcommand{\familydefault}{\sfdefault}
 \usepackage{xcolor,tikz,pgfplots}
-\usetikzlibrary{arrows.meta,calc}
-""" + COLORS + AXIS + r"""
+\usetikzlibrary{calc}
+\definecolor{s1}{HTML}{257DE0}\definecolor{s2}{HTML}{00B894}\definecolor{s3}{HTML}{F2A600}
+\definecolor{s1d}{HTML}{1757AC}\definecolor{ink}{HTML}{1F2937}\definecolor{sub}{HTML}{4B5563}\definecolor{gridc}{HTML}{E5E7EB}
+\definecolor{angry}{HTML}{D1495B}\definecolor{happy}{HTML}{E39B1B}\definecolor{neutral}{HTML}{8D99AE}\definecolor{sad}{HTML}{1D7A8C}
+\pgfplotsset{compat=1.18,
+  dash/.style={font=\sffamily\small, axis x line*=bottom, x axis line style={draw=ink!60},
+    ymajorgrids, grid style={gridc, line width=0.5pt}, tick style={draw=none},
+    ticklabel style={font=\sffamily\small, text=ink}, ylabel style={font=\sffamily\small, text=sub},
+    title style={font=\sffamily\small\bfseries, text=ink}, nodes near coords style={font=\sffamily\small\bfseries, text=ink},
+    legend style={draw=none, fill=none, font=\sffamily\small, text=ink, legend columns=-1,
+      /tikz/every even column/.append style={column sep=12pt}},
+    legend cell align=left, legend image code/.code={\fill[##1] (0cm,-0.1cm) rectangle (0.32cm,0.14cm);},
+    scaled y ticks=false, scaled x ticks=false, /pgf/number format/.cd, use comma, 1000 sep={.}, assume math mode=true},
+}
 \newsavebox\fb
 \begin{document}
 \sbox\fb{\input{FIG}}
@@ -56,6 +53,7 @@ PREAMBLE = r"""\documentclass{article}
 \shipout\vbox{\kern3pt\hbox{\kern3pt\box\fb}}
 \end{document}
 """
+W = 12  # cm, plot area of every column chart
 
 
 def c(v, dec=3):
@@ -67,73 +65,35 @@ def write(name, body, source):
         f.write(f"% {name}: generated by report/build/make_figures.py; edit there.\n% source: {source}\n{body}")
 
 
-# ---------------------------------------------------------------- classes
-def fig_classes():
-    rows = [("neutral", 1507), ("angry", 1466), ("happy", 1228), ("sad", 1079)]
-    parts = []
-    for i, (n, v) in enumerate(rows):
-        y, x = -i * 0.55, v / 1600 * 6.2
-        parts.append(f"\\fill[db] (0,{y - 0.18:.2f}) rectangle ({x:.3f},{y + 0.18:.2f});")
-        parts.append(f"\\node[anchor=east, text=ink] at (-0.12,{y:.2f}) {{{n}}};")
-        parts.append(f"\\node[anchor=west, text=ink] at ({x + 0.08:.3f},{y:.2f}) {{{v:,}}};".replace(",", ".", 1) if False else
-                     f"\\node[anchor=west, text=ink] at ({x + 0.08:.3f},{y:.2f}) {{{str(v)[0]}.{str(v)[1:]}}};")
-    body = ("\\begin{tikzpicture}[font=\\sffamily\\footnotesize]\n" + "\n".join(parts) + "\n"
-            "\\node[anchor=north west, text=muted] at (0,-2.05) {5.280 câu, 147 người nói};\n\\end{tikzpicture}\n")
-    write("classes", body, "data/manifest.csv (report 0.2)")
-
-
-# ---------------------------------------------------------------- demo: lollipop from chance level
-def fig_demo():
-    rows = [("emotion2vec, tầng cuối", 0.502, "gz", True), ("emotion2vec, TB 8 tầng", 0.529, "gz", False),
-            ("ExHuBERT zero-shot", 0.387, "bz", True), ("ExHuBERT, hiệu chỉnh không nhãn", 0.424, "bz", True),
-            ("ExHuBERT, embedding + LR", 0.545, "bz", True), ("ExHuBERT fine-tune", 0.595, "db", True)]
-    labels = ",".join("{" + r[0] + "}" for r in rows)
-    pts = []
-    for i, (lab, v, col, filled) in enumerate(rows, 1):
-        key = col == "db"
-        pts.append(f"\\draw[{col}, line width={1.6 if key else 1.1}pt] (axis cs:0.25,{i}) -- (axis cs:{v},{i});")
-        fill = col if filled else "white"
-        pts.append(f"\\fill[{fill}, draw={col}, line width=1pt] (axis cs:{v},{i}) circle ({2.9 if key else 2.4}pt);")
-        pts.append(f"\\node[anchor=west, text=ink, font=\\sffamily\\footnotesize{'\\bfseries' if key else ''}] "
-                   f"at (axis cs:{v},{i}) [xshift=4pt] {{{c(v)}}};")
-    body = (r"""\begin{tikzpicture}[font=\sffamily\footnotesize]
-\begin{axis}[dotaxis, width=5.6cm, height=3.6cm, xmin=0.2, xmax=0.65, ymin=1, ymax=6,
-  xtick={0.2,0.3,0.4,0.5,0.6}, ytick={1,...,6}, yticklabels={""" + labels + r"""},
-  xticklabel style={/pgf/number format/fixed, /pgf/number format/precision=1}, xlabel={UA 4 lớp, trung bình 5 fold},
-  xlabel style={font=\sffamily\footnotesize, text=muted}]
-\draw[dr, densely dashed, line width=0.9pt] (axis cs:0.25,6.6) -- (axis cs:0.25,0.35) node[above, font=\sffamily\scriptsize, text=dr] {đoán bừa 0,25};
-\draw[gray!35] (axis cs:0.2,2.5) -- (axis cs:0.65,2.5);
-""" + "\n".join(pts) + r"""
+def columns(name, cats, series, ymax, dec, ylabel, source, height=5.0, chance=None, bar_width=16, ytick="\\empty", width=W):
+    """Vertical columns with the value on top. series = [(legend, colour or list of colours per bar, values)]."""
+    n = len(series)
+    xs = list(range(1, len(cats) + 1))
+    plots = []
+    for k, (leg, col, vals) in enumerate(series):
+        shift = (k - (n - 1) / 2) * (bar_width + 3)
+        for i, v in enumerate(vals):
+            cc = col[i] if isinstance(col, list) else col
+            txt = f"{v:,.0f}".replace(",", ".") if dec == 0 else c(v, dec)
+            plots.append(f"\\addplot[ybar, bar width={bar_width}pt, bar shift={shift:.1f}pt, fill={cc}, draw=none, forget plot] "
+                         f"coordinates {{({xs[i]},{v})}};")
+            plots.append(f"\\node[anchor=south, font=\\sffamily\\small\\bfseries, text=ink, inner sep=2pt] "
+                         f"at (axis cs:{xs[i]},{v}) [xshift={shift:.1f}pt] {{{txt}}};")
+        if leg:
+            plots.append(f"\\addlegendimage{{{col}}}\\addlegendentry{{{leg}}}")
+    extra = ""
+    if chance is not None:
+        v, lab = chance
+        extra = (f"\\draw[ink!75, densely dashed, line width=0.9pt] (axis cs:0.45,{v}) -- (axis cs:{len(cats) + 0.55},{v}) "
+                 f"node[anchor=west, font=\\sffamily\\small, text=sub, align=left, inner sep=3pt] {{{lab}}};")
+    labels = ",".join("{" + x + "}" for x in cats)
+    body = (r"""\begin{tikzpicture}
+\begin{axis}[dash, scale only axis, width=""" + f"{width}cm, height={height}cm" + r""", ymin=0, ymax=""" + str(ymax)
+            + r""", xmin=0.45, xmax=""" + f"{len(cats) + 0.55}" + r""", xtick={""" + ",".join(map(str, xs))
+            + r"""}, xticklabels={""" + labels + r"""}, xticklabel style={align=center}, ylabel={""" + ylabel + r"""}, ytick=""" + ytick + r""", yticklabel style={text=sub},
+  axis y line=left, y axis line style={draw=none}, legend style={at={(0,1.03)}, anchor=south west}, clip=false]
+""" + "\n".join(plots) + "\n" + extra + r"""
 \end{axis}
-\node[anchor=north west, font=\sffamily\scriptsize, text=muted] at (current axis.below south west) [yshift=-14pt, xshift=-3.2cm]
-  {\tikz\fill[gz] circle (2.2pt); chốt trước\quad \tikz\draw[gz, fill=white, line width=1pt] circle (2.2pt); chọn sau khi thấy test};
-\end{tikzpicture}
-""")
-    write("demo", body, "report 2.1, 2.2 (layerwise_probe.csv; code/EXHUBERT.md)")
-
-
-# ---------------------------------------------------------------- dumbbells: split and E1
-def dumbbell(name, rows, xmin, xmax, xticks, dec, xlabel, left_name, right_name, source, pct=False, delta=True):
-    labels = ",".join("{" + r[0] + "}" for r in rows)
-    pts = []
-    for i, (lab, a, b) in enumerate(rows, 1):
-        fa, fb = (f"{a:.1f}".replace(".", ",") if pct else c(a, dec)), (f"{b:.1f}".replace(".", ",") if pct else c(b, dec))
-        pts.append(f"\\draw[rule, line width=2.6pt] (axis cs:{a},{i}) -- (axis cs:{b},{i});")
-        pts.append(f"\\fill[white, draw=db, line width=1.1pt] (axis cs:{a},{i}) circle (2.7pt);")
-        pts.append(f"\\fill[dr] (axis cs:{b},{i}) circle (2.9pt);")
-        pts.append(f"\\node[anchor=east, text=ink] at (axis cs:{a},{i}) [xshift=-4pt] {{{fa}}};")
-        d = f" \\textcolor{{dr}}{{({'+' if b >= a else '−'}{(f'{abs(b - a):.1f}' if pct else c(abs(b - a), dec)).replace('.', ',')})}}" if delta else ""
-        pts.append(f"\\node[anchor=west, text=ink] at (axis cs:{b},{i}) [xshift=4pt] {{\\textbf{{{fb}}}{d}}};")
-    body = (r"""\begin{tikzpicture}[font=\sffamily\footnotesize]
-\begin{axis}[dotaxis, width=5.4cm, height=""" + f"{0.62 * len(rows):.2f}" + r"""cm, xmin=""" + str(xmin) + ", xmax=" + str(xmax)
-            + r""", ymin=1, ymax=""" + str(len(rows)) + r""", xtick={""" + xticks + r"""}, ytick={1,...,""" + str(len(rows))
-            + r"""}, yticklabels={""" + labels + r"""},
-  xlabel={""" + xlabel + r"""}, xlabel style={font=\sffamily\footnotesize, text=muted}""" +
-            (r""", xticklabel style={/pgf/number format/fixed, /pgf/number format/precision=1}""" if not pct else "") + r"""]
-""" + "\n".join(pts) + r"""
-\end{axis}
-\node[anchor=north, font=\sffamily\scriptsize, text=muted] at (current axis.below south) [yshift=-4pt]
-  {\tikz\fill[white, draw=db, line width=1.1pt] circle (2.4pt); """ + left_name + r"""\qquad \tikz\fill[dr] circle (2.6pt); """ + right_name + r"""};
 \end{tikzpicture}
 """)
     write(name, body, source)
@@ -147,71 +107,79 @@ def fig_cm():
         return 100 * m / m.sum(axis=1, keepdims=True)
     panels = [("ExHuBERT fine-tune", conf("exhubert_finetune_preds.csv")),
               ("Bản ghép ExHuBERT + wav2vec2-vi", conf("ensemble_exhubert_w2v2vi_preds.csv"))]
-    s, gap = 0.78, 4.3
-    parts = []
+    # blue ramp of the dataviz palette, step 100 -> 700
+    ramp = ["CCE3FD", "B6D5F8", "9DC8F7", "84B9F3", "6AABF1", "519CED", "338CED", "257DE0", "2370CD", "1B64BE", "1757AC", "0F4A96", "0E3D7E"]
+    lo = min(p[1].min() for p in panels)
+    hi = max(p[1].max() for p in panels)
+    s, gap = 1.05, 5.9
+    parts = [r"\begin{tikzpicture}[font=\sffamily\small]"]
+    for k, h in enumerate(ramp):
+        parts.append(f"\\definecolor{{r{k}}}{{HTML}}{{{h}}}")
     for p, (title, m) in enumerate(panels):
         x0 = p * gap
-        parts.append(f"\\node[anchor=south, font=\\sffamily\\footnotesize\\bfseries, text=ink] at ({x0 + 2 * s},0.12) {{{title}}};")
+        parts.append(f"\\node[anchor=south, font=\\sffamily\\small\\bfseries, text=ink] at ({x0 + 2 * s:.2f},0.12) {{{title}}};")
         for i in range(4):
             for j in range(4):
                 v = m[i, j]
-                pct = 6 + 84 * (v - m.min()) / (m.max() - m.min())
-                txt = "white" if pct > 45 else "ink"
-                parts.append(f"\\fill[db!{pct:.0f}!white] ({x0 + j * s},{-i * s}) rectangle ++({s},{-s});")
-                parts.append(f"\\node[text={txt}{', font=\\sffamily\\footnotesize\\bfseries' if i == j else ''}] at ({x0 + j * s + s / 2},{-i * s - s / 2}) {{{v:.1f}}};".replace(".", ",", 1) if False else
-                             f"\\node[text={txt}{', font=\\sffamily\\footnotesize\\bfseries' if i == j else ''}] at ({x0 + j * s + s / 2:.3f},{-i * s - s / 2:.3f}) {{{f'{v:.1f}'.replace('.', ',')}}};")
+                k = round((v - lo) / (hi - lo) * (len(ramp) - 1))
+                txt = "white" if k >= 7 else "ink"
+                parts.append(f"\\fill[r{k}] ({x0 + j * s:.3f},{-i * s:.3f}) rectangle ++({s},{-s});")
+                bold = "\\bfseries" if i == j else ""
+                parts.append(f"\\node[text={txt}, font=\\sffamily\\small{bold}] at ({x0 + j * s + s / 2:.3f},{-i * s - s / 2:.3f}) "
+                             f"{{{f'{v:.1f}'.replace('.', ',')}}};")
             if p == 0:
-                parts.append(f"\\node[anchor=east, text=ink] at ({x0 - 0.08},{-i * s - s / 2:.3f}) {{{CLASSES[i]}}};")
+                parts.append(f"\\node[anchor=east, text=ink] at ({x0 - 0.1:.2f},{-i * s - s / 2:.3f}) {{{CLASSES[i]}}};")
         for j in range(4):
-            parts.append(f"\\node[anchor=north, text=ink, font=\\sffamily\\scriptsize] at ({x0 + j * s + s / 2:.3f},{-4 * s - 0.06:.3f}) {{{CLASSES[j]}}};")
-        parts.append(f"\\draw[white, line width=1.2pt] ({x0},0) grid[step={s}] ({x0 + 4 * s},{-4 * s});" if False else "")
-        parts.append(f"\\foreach \\k in {{0,...,4}} {{\\draw[white, line width=1.2pt] ({x0}+\\k*{s},0) -- ({x0}+\\k*{s},{-4 * s}); "
-                     f"\\draw[white, line width=1.2pt] ({x0},-\\k*{s}) -- ({x0 + 4 * s},-\\k*{s});}}")
-        parts.append(f"\\node[font=\\sffamily\\scriptsize, text=muted] at ({x0 + 2 * s},{-4 * s - 0.5:.3f}) {{model đoán}};")
-    parts.append(f"\\node[rotate=90, font=\\sffamily\\scriptsize, text=muted] at (-1.75,{-2 * s:.3f}) {{nhãn thật}};")
-    body = "\\begin{tikzpicture}[font=\\sffamily\\footnotesize]\n" + "\n".join(x for x in parts if x) + "\n\\end{tikzpicture}\n"
-    write("cm", body, "code/results/exhubert_finetune_preds.csv, ensemble_exhubert_w2v2vi_preds.csv; % theo hàng")
+            parts.append(f"\\node[anchor=north, text=ink] at ({x0 + j * s + s / 2:.3f},{-4 * s - 0.08:.3f}) {{{CLASSES[j]}}};")
+        parts.append(f"\\foreach \\k in {{0,...,4}} {{\\draw[white, line width=1.5pt] ({x0}+\\k*{s},0) -- ({x0}+\\k*{s},{-4 * s}); "
+                     f"\\draw[white, line width=1.5pt] ({x0},-\\k*{s}) -- ({x0 + 4 * s},-\\k*{s});}}")
+        parts.append(f"\\node[text=sub] at ({x0 + 2 * s:.2f},{-4 * s - 0.7:.3f}) {{model đoán}};")
+    parts.append(f"\\node[rotate=90, text=sub] at (-1.6,{-2 * s:.3f}) {{nhãn thật}};")
+    parts.append(r"\end{tikzpicture}")
+    write("cm", "\n".join(parts) + "\n", "code/results/exhubert_finetune_preds.csv, ensemble_exhubert_w2v2vi_preds.csv; % theo hàng")
 
 
 # ---------------------------------------------------------------- per-seed differences (report Figure 6)
 def fig_seeds():
+    """Signed differences with intervals: dots with whiskers (columns cannot show an interval around a value that
+    crosses 0), drawn bold, with the same palette, font and width as the column charts."""
     pairs = pd.concat([pd.read_csv(os.path.join(RESULTS, "step5_seed_pairs.csv")),
                        pd.read_csv(os.path.join(RESULTS, "step5_fusion_seed_pairs.csv")).query("train_on == 'train'")])
     rows = [("B1", "B0", "Sửa phần đệm, ExHuBERT"), ("B2", "B0'", "Sửa phần đệm, wav2vec2-vi"),
-            ("B3", "B2", "Bản ghép − model đơn tốt hơn"), ("B4", "H-vi", "Ghép đặc trưng − đầu MLP một encoder"),
-            ("B4", "B3r", "Ghép đặc trưng − trung bình xác suất")]
+            ("B3", "B2", "Bản ghép − model đơn tốt hơn"), ("B4", "H-vi", "Ghép đặc trưng − đầu MLP"),
+            ("B4", "B3r", "Ghép đặc trưng − TB xác suất")]
     views = [("all", "Toàn bộ"), ("no_spk0", "Bỏ speaker 0"), ("folds0234", "Fold 0, 2, 3, 4")]
-    seeds = [(42, "db", "*", "circle"), (1, "dr", "square*", "square"), (2, "dt", "triangle*", "triangle")]
-    W, gap = 3.3, 0.35
-    out = [r"\begin{tikzpicture}[font=\sffamily\footnotesize]"]
+    seeds = [(42, "s1", "*"), (1, "s2", "square*"), (2, "s3", "triangle*")]
+    pw, gap, rh = 2.6, 0.35, 0.8
+    out = [r"\begin{tikzpicture}[font=\sffamily\small]"]
     for k, (view, vtitle) in enumerate(views):
-        opts = [r"dotaxis", f"width={W}cm", f"height={0.62 * len(rows):.2f}cm", "xmin=-0.035", "xmax=0.055",
-                "ymin=1", f"ymax={len(rows)}", "xtick={-0.02,0,0.02,0.04}",
-                r"xticklabels={−0{,}02,0,,+0{,}04}", f"ytick={{1,...,{len(rows)}}}",
-                f"name=ax{k}", rf"title={{\bfseries {vtitle}}}", r"title style={font=\sffamily\footnotesize, text=ink}"]
-        if k == 0:
-            opts.append("yticklabels={" + ",".join("{" + r[2] + "}" for r in rows) + "}")
-        else:
-            opts += ["yticklabels={}", f"at={{($(ax{k - 1}.east)+({gap}cm,0)$)}}", "anchor=west"]
+        opts = ["dash", "scale only axis", f"width={pw}cm", f"height={rh * len(rows):.2f}cm", "xmin=-0.035", "xmax=0.055",
+                "ymin=0.5", f"ymax={len(rows) + 0.5}", "y dir=reverse", "axis y line=none", "ymajorgrids=false", "xmajorgrids",
+                "xtick={-0.02,0,0.02,0.04}", r"xticklabels={,0,,+0{,}04}", f"name=ax{k}", f"title={{{vtitle}}}", "clip=false"]
+        if k:
+            opts += [f"at={{($(ax{k - 1}.east)+({gap}cm,0)$)}}", "anchor=west"]
         out.append(r"\begin{axis}[" + ", ".join(opts) + "]")
-        out.append(r"\draw[ink!60] (axis cs:0,0.4) -- (axis cs:0,%d.6);" % len(rows))
-        for i, (a, b, _) in enumerate(rows, 1):
+        for i in range(2, len(rows) + 1, 2):
+            out.append(f"\\fill[gridc!50] (axis cs:-0.035,{i - 0.5}) rectangle (axis cs:0.055,{i + 0.5});")
+        out.append(f"\\draw[ink, line width=0.8pt] (axis cs:0,0.5) -- (axis cs:0,{len(rows) + 0.5});")
+        for i, (a, b, lab) in enumerate(rows, 1):
+            if k == 0:
+                out.append(f"\\node[anchor=east, text=ink] at (axis cs:-0.035,{i}) [xshift=-4pt] {{{lab}}};")
             r = pairs[(pairs.system == a) & (pairs.reference == b)]
             assert len(r) == 1, (a, b)
             r = r.iloc[0]
-            for j, (s, col, mk, _) in enumerate(seeds):
-                y = i + (j - 1) * 0.24
+            for j, (s, col, mk) in enumerate(seeds):
+                y = i + (j - 1) * 0.25
                 d, lo, hi = (float(r[f"diff_{view}_seed{s}{t}"]) for t in ("", "_lo", "_hi"))
-                out.append(f"\\draw[{col}!70, line width=0.9pt] (axis cs:{lo:.4f},{y:.2f}) -- (axis cs:{hi:.4f},{y:.2f});")
-                out.append(f"\\addplot[only marks, mark={mk}, mark size=1.9pt, color={col}, mark options={{draw=white, line width=0.3pt}}] "
+                out.append(f"\\draw[{col}, line width=1.5pt] (axis cs:{lo:.4f},{y:.2f}) -- (axis cs:{hi:.4f},{y:.2f});")
+                out.append(f"\\addplot[only marks, mark={mk}, mark size=2.6pt, color={col}, mark options={{draw=white, line width=0.4pt}}] "
                            f"coordinates {{({d:.4f},{y:.2f})}};")
         out.append(r"\end{axis}")
-    glyph = {"circle": "circle (2.1pt)", "square": "(-2pt,-2pt) rectangle (2pt,2pt)",
-             "triangle": "(-2.4pt,-2pt) -- (2.4pt,-2pt) -- (0,2.4pt) -- cycle"}
-    legend = r"\quad ".join(f"\\tikz[baseline=-0.6ex]\\fill[{col}] {glyph[shape]}; seed {s}" for s, col, _, shape in seeds)
-    out.append(r"\node[anchor=north, font=\sffamily\scriptsize, text=muted] at ($(ax1.south)+(0,-1.0)$) {" + legend
-               + r"\qquad đoạn ngang: KTC 95\% theo người nói};")
-    out.append(r"\node[anchor=north, font=\sffamily\scriptsize, text=muted] at ($(ax1.south)+(0,-0.55)$) {chênh lệch UA gộp};")
+    glyph = {"*": "circle (2.6pt)", "square*": "(-2.3pt,-2.3pt) rectangle (2.3pt,2.3pt)",
+             "triangle*": "(-2.7pt,-2.2pt) -- (2.7pt,-2.2pt) -- (0,2.7pt) -- cycle"}
+    legend = r"\quad ".join(f"\\tikz[baseline=-0.6ex]\\fill[{col}] {glyph[mk]}; seed {s}" for s, col, mk in seeds)
+    out.append(r"\node[anchor=south, text=ink] at ($(ax1.north)+(0,0.75)$) {" + legend + r"\qquad\textcolor{sub}{thanh ngang: KTC 95\% theo người nói}};")
+    out.append(r"\node[anchor=north, text=sub] at ($(ax1.south)+(0,-0.45)$) {chênh lệch UA gộp};")
     out.append(r"\end{tikzpicture}")
     write("seeds", "\n".join(out) + "\n", "code/results/step5_seed_pairs.csv, step5_fusion_seed_pairs.csv (train_on = train)")
 
@@ -237,15 +205,22 @@ def compile_all(names):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    fig_classes()
-    fig_demo()
-    dumbbell("split", [("ExHuBERT fine-tune", 0.595, 0.694), ("Chỉ biết người nói, không nghe âm thanh", 0.25, 0.453)],
-             -0.05, 0.85, "0,0.2,0.4,0.6,0.8", 3, "UA 4 lớp, trung bình 5 fold", "chia theo người nói", "chia theo câu",
-             "report 3a.3 (exhubert_finetune_preds.csv, exhubert_finetune_utt_preds.csv)")
-    dumbbell("e1", [("FLEURS, tiếng Anh", 1.8, 13.5), ("FLEURS, tiếng Việt", 2.8, 24.1), ("FLEURS, Quan Thoại", 4.0, 27.3),
-                    ("VIVOS, tiếng Việt", 51.6, 57.0)],
-             -14, 72, "0,20,40,60", 1, r"\% câu bị xem là kích động cao", "nguyên câu", "đoạn 3 giây",
-             "report 3a.4 (code/results/exhubert_neutral_reference.csv)", pct=True)
+    columns("classes", ["neutral", "angry", "happy", "sad"],
+            [("", ["neutral", "angry", "happy", "sad"], [1507, 1466, 1228, 1079])], 1800, 0, "số câu",
+            "data/manifest.csv (report 0.2)", height=3.8, bar_width=30, ytick="{0,500,1000,1500}", width=7)
+    columns("demo", [r"emotion2vec\\tầng cuối", r"emotion2vec\\TB 8 tầng", r"ExHuBERT\\zero-shot", r"ExHuBERT\\hiệu chỉnh",
+                     r"ExHuBERT\\emb. + LR", r"ExHuBERT\\fine-tune"],
+            [("", ["s1!45", "s1!45", "s1", "s1", "s1", "s1d"], [0.502, 0.529, 0.387, 0.424, 0.545, 0.595])], 0.7, 3,
+            "UA 4 lớp, trung bình 5 fold", "report 2.1, 2.2 (layerwise_probe.csv; code/EXHUBERT.md)", height=4.4,
+            chance=(0.25, r"đoán bừa\\0,25"), bar_width=30, ytick="{0,0.2,0.4,0.6}")
+    columns("split", ["ExHuBERT fine-tune", r"Chỉ biết người nói,\\không nghe âm thanh"],
+            [("Chia theo người nói", "s1", [0.595, 0.25]), ("Chia theo câu", "s2", [0.694, 0.453])], 0.8, 3,
+            "UA 4 lớp, trung bình 5 fold", "report 3a.3 (exhubert_finetune_preds.csv, exhubert_finetune_utt_preds.csv)",
+            height=4.2, bar_width=40, ytick="{0,0.2,0.4,0.6,0.8}")
+    columns("e1", [r"FLEURS\\tiếng Anh", r"FLEURS\\tiếng Việt", r"FLEURS\\Quan Thoại", r"VIVOS\\tiếng Việt"],
+            [("Nguyên câu", "s1", [1.8, 2.8, 4.0, 51.6]), ("Đoạn 3 giây", "s2", [13.5, 24.1, 27.3, 57.0])], 70, 1,
+            r"\% câu bị xem là kích động cao", "report 3a.4 (code/results/exhubert_neutral_reference.csv)",
+            height=4.2, bar_width=28, ytick="{0,20,40,60}")
     fig_cm()
     fig_seeds()
     compile_all(sys.argv[1:] or ["classes", "demo", "split", "e1", "cm", "seeds"])

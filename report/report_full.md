@@ -21,7 +21,7 @@ Tiếng Việt có hai đặc điểm làm bài toán khó hơn tiếng Anh:
   - **Speaker 0 chiếm 2.217 câu (42%)**, toàn nữ, giọng miền Nam. 58% số câu angry mang mã người nói này. Chưa xác minh được đây là một người hay nhiều người bị gộp chung một mã (mục 5.2); báo cáo gọi chung là "speaker 0".
   - **75/147 người nói chỉ có 1–2 cảm xúc;** 35 người chỉ có đúng một cảm xúc.
 
-![Hình 1. Số câu theo cảm xúc trong ViSEC.](build/figures/classes.png){width=55%}
+![Hình 1. Số câu theo cảm xúc trong ViSEC.](build/figures/classes.png)
 
 ## 0.3 Cách đánh giá
 - **Chia dữ liệu:** 5 fold **theo người nói** (StratifiedGroupKFold). Người nói ở tập test không xuất hiện khi train. File chia cố định: [folds_visec.csv](https://github.com/nhantrnh/speech-k35/blob/report-2026-11-30/code/results/folds_visec.csv).
@@ -397,7 +397,7 @@ Nhóm dùng code và checkpoint công khai của hai model pretrain hướng c�
 - Fine-tune hơn emotion2vec (trung bình 8 tầng) ở cả 5/5 fold, trung bình +6,6 điểm UA theo fold ([EXHUBERT.md](https://github.com/nhantrnh/speech-k35/blob/report-2026-11-30/code/EXHUBERT.md) §5d). Không có dự đoán từng câu của emotion2vec 8 tầng nên không tính được chênh lệch UA gộp.
 - Chi tiết và cách chạy trên Kaggle: [code/EXHUBERT.md](https://github.com/nhantrnh/speech-k35/blob/report-2026-11-30/code/EXHUBERT.md) §3–5d.
 
-![Hình 2. UA 4 lớp (trung bình 5 fold theo người nói) của các cách chạy demo ở Phần 2. Điểm rỗng: cấu hình chọn sau khi đã thấy kết quả test.](build/figures/demo.png){width=80%}
+![Hình 2. UA 4 lớp (trung bình 5 fold theo người nói) của các cách chạy demo ở Phần 2. Điểm rỗng: cấu hình chọn sau khi đã thấy kết quả test.](build/figures/demo.png)
 
 ---
 
@@ -438,7 +438,7 @@ Cùng công thức fine-tune ExHuBERT, chỉ đổi cách chia (Hình 3; [exhube
   - Khi so với các bài đã công bố (72,7 và 77,4, chia theo câu hoặc không công bố cách chia; mục 1.6), phải dùng kết quả chia theo câu của nhóm (69,4). Kết quả này vẫn thấp hơn 3–8 điểm, nhưng khác fold, khác seed và khác model, nên chỉ cho biết các số đó cùng cỡ với kết quả chia theo câu, không cho biết cách nào tốt hơn.
   - Kết quả 59,5 khi chia theo người nói phản ánh đúng hơn khả năng với người nói mới.
 
-![Hình 3. Chia theo người nói và theo câu (UA trung bình 5 fold). Hàng dưới: đoán cảm xúc phổ biến nhất của người nói, không nghe âm thanh.](build/figures/split.png){width=85%}
+![Hình 3. Chia theo người nói và theo câu (UA trung bình 5 fold). Hàng dưới: đoán cảm xúc phổ biến nhất của người nói, không nghe âm thanh.](build/figures/split.png)
 
 ## 3a.4 E1: ExHuBERT có nghe giọng đọc trung tính thành "kích động" không?
 - **Cách làm:** chạy ExHuBERT zero-shot trên giọng **đọc trung tính**:
@@ -454,7 +454,7 @@ Cùng công thức fine-tune ExHuBERT, chỉ đổi cách chia (Hình 3; [exhube
   - Đây chưa phải bằng chứng về thanh điệu: mỗi ngôn ngữ trong FLEURS do người đọc khác nhau thu âm, và chênh lệch biến mất khi nghe nguyên câu.
   - E1 đo model **zero-shot**. Sau khi fine-tune trên ViSEC, ExHuBERT đoán 49,6% số câu là kích động cao, gần đúng tỉ lệ thật 51,0%. Nên E1 không giải thích được lỗi của model đã fine-tune (mục 4.2).
 
-![Hình 4. Tỉ lệ câu đọc trung tính bị ExHuBERT zero-shot xem là kích động cao, khi nghe nguyên câu và khi cắt đoạn 3 giây.](build/figures/e1.png){width=75%}
+![Hình 4. Tỉ lệ câu đọc trung tính bị ExHuBERT zero-shot xem là kích động cao, khi nghe nguyên câu và khi cắt đoạn 3 giây.](build/figures/e1.png)
 
 ## 3a.5 Nhánh cao độ (theo PCM [4])
 - **Cách làm:** thêm đường cao độ (Praat qua Parselmouth [20], 10 ms) vào ExHuBERT qua cross-attention, ghép với vector gộp trước lớp phân loại. Thử 3 biến thể: tuyến tính hoặc CNN, chuẩn hoá theo câu hoặc theo người nói.
@@ -663,7 +663,7 @@ Giải pháp được chọn để phân tích sâu là **ExHuBERT fine-tune** (
 ## 4.1 Model sai ở đâu
 **Ma trận nhầm lẫn** (Hình 5; hàng là nhãn thật, %, gộp 5 fold; [make_report_figures.py](https://github.com/nhantrnh/speech-k35/blob/report-2026-11-30/report/build/make_report_figures.py)):
 
-![Hình 5. Ma trận nhầm lẫn của ExHuBERT fine-tune (trái) và bản ghép ExHuBERT + wav2vec2-vi (phải).](build/figures/cm.png){width=90%}
+![Hình 5. Ma trận nhầm lẫn của ExHuBERT fine-tune (trái) và bản ghép ExHuBERT + wav2vec2-vi (phải).](build/figures/cm.png)
 
 - **Happy là lớp yếu nhất:** 31% câu happy bị đoán thành neutral, 19% thành angry.
 - **Neutral bị kéo về cả ba phía**, mỗi phía 16–19%.
@@ -797,7 +797,7 @@ Nguồn: [paper/PROPOSAL.md](https://github.com/nhantrnh/speech-k35/blob/report-
 | Trung bình có trọng số, stacking, router − trung bình xác suất | từ −0,010 đến +0,009 | Không hơn |
 | Chuẩn hoá theo người nói − trung bình xác suất | −0,072 / −0,070 / −0,070 | Kém rõ |
 
-![Hình 6. Chênh lệch UA gộp theo seed, KTC 95% theo người nói, trên ba góc nhìn. Từ trên xuống: sửa phần đệm ExHuBERT; sửa phần đệm wav2vec2-vi; bản ghép − model đơn tốt hơn; ghép đặc trưng − đầu MLP một encoder; ghép đặc trưng − trung bình xác suất.](build/figures/seeds.png){width=100%}
+![Hình 6. Chênh lệch UA gộp theo seed, KTC 95% theo người nói, trên ba góc nhìn. Từ trên xuống: sửa phần đệm ExHuBERT; sửa phần đệm wav2vec2-vi; bản ghép − model đơn tốt hơn; ghép đặc trưng − đầu MLP một encoder; ghép đặc trưng − trung bình xác suất.](build/figures/seeds.png)
 
 - **Ghép ExHuBERT với wav2vec2-vi hơn model đơn tốt hơn** +0,014 UA gộp (trung bình 3 seed), dương ở mọi seed. **Nhưng chưa tách được phần do hai encoder khác nhau:**
   - So với "lần chạy tốt hơn", ghép hai lần chạy cùng encoder trông như không tăng (+0,000). Mốc này bị lệch: khi hai lần chạy ngang nhau, lần tốt hơn chỉ là lần may mắn hơn (với wav2vec2-vi, cao hơn trung bình khoảng +0,009), nên mức tăng của ghép cùng encoder bị kéo xuống.
