@@ -5,14 +5,14 @@
   "height": 350
  },
  "style": {
-  "font_family": "Helvetica, Arial, sans-serif",
+  "font_family": "Latin Modern Sans",
   "font_size": 18,
   "bg_color": "#FFFFFF"
  },
  "nodes": [
   {
    "id": "audio",
-   "label": "File / micro\n≤ 120 giây",
+   "label": "File / micro\ntối đa 120 giây",
    "x": 85,
    "y": 165,
    "width": 150,

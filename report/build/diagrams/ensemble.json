@@ -5,7 +5,7 @@
   "height": 360
  },
  "style": {
-  "font_family": "Helvetica, Arial, sans-serif",
+  "font_family": "Latin Modern Sans",
   "font_size": 18,
   "bg_color": "#FFFFFF"
  },
@@ -48,7 +48,7 @@
   },
   {
    "id": "avg",
-   "label": "Trung bình\n(p₁ + p₂) / 2",
+   "label": "Trung bình\n(p1 + p2) / 2",
    "x": 520,
    "y": 150,
    "width": 180,
@@ -92,7 +92,7 @@
    "color": "#4B5563",
    "thickness": 2,
    "style": "solid",
-   "label": "p₁"
+   "label": "p1"
   },
   {
    "from": "w2v",
@@ -100,7 +100,7 @@
    "color": "#4B5563",
    "thickness": 2,
    "style": "solid",
-   "label": "p₂"
+   "label": "p2"
   },
   {
    "from": "avg",

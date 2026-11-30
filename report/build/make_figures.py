@@ -10,7 +10,7 @@ heatmap.
 Writes report/build/figures/<name>.tex (pgfplots code, data inline, % source comment), compiles each with xelatex
 into a page cropped to the figure (<name>.pdf, used by the LaTeX report and the slides) and renders <name>.png
 (300 dpi, used by report.md on GitHub and by the .docx).
-Run: python report/build/make_figures.py   (needs pandas, xelatex with pgfplots and TeX Gyre Heros, pdftoppm)
+Run: python report/build/make_figures.py   (needs pandas, xelatex with pgfplots and Latin Modern Sans, pdftoppm)
 """
 import os
 import shutil
@@ -27,7 +27,7 @@ CLASSES = ["angry", "happy", "neutral", "sad"]
 
 PREAMBLE = r"""\documentclass{article}
 \usepackage{fontspec}
-\setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setsansfont{lmsans10}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-oblique, BoldItalicFont=*-boldoblique]% Latin Modern Sans, as in the slides
 \renewcommand{\familydefault}{\sfdefault}
 \usepackage{xcolor,tikz,pgfplots}
 \usetikzlibrary{calc}
