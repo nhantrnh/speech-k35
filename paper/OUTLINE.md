@@ -1,67 +1,60 @@
-# Dàn ý bản nháp paper (28/11/2026)
+# Dàn ý bản nháp paper (bản 2, 29/11/2026: ViSEC + THAI-SER)
 
-Dựa trên kết quả ở [PROPOSAL.md](PROPOSAL.md) mục 5.3–5.7. Khung 4 trang + tài liệu tham khảo (khổ Interspeech/workshop speech). Câu chốt của mỗi phần viết sẵn bằng tiếng Anh để đưa thẳng vào bản nháp.
+Thay bản 1 (28/11, chỉ ViSEC). Cập nhật theo hai bản review bên ngoài ngày 28–29/11 và kết quả ở [PILOT_AB.md](PILOT_AB.md), [PLAN_C.md](PLAN_C.md). Khung: Interspeech 2027, 4 trang nội dung + 2 trang tài liệu tham khảo, ẩn danh.
 
-## Tên và câu chuyện
+## Câu hỏi và câu chuyện
 
-**Tên đề xuất:** *Emotion-Oriented and Vietnamese-Pretrained Speech Representations Are Complementary, but Single-Seed Evaluation Can Hide It*
-(tên cũ trong PROPOSAL vẫn dùng được: *Investigating Complementarity Between Emotion-Oriented and Vietnamese-Pretrained Speech Representations for Speaker-Independent Emotion Recognition*)
+**Câu hỏi:** *How robust is the complementarity between emotion-oriented and language-specific speech representations across tonal-language SER datasets, and how much can single-seed evaluation obscure it?*
 
-**Câu chuyện, 4 ý (theo 3 seed):**
-1. Ghép ExHuBERT với wav2vec2-base-vi hơn model đơn mạnh hơn khoảng 1–1,5 điểm UA, ở mức dự đoán (B3 − B2 = +0,014 ± 0,010) và mức embedding (B4 − H-vi = +0,012 ± 0,004); dương ở mọi seed, khi bỏ speaker 0 và trên 4 fold không dùng để chọn cấu hình.
-2. Trung bình xác suất là đủ: trên cùng checkpoint encoder đóng băng, concatenation + MLP không hơn (B4 − B3r = −0,004 ± 0,011).
-3. Sửa phần đệm thay đổi biểu diễn rõ (nhất là encoder group norm) nhưng không đổi UA một cách nhất quán sau fine-tune, và không đổi kết luận về tính bổ sung.
-4. Độ lệch do seed (SD tới 0,017) cùng cỡ các hiệu ứng; chỉ với seed 42, ba kết luận đã có thể bị viết ngược (sửa phần đệm giúp; tính bổ sung biến mất khi gộp frame đúng; không có tính bổ sung ở mức embedding).
+**Hai bộ dữ liệu, hai vai trò:**
+- **ViSEC (tiếng Việt):** nghiên cứu **hồi cứu có kiểm soát**. Một số quyết định (số epoch, thiết kế fusion) được đưa ra sau khi đã thấy kết quả seed 42 và fold 1, nên không gọi là xác nhận. Một người nói chiếm 42% dữ liệu.
+- **THAI-SER (tiếng Thái):** **phép kiểm tra xác nhận**. Protocol (lọc dữ liệu, fold, số epoch, tiêu chí) chốt và commit trước khi chạy (PLAN_C, 29/11). 160 diễn viên, không có người nói áp đảo.
 
-**Insight mục tiêu cũ** ("tính bổ sung nhạy với cách gộp frame") **không được ủng hộ**; paper nói thẳng điều này.
+**Đóng góp (động từ "investigate/evaluate", không "propose"):**
+1. Ghép ExHuBERT với encoder pretrain theo ngôn ngữ hơn encoder mạnh hơn một cách nhất quán qua seed và các góc nhìn, và **hơn hẳn ensemble hai seed của cùng encoder** (+0,014 so với +0,000 trên ViSEC). Kiểm tra lại trên THAI-SER.
+2. Cách ghép đơn giản nhất (trung bình xác suất) là đủ: concatenation + MLP, stacking, router và chuẩn hoá theo người nói không hơn trong thiết lập này.
+3. Độ lệch do seed cùng cỡ các hiệu ứng; seed pilot của ViSEC cho ba kết luận bị đảo khi thêm seed, và KTC bootstrap theo người nói của một seed không bắt được điều này.
 
-## Abstract (≈ 200 từ)
-Bài toán → hai loại pretrain → protocol theo người nói, 5 fold, 3 seed, bootstrap theo người nói → 4 ý trên kèm số → thông điệp phương pháp.
+**Câu kết luận phải viết đúng mức (theo review):**
+- "consistently improves across the evaluated seeds and sensitivity views", **không** "statistically significant".
+- Quy tắc "dương ở mọi seed trên cả 3 góc nhìn" gọi là **consistency criterion**, không phải kiểm định.
+- KTC: *conditional on the trained checkpoints and the fixed fold assignment; they do not capture training or design variability.*
+- Fusion: *under our setting, concatenation-based fusion gives no measurable advantage over probability averaging*; không kết luận về gated/attention fusion (không thử).
+- Không gộp hai bộ dữ liệu thành một UA.
 
-## 1. Introduction (≈ 0,6 trang)
-- SER tiếng Việt ít dữ liệu; encoder SSL tiếng Việt (wav2vec2-base-vi) và encoder hướng cảm xúc (ExHuBERT) có sẵn; câu hỏi tự nhiên là chúng có bổ sung nhau không.
-- Ghép model SSL cho SER đã có nhiều (Wang 2022, PARROT 2025, Atmaja & Sasou 2023), kể cả ghép encoder cảm xúc với encoder một ngôn ngữ, nên **không** tuyên bố ghép là mới.
-- Điều còn thiếu: (i) so trung bình xác suất với fusion đặc trưng trên **cùng** checkpoint; (ii) ảnh hưởng của phần đệm/gộp frame; (iii) báo cáo bất định theo người nói và theo seed tách riêng; (iv) ngôn ngữ có thanh điệu, chia theo người nói.
-- Định nghĩa thực nghiệm: *We operationalize complementarity as a measurable improvement from combining representations beyond the stronger individual encoder, under matched speaker-independent evaluation.*
-- Đóng góp (3 gạch đầu dòng, động từ "investigate/evaluate", không "propose").
+## Bố cục và độ dài
 
-## 2. Related work (≈ 0,4 trang)
-- Ghép nhiều encoder SSL cho SER: Wang 2022 (gated), PARROT, Atmaja & Sasou 2023.
-- SER tiếng Việt: ViSEC và các baseline của nó.
-- Đánh giá theo người nói, độ lệch do seed trong SER (nếu tìm được 1–2 bài).
-- **Thiếu:** Wu et al. APSIPA 2023 (cần PDF), trích dẫn ViSEC, ExHuBERT, wav2vec2, HuBERT, checkpoint `nguyenvulebinh/wav2vec2-base-vi`.
+| Mục | Trang | Nội dung |
+|---|---|---|
+| Abstract | 0,2 | Câu hỏi, hai bộ dữ liệu, 3 đóng góp kèm số |
+| 1. Introduction | 0,55 | SER ngôn ngữ ít tài nguyên; ghép SSL đã có (Wang 2022, Atmaja & Sasou 2023, PARROT 2025, Wu 2023), nên đóng góp nằm ở **độ tin cậy của kết luận**; định nghĩa thực nghiệm của tính bổ sung; 3 đóng góp |
+| 2. Related work | 0,4 | Ghép nhiều encoder SSL cho SER; SER tiếng Việt và tiếng Thái; độ lệch do seed trong SER/speech; danh sách EmoSet++ (vì sao không dùng các bộ phổ biến) |
+| 3. Setup | 0,85 | 3.1 Hai bộ dữ liệu (bảng nhỏ: số câu, người nói, phân bố; speaker 0 ở ViSEC; lọc THAI-SER theo paper gốc); vì sao fold 0 của ViSEC chỉ có speaker 0 (42% > 20% một fold). 3.2 Encoder: checkpoint, lớp train/đóng băng, số tham số, xử lý câu < 3 s; nói rõ hai encoder không fine-tune cùng mức. 3.3 Gộp frame (ngắn). 3.4 Ghép: trung bình xác suất (chính), concatenation trên encoder đóng băng (in-sample) và độ nhạy trên người nói chưa thấy, gọi đúng tên hai điều kiện; B3r = cùng checkpoint. 3.5 Protocol: UA gộp, ba góc nhìn, bootstrap ghép cặp theo người nói, seed thay đổi gì, quy tắc nhất quán |
+| 4. Results | 1,35 | 4.1 Tính bổ sung mức dự đoán, hai bộ dữ liệu, **có đối chứng ensemble cùng encoder** (trung tâm). 4.2 Seed: kết luận từ một seed so với nhiều seed (Hình 1), cả hai bộ. 4.3 Fusion đặc trưng và các cách ghép khác (ngắn, kết quả âm). 4.4 Mức tăng đến từ đâu: tỉ lệ bất đồng, sửa đúng so với làm sai, phân bố theo người nói. 4.5 Gộp frame (1/4 trang, kết quả âm) |
+| 5. Discussion, limitations | 0,4 | Mức tăng nhỏ là hiệu của hai dòng lớn; ViSEC hồi cứu, THAI-SER xác nhận; số seed; chỉ một cặp encoder; THAI-SER thiếu encoder base tiếng Thái; nhãn ViSEC không nhất quán |
+| 6. Conclusion | 0,15 | |
 
-## 3. Experimental setup (≈ 0,9 trang)
-- **Dữ liệu:** ViSEC, 5.280 câu, 147 người nói, 4 lớp. Speaker 0 chiếm 2.217 câu (42%); 35 người nói chỉ có 1 lớp; nhãn giới tính/giọng không nhất quán ở 8 người nói.
-- **Fold:** 5 fold theo người nói; fold 0 = speaker 0. 15% người nói train làm validation, rút theo seed.
-- **Encoder và gộp frame:** ExHuBERT (layer norm) với `attention_mask` + masked mean; wav2vec2-base-vi (group norm) chạy từng câu không đệm. Mốc cũ: trung bình trên câu đã đệm.
-- **Hệ thống:** bảng ID B0, B1, B0', B2, B2', B3, H-*, B4, B3r (rút gọn từ PROPOSAL §4).
-- **Fusion đặc trưng:** encoder fold đóng băng; z-score; MLP 1 lớp ẩn; 1 epoch chốt trên fold 1 seed 42; train trên người nói train (chính) và người nói validation (độ nhạy). Đối chứng H-vi, H-ex train y hệt.
-- **Protocol thống kê:** UA gộp; bootstrap theo người nói 1.000 lần; 3 góc nhìn (toàn bộ, bỏ speaker 0, fold 0/2/3/4); 3 seed; quy tắc "A hơn B" chốt trước (§3.6). Ghi rõ đây là mô tả độ nhất quán, không phải kiểm định.
-
-## 4. Results (≈ 1,4 trang)
-- **4.1 Padding and pooling.** Bảng 1 (UA theo seed, mean ± SD). B1 − B0 +0,012 ± 0,007 (có xu hướng); B2 − B0' +0,004 ± 0,014 (đổi dấu). Một câu về số đo cosine ở bước 1 (biểu diễn thay đổi nhưng UA không theo).
-- **4.2 Complementarity at the prediction level.** B2' − B0' và B3 − B2, cả hai qua quy tắc. **Hình 1:** chênh lệch theo từng seed, 3 góc nhìn, có KTC (cho thấy seed 42 nằm ở đâu).
-- **4.3 Feature-level fusion.** Bảng 2: B4, H-vi, B2r, B3r theo seed; B4 − H-vi, B4 − B2r, B4 − B3r, H-vi − B2r; dòng độ nhạy.
-- **4.4 Where the gain comes from.** Recall theo lớp (bớt đoán sang "sad"); bất đồng 34% và oracle 0,70–0,73; sửa/làm sai ~400/~350 câu; lợi ích phân bố trên nhiều người nói, không ở speaker 0. Giới tính chỉ một câu, ghi là hậu kiểm.
-- **4.5 Vietnamese vs English encoder.** Chỉ seed 42 (xem "Khoảng trống" dưới).
-
-## 5. Discussion and limitations (≈ 0,4 trang)
-- Mức tăng nhỏ (1–1,5 điểm) và là hiệu của hai dòng lớn (sửa ~400, làm sai ~350), nên một seed không đủ.
-- Fusion đặc trưng không hơn: thông tin bổ sung đã có trong dự đoán; một MLP trên vector gộp không khai thác thêm. Không thử gated/cross-attention (lý do ghi rõ).
-- Giới hạn: 3 seed; 1 bộ dữ liệu; một cặp encoder; speaker 0; epoch chốt trên fold 1; đặc trưng in-sample ở phương án chính; nhãn giới tính/giọng không sạch.
-
-## 6. Conclusion (≈ 0,15 trang)
-
-## Bảng và hình (tối đa 2 bảng + 2 hình cho 4 trang)
+## Bảng và hình (main text)
 | | Nội dung | Nguồn |
 |---|---|---|
-| Bảng 1 | Hệ thống × seed (UA gộp, mean ± SD, bỏ spk 0, fold 0/2/3/4) | `step5_seed_systems.csv` |
-| Bảng 2 | Các cặp chính: chênh lệch theo seed, mean ± SD, quy tắc 3.6 (gồm cả B4) | `step5_seed_pairs.csv`, `step5_fusion_seed_pairs.csv` |
-| Hình 1 | Chênh lệch từng seed + KTC cho B1−B0, B2−B0', B3−B2, B4−H-vi, B4−B3r | như trên |
-| Hình 2 | Thay đổi recall theo lớp hoặc ma trận nhầm lẫn B3r − B2r | `error_analysis_classes.csv` |
+| Bảng 1 | UA gộp từng hệ thống (encoder đơn, trung bình xác suất, ensemble hai seed cùng encoder), theo seed, mean ± SD; **cột toàn bộ và cột fold 0, 2, 3, 4 đặt cạnh nhau** (theo review); hai khối ViSEC / THAI-SER | `step5_seed_*.csv`, THAI-SER (chưa có) |
+| Bảng 2 | Các cặp so sánh chính: chênh lệch theo seed, mean ± SD, số seed có KTC > 0, kết luận theo quy tắc nhất quán | như trên + `pilot_ab_pairs.csv` |
+| Hình 1 | Chênh lệch từng seed + KTC (đã có cho ViSEC: [fig1](figures/fig1_seed_differences.png)); thêm THAI-SER | script 32 |
+| Hình 2 | Sửa đúng / làm sai và thay đổi ma trận nhầm lẫn khi ghép | `error_analysis_*.csv` |
 
-## Khoảng trống cần quyết trước khi viết
-1. **Đối chứng tiếng Anh chỉ có seed 42** (B3-en, B4-en). Đóng góp "encoder tiếng Việt hữu ích hơn encoder tiếng Anh cùng kiến trúc" hiện dựa trên 1 seed. Hai lựa chọn: (a) chạy wav2vec2-en seed 1, 2 (~10 giờ GPU, quota tuần sau) rồi trích đặc trưng; (b) hạ xuống thành kết quả phụ, ghi "1 seed".
-2. **Wu et al. APSIPA 2023:** cần PDF trước khi viết related work.
-3. **Hội nghị đích và khổ giấy** (quyết định độ dài, LaTeX template).
+## Đưa xuống phụ lục hoặc bỏ khỏi bản 4 trang
+- Đối chứng wav2vec2 tiếng Việt so với tiếng Anh: **kết quả sơ bộ** (seed 1, 2 đã chạy xong, sẽ có 3 seed); không đưa vào abstract, không claim nhân quả về ngôn ngữ.
+- Phân tích theo giới tính (hậu kiểm, nhãn không nhất quán ở 8 người nói).
+- Bảng đầy đủ B0–B4, H-ex, H-vi, B3r; recall theo lớp kèm KTC.
+- Số đo cosine của phần đệm: một câu trong 3.3 hoặc 4.5.
+
+## Việc còn thiếu trước khi viết bản đầy đủ
+| Việc | Trạng thái |
+|---|---|
+| ViSEC seed 3, 4 (B0, B0', B1, B2) | đang chạy trên Kaggle |
+| ViSEC wav2vec2-en seed 1, 2 | xong; cần tính B3-en, trích đặc trưng cho B4-en |
+| Ensemble hai seed cùng encoder: chốt cách báo cáo (cặp seed nào, mốc nào) **trước khi** có seed 3, 4 | cần chốt |
+| THAI-SER: tải dữ liệu, kiểm tra pipeline (probe, xáo nhãn, nghe thử), rồi 3 seed | code đang viết |
+| Wu et al. 2023 (PDF), trích dẫn ViSEC, THAI-SER, ExHuBERT, wav2vec2, HuBERT, các checkpoint | cần PDF từ người dùng |
+| Xác nhận hạn Interspeech 2027 và template | cần kiểm tra trang chính thức |
+| Nhóm tự viết lại theo giọng của mình; mục khai báo dùng AI | trước khi nộp |

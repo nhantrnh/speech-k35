@@ -132,7 +132,7 @@ Phân tích lỗi theo lớp và theo người nói dùng để **giải thích*
   - **mean ± SD của chênh lệch** qua các seed (bất định do train);
   - KTC bootstrap theo người nói của từng seed, gọi đúng tên là **bất định theo tập người nói**, không phải kiểm định độ ổn định qua seed.
 - Hai nguồn bất định không được gộp thành một phép kiểm định. Số seed có KTC không chứa 0 chỉ được dùng như **mô tả độ nhất quán**, ghi rõ đó không phải kiểm định thống kê.
-- Cách viết kết luận: "A hơn B" chỉ khi chênh lệch dương ở mọi seed, trên 4 fold không dùng để chọn cấu hình (mục 3.3), và ở UA bỏ speaker 0; kèm đủ các con số trên để người đọc tự đánh giá. Trường hợp khác viết là "có xu hướng" hoặc "không khác biệt", kèm số.
+- Cách viết kết luận: "A hơn B" chỉ khi chênh lệch dương ở mọi seed trên cả ba góc nhìn: toàn bộ câu, 4 fold không dùng để chọn cấu hình (mục 3.3), và UA bỏ speaker 0 (code 29, 30, 33 cài đúng ba góc này; câu chữ sửa ngày 29/11 cho khớp code); kèm đủ các con số trên để người đọc tự đánh giá. Trường hợp khác viết là "có xu hướng" hoặc "không khác biệt", kèm số.
 - Số seed: 3 là tối thiểu do giới hạn GPU; **5 seed** cho cấu hình chính nếu còn quota. Paper ghi rõ 3 seed chưa đủ để nói nhiều về độ ổn định.
 - Không chọn seed tốt nhất để phân tích sâu; phân tích lỗi dùng seed 42 (seed của mọi kết quả hiện có), ghi rõ.
 - Trước khi có đủ seed, mọi kết luận ghi là "1 seed, tạm thời".
