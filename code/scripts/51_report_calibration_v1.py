@@ -14,6 +14,11 @@ app's v1 classifier on stored embeddings.
    data/embeddings/emotion2vec_base.npz (script 02, same encoder as the app). v2 in
    short_ua_A_vs_B.csv also scores the whole utterance. Paired bootstrap by utterance (1,000, rng 0)
    for v2 - v1. Also v1 recall of angry for all utterances of speakers 2 and 15 (3b.5).
+2b. App ensemble mode on the same 304 utterances: mean of v1 and v2 probabilities. The plan was to
+   average v1 with the temperature-scaled v2 (so that an overconfident v2 would not dominate); on these
+   304 utterances the plain mean was better in both UA and ECE (the scaled v2 is so flat that the mean
+   becomes underconfident), so the app uses the plain mean. That choice was made after seeing these
+   utterances. Paired bootstrap as in 2.
 Run: python code/scripts/51_report_calibration_v1.py   (CPU, seconds)
 Writes code/results/report_calibration_v1.md.
 """
@@ -158,6 +163,40 @@ for spk in (2, 15):
     say(f"- speaker {spk}: {int(((pa == 'angry') & (ya == 'angry')).sum())}/{na} câu angry; "
         f"UA trên {len(m)} câu của người này {np.mean([(pa[ya == c] == c).mean() for c in CLASSES if (ya == c).any()]):.3f} "
         f"(trung bình recall các lớp người này có: {', '.join(c for c in CLASSES if (ya == c).any())})")
+
+# ---------------------------------------------------------------- 2b. app ensemble v1 + v2 on the same 304
+def boot_diff(pa, pb):
+    r = np.random.default_rng(0)
+    d = []
+    for _ in range(1000):
+        i = r.integers(0, len(ys), len(ys))
+        if len(np.unique(ys[i])) == 4:
+            d.append(ua(ys[i], pa[i]) - ua(ys[i], pb[i]))
+    return np.percentile(d, [2.5, 97.5])
+
+
+say()
+say("## 2b. Chế độ ghép của app: trung bình xác suất v1 và v2, cùng 304 câu")
+say()
+say("| Chế độ | UA | Accuracy | ECE | Sai với độ tin cậy > 0,8 |")
+say("|---|---|---|---|---|")
+systems = {"v1": P1, "v2": PA, f"v2, T = {T_exh:.2f}": PAT,
+           "**ghép v1 + v2**, như app": (P1 + PA) / 2, f"ghép v1 + v2 (T = {T_exh:.2f}), dự định ban đầu": (P1 + PAT) / 2}
+for name, P in systems.items():
+    say(f"| {name} | {ua(ys, P.argmax(1)):.3f} | {(P.argmax(1) == ys).mean():.3f} | {ece(P, ys):.3f} | "
+        f"{100 * wrong_conf(P, ys):.1f}% |")
+pe = ((P1 + PA) / 2).argmax(1)
+say()
+say("- Dự định ban đầu là ghép v1 với v2 đã hiệu chỉnh. Trên 304 câu này, ghép với v2 chưa hiệu chỉnh tốt hơn cả UA lẫn ECE "
+    "(v2 đã hiệu chỉnh quá phẳng nên trung bình thành thiếu tự tin), nên app dùng bản ghép thường. "
+    "Lựa chọn này đưa ra sau khi thấy chính 304 câu này, nên số của bản ghép là lạc quan.")
+for name, pb in (("v1", p1), ("v2", p2)):
+    lo, hi = boot_diff(pe, pb)
+    say(f"- Ghép (như app) − {name} = {ua(ys, pe) - ua(ys, pb):+.3f} UA, KTC 95% [{lo:+.3f}; {hi:+.3f}] "
+        "(bootstrap theo câu, ghép cặp; 2 người nói nên lạc quan).")
+say("- Recall theo lớp của bản ghép (như app): " + ", ".join(
+    f"{c} {(pe[ys == k] == k).mean():.2f}" for k, c in enumerate(CLASSES)))
+say("- Chưa đo trên ghi âm thật.")
 
 # ---------------------------------------------------------------- 3. zero-shot arousal by length (3a.2)
 zs = pd.read_csv(os.path.join(RESULTS, "exhubert_zeroshot.csv"))

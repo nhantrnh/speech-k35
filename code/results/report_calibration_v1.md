@@ -35,6 +35,22 @@ T của fold k được chọn (NLL nhỏ nhất) trên dự đoán của 4 fold
 - speaker 2: 23/28 câu angry; UA trên 107 câu của người này 0.476 (trung bình recall các lớp người này có: angry, happy, neutral, sad)
 - speaker 15: 2/18 câu angry; UA trên 253 câu của người này 0.382 (trung bình recall các lớp người này có: angry, happy, neutral, sad)
 
+## 2b. Chế độ ghép của app: trung bình xác suất v1 và v2, cùng 304 câu
+
+| Chế độ | UA | Accuracy | ECE | Sai với độ tin cậy > 0,8 |
+|---|---|---|---|---|
+| v1 | 0.540 | 0.523 | 0.063 | 1.3% |
+| v2 | 0.616 | 0.622 | 0.122 | 9.5% |
+| v2, T = 2.23 | 0.616 | 0.622 | 0.085 | 0.0% |
+| **ghép v1 + v2**, như app | 0.660 | 0.658 | 0.083 | 0.7% |
+| ghép v1 + v2 (T = 2.23), dự định ban đầu | 0.628 | 0.628 | 0.144 | 0.0% |
+
+- Dự định ban đầu là ghép v1 với v2 đã hiệu chỉnh. Trên 304 câu này, ghép với v2 chưa hiệu chỉnh tốt hơn cả UA lẫn ECE (v2 đã hiệu chỉnh quá phẳng nên trung bình thành thiếu tự tin), nên app dùng bản ghép thường. Lựa chọn này đưa ra sau khi thấy chính 304 câu này, nên số của bản ghép là lạc quan.
+- Ghép (như app) − v1 = +0.120 UA, KTC 95% [+0.056; +0.188] (bootstrap theo câu, ghép cặp; 2 người nói nên lạc quan).
+- Ghép (như app) − v2 = +0.043 UA, KTC 95% [+0.012; +0.078] (bootstrap theo câu, ghép cặp; 2 người nói nên lạc quan).
+- Recall theo lớp của bản ghép (như app): angry 0.69, happy 0.64, neutral 0.67, sad 0.63
+- Chưa đo trên ghi âm thật.
+
 ## 3. ExHuBERT zero-shot: tỉ lệ câu bị đoán kích động cao (angry hoặc happy) theo độ dài câu
 
 | Độ dài | Mọi câu: n, % kích động cao | Câu neutral: n, % kích động cao |

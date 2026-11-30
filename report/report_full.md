@@ -537,23 +537,26 @@ Người dùng tải file lên, ghi âm, hoặc nói trực tiếp vào micro. A
 Code: [code/app.py](https://github.com/nhantrnh/speech-k35/blob/report-2026-11-30/code/app.py) (Gradio + Plotly). Chạy: `cd code && python app.py`, rồi mở http://127.0.0.1:7860.
 - Micro (ghi âm, tab thời gian thực) chỉ dùng được khi mở app qua `localhost` hoặc HTTPS. Mở bằng http qua IP mạng LAN thì trình duyệt chặn micro (cách xử lý trong README).
 
-## 3b.2 Ba chế độ model
+## 3b.2 Các chế độ model
 
 | Chế độ | Model | Cửa sổ / bước | Cảm xúc tổng của cả đoạn |
-|---|---|---|---|
+|-------|--------------------|----|--------|
 | **4 cảm xúc, v1 (mặc định)** | emotion2vec+base (tầng cuối) + LogisticRegression (C = 0,1, cân bằng lớp), train trên mọi người nói trừ speaker 2 và 15 (hai người dùng làm câu mẫu). Cùng cấu hình khi đánh giá 5 fold: UA 0,502 ([layerwise_probe.csv](https://github.com/nhantrnh/speech-k35/blob/report-2026-11-30/code/results/layerwise_probe.csv), dòng `block 8`) | 2 giây / 0,25 giây | Phân loại **embedding trung bình** của các cửa sổ được chấm |
 | Angry / không angry, v1 | Cùng encoder, cùng cách train, 2 lớp | 2 giây / 0,25 giây | Như trên |
 | 4 cảm xúc, v2 | ExHuBERT fine-tune (script 17 với `FINAL=1 EPOCHS=3`). Giữ nguyên 24 tầng gốc; train 24 tầng mở rộng, projector và đầu phân loại 4 lớp. Train trên 4.920 câu của mọi người nói trừ speaker 2 và 15 ([folds_visec.csv](https://github.com/nhantrnh/speech-k35/blob/report-2026-11-30/code/results/folds_visec.csv)). 3 epoch, không có validation nên giữ epoch cuối (model đánh giá 5 fold: 4 epoch, chọn epoch theo validation, UA 0,595) | 3 giây / 1 giây | **Trung bình xác suất** của các cửa sổ được chấm |
+| 4 cảm xúc, v2 hiệu chỉnh độ tin cậy (thêm 30/11) | Model v2, xác suất = softmax(logit / T), T = 2,23 (mục 4.6). Cùng cảm xúc được đoán như v2, chỉ bớt tự tin | 3 giây / 1 giây | Như v2 |
+| 4 cảm xúc, ghép v1 + v2 (thêm 30/11) | Mỗi cửa sổ 3 giây được chấm bằng cả classifier 4 lớp của v1 và model v2 (chưa hiệu chỉnh), lấy trung bình hai vector xác suất. Cần tải cả hai model | 3 giây / 1 giây | Trung bình của cảm xúc tổng theo cách của v1 và của v2 |
 
-- Câu ngắn thì cả ba chế độ tự giảm bước, tối thiểu 0,25 giây.
+- Câu ngắn thì mọi chế độ tự giảm bước, tối thiểu 0,25 giây.
 - Hai cách tính cảm xúc tổng khác nhau. Với v1, cảm xúc tổng có thể khác trung bình các đường ở panel 2.
-- v2 cần file `.pt` (674 MB, không có trong git). Thiếu file thì app chỉ có hai chế độ v1.
+- v2 cần file `.pt` (674 MB, không có trong git). Thiếu file thì app chỉ có hai chế độ v1; ba chế độ dùng v2 bị ẩn.
 
 **Vì sao mặc định v1: bằng chứng yếu.**
 - Trên ViSEC, v2 có UA cao hơn (0,595 so với 0,502).
 - Trên ghi âm thật của nhóm (mục 3b.6) chỉ có 2 câu có nhãn. v2 sai cả 2 câu, và sai rất tự tin.
 - v1 đúng câu 76. Câu 75 thì v1 gần như hoà: happy 0,281, neutral 0,267, sad 0,260, angry 0,192 (chấm mọi cửa sổ). Trong 16 cửa sổ, chỉ 1 cửa sổ ra happy.
 - Đây là dấu hiệu yếu: 2 câu, một câu gần như hoà. Chưa đủ để nói v1 tốt hơn v2 ngoài ViSEC. Trên 304 câu ViSEC của hai người nói app chưa thấy, v2 hơn v1 (UA 0,616 so với 0,540), nhưng sai mà rất chắc chắn nhiều hơn hẳn (9,5% so với 1,3% số câu; mục 3b.6). App mặc định v1 để tránh lỗi tự tin của v2; v2 vẫn chọn được. Hiệu chỉnh nhiệt độ (4.6) là cách giảm lỗi tự tin này mà không phải bỏ v2.
+- **Hai chế độ thêm ngày 30/11, chưa làm mặc định.** Trên 304 câu đó, bản ghép v1 + v2 đạt UA 0,660, cao hơn cả v1 và v2 (3b.6). Nhóm chưa đổi mặc định vì chưa đo trên ghi âm thật, và lựa chọn cách ghép được đưa ra sau khi thấy chính 304 câu này. Bước tiếp theo là thu một tập ghi âm thật có nhãn rồi so cả năm chế độ trên đó.
 
 ## 3b.3 Pipeline
 1. Âm thanh được chuyển về 16 kHz, một kênh. File dài hơn 120 giây chỉ được phân tích 120 giây đầu.
@@ -626,10 +629,14 @@ Hai câu mẫu trong [code/examples/](https://github.com/nhantrnh/speech-k35/blo
 |---|---|---|---|
 | v1 (emotion2vec) | 0,540 | 0,063 | 1,3% |
 | v2 (ExHuBERT), dòng A | 0,616 | 0,122 | 9,5% |
+| v2 hiệu chỉnh, T = 2,23 | 0,616 | 0,085 | 0,0% |
+| **Ghép v1 + v2** (như app) | **0,660** | 0,083 | 0,7% |
+| Ghép v1 + v2 hiệu chỉnh (dự định ban đầu) | 0,628 | 0,144 | 0,0% |
 
   - v2 − v1 = +0,077 UA, KTC 95% [+0,007; +0,150] (bootstrap theo câu, chỉ 2 người nói nên còn lạc quan). v2 hơn ở happy và neutral, ngang ở angry và sad.
   - Nhưng v2 sai mà rất chắc chắn ở 9,5% số câu, v1 chỉ 1,3%. Đây là cùng kiểu lỗi đã thấy trên ghi âm thật (dưới).
   - 77/304 câu dài hơn 2 giây; trong app, v1 chấm các câu này bằng cửa sổ 2 giây, ở đây chấm nguyên câu.
+  - **Bản ghép v1 + v2** hơn v1 +0,120 UA [+0,056; +0,188] và hơn v2 +0,043 [+0,012; +0,078] (cùng bootstrap; [report_calibration_v1.md](https://github.com/nhantrnh/speech-k35/blob/report-2026-11-30/code/results/report_calibration_v1.md) mục 2b). Dự định ban đầu là ghép v1 với v2 đã hiệu chỉnh, để v2 tự tin quá mức không lấn át. Nhưng v2 đã hiệu chỉnh quá phẳng, nên trung bình thành thiếu tự tin (ECE 0,144) và UA thấp hơn. Vì vậy app dùng bản ghép thường. Lựa chọn này được đưa ra sau khi thấy 304 câu này, nên số 0,660 là lạc quan.
 - **Cửa sổ không có tiếng nói không được chấm** (cách lọc ở mục 3b.3). Lý do: mỗi cửa sổ được chuẩn hoá riêng, nên nếu chấm thì tiếng ồn bị khuếch đại và bị phân loại như tiếng nói.
   - Trước 29/11, điều này chỉ đúng một phần. Khi không cửa sổ nào đủ tiếng nói, app chấm hết mọi cửa sổ, nên file toàn im lặng hay toàn tiếng ồn vẫn ra một cảm xúc. App cũng chưa có ngưỡng tuyệt đối. Đã sửa (Phụ lục B).
 - **Giọng thu thật (ngoài ViSEC).** Nhóm thử ba đoạn ghi âm bằng micro:
@@ -834,7 +841,7 @@ Mục 4.1 cho thấy ExHuBERT **tự tin quá mức**, và đây cũng là lý d
 - **Kết quả:** cả bốn model đều tự tin quá mức (T > 1). Hiệu chỉnh giảm ECE ở mọi model và giảm mạnh số câu sai mà rất chắc chắn.
 - **ExHuBERT vẫn lệch nhất sau hiệu chỉnh** (0,090). T chọn được dao động rộng giữa các fold (1,51–2,46), nên một T chung chưa khớp cho mọi nhóm người nói, nhất là speaker 0.
 - **Bản ghép:** trước hiệu chỉnh có ECE thấp nhất, sau hiệu chỉnh thì wav2vec2-vi (0,021) thấp hơn bản ghép (0,033). Vậy ECE thấp của bản ghép ở 4.1 chủ yếu là hệ quả cơ học của việc lấy trung bình, không phải dấu hiệu hai model bổ sung cho nhau.
-- **Thử chuyển sang model của app:** áp T = 2,23 (trung bình 5 fold của ExHuBERT) cho model v2 của app trên 304 câu của speaker 2 và 15 (3b.6): ECE 0,122 → 0,085, số câu sai với độ tin cậy > 0,8 từ 9,5% xuống 0%. Model app khác model 5 fold (3 epoch, không validation) và chỉ có 2 người nói, nên đây là kiểm tra sơ bộ. **App chưa áp dụng.**
+- **Thử chuyển sang model của app:** áp T = 2,23 (trung bình 5 fold của ExHuBERT) cho model v2 của app trên 304 câu của speaker 2 và 15 (3b.6): ECE 0,122 → 0,085, số câu sai với độ tin cậy > 0,8 từ 9,5% xuống 0%. Model app khác model 5 fold (3 epoch, không validation) và chỉ có 2 người nói, nên đây là kiểm tra sơ bộ. App có chế độ "v2 hiệu chỉnh độ tin cậy" từ 30/11, nhưng **chưa đặt làm mặc định** (3b.2).
 - **Giới hạn:** chỉ 1 seed; T một tham số cho mọi lớp; chưa thử trên ghi âm thật.
 
 ## 4.7 Tóm tắt các cải tiến
@@ -879,7 +886,7 @@ Mọi cải tiến đều là kỹ thuật có sẵn, áp dụng lên ExHuBERT t
 1. **Kiểm chứng trên bộ dữ liệu khác,** với protocol viết trước khi chạy. Nhóm đang làm tiếp hướng này với một bộ dữ liệu tiếng Thái, để kiểm tra kết quả ghép hai encoder có lặp lại không.
 2. **Thêm seed và đối chứng:** chạy 5 seed, báo hiệu của "mức tăng khi ghép hai encoder khác nhau − mức tăng khi ghép cùng encoder" kèm KTC.
 3. **Encoder tiếng Việt lớn hơn,** như PhoWhisper hoặc wav2vec2-large tiếng Việt. Nhóm mới thử encoder tiếng Việt cỡ base (95M).
-4. **Đưa hiệu chỉnh độ tin cậy vào app** (4.6 mới đo trên dự đoán đã lưu), rồi thử lại trên ghi âm thật.
+4. **Đo các chế độ mới của app trên ghi âm thật:** app đã có chế độ v2 hiệu chỉnh và chế độ ghép v1 + v2 (3b.2), nhưng mới đo trên 304 câu ViSEC.
 5. **App:** thu thêm ghi âm thật có nhãn để chọn model mặc định; app nhiều người nói bằng FastDiar ([GitHub](https://github.com/microsoft/fastdiar), Microsoft, 10/2026), tách hội thoại theo người nói rồi nhận cảm xúc cho từng người.
 
 ---
@@ -894,6 +901,7 @@ Bản này sửa các lỗi nhóm tự rà lại sau ngày nộp. Bản nộp đ
 - Số liệu tính lại: [34_report_recheck.py](https://github.com/nhantrnh/speech-k35/blob/report-2026-11-30/code/scripts/34_report_recheck.py) → [report_recheck.md](https://github.com/nhantrnh/speech-k35/blob/report-2026-11-30/code/results/report_recheck.md).
 - **Bổ sung sau 30/11:** họ tên đầy đủ và MSHV; hiệu chỉnh độ tin cậy (4.6); đo v1 trên 304 câu và recall angry của classifier app (3b.5, 3b.6); ghi rõ các lựa chọn hồi cứu (0.3); sửa vài kết luận quá mạnh (3a.2, 4.5) và phần trong nước của Phần 1 (1.6).
 - **Tự review theo năm mục (30/11):** nêu rõ các cải tiến là kỹ thuật có sẵn và trích [24] (0.4, 4.6); chốt một con số chính cho bản ghép (0.4); thêm cách giải thích rò rỉ theo clip, cảnh (3a.3), giới hạn của bootstrap khi speaker 0 chiếm 42% (0.3) và của quy tắc "dương ở mọi seed" (4.5); thu hẹp kết luận về nhánh cao độ (3a.5, 3a.8); thêm bảng tóm tắt Phần 4 (4.7); sửa nguồn số của Phần 4 và nguồn Hình 5.
+- **App (30/11):** thêm hai chế độ "v2 hiệu chỉnh độ tin cậy" và "ghép v1 + v2", đo trên 304 câu ViSEC; mặc định vẫn là v1 (3b.2, 3b.6).
 
 # Phụ lục B. Sửa app sau bản nộp 15/11
 Các lỗi dưới đây được sửa ngày 29/11 trong [code/app.py](https://github.com/nhantrnh/speech-k35/blob/report-2026-11-30/code/app.py). Nhóm thử bằng một script giả lập: lấy các hàm xử lý tín hiệu từ app.py, thay model bằng hàm giả, nên không tải model. Không chạy lại script 24 và không mở app.

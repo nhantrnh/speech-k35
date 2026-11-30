@@ -116,7 +116,8 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 - Bằng chứng yếu: trên 2 ghi âm thật có nhãn, v2 sai cả 2 và rất tự tin; v1 đúng câu 76, còn câu 75 gần như hoà (happy 0,281, neutral 0,267, sad 0,260). Nhãn chưa được người thứ hai kiểm.
 - Giải thích khả dĩ, chưa kiểm: v2 giữ nguyên 24 tầng gốc nhưng train 24 tầng mở rộng trên ViSEC, đủ lớn để học cả đặc điểm riêng của ViSEC; v1 chỉ học một bộ phân loại tuyến tính.
 - Trên 304 câu ViSEC của speaker 2 và 15 (app chưa thấy): v2 hơn v1 (UA 0,616 so với 0,540), nhưng sai mà rất chắc chắn ở 9,5% số câu, v1 chỉ 1,3%. Cùng kiểu lỗi với ghi âm thật.
-- Hiệu chỉnh nhiệt độ (T = 2,23) đưa số câu sai mà rất chắc chắn của v2 trên 304 câu này về 0% (kiểm tra sơ bộ, app chưa áp dụng).
+- Hiệu chỉnh nhiệt độ (T = 2,23) đưa số câu sai mà rất chắc chắn của v2 trên 304 câu này về 0%. Từ 30/11 app có chế độ "v2 hiệu chỉnh độ tin cậy" và chế độ "ghép v1 + v2" (trung bình xác suất). Bản ghép đạt UA 0,660 trên 304 câu, cao hơn cả v1 (0,540) và v2 (0,616), nhưng cách ghép được chọn sau khi xem chính 304 câu này.
+- Chưa đổi mặc định vì chưa đo trên ghi âm thật. Hiệu chỉnh nhiệt độ không sửa được 2 câu ghi âm thật mà v2 đoán sai, chỉ làm v2 bớt tự tin. Cần một tập ghi âm thật có nhãn để chọn mặc định.
 - Mục 3b.2, 3b.6, 4.6.
 
 **22. ★ Demo: im lặng hay tiếng quạt thì app ra gì?**

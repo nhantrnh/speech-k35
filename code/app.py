@@ -5,7 +5,7 @@ Record or upload speech -> two time-aligned panels:
   2. one probability line per emotion (multi-select)
 
 Emotion over time: a window slides over the audio and each window is scored on
-its own, exactly like a training clip. Three modes:
+its own, exactly like a training clip. Five modes:
   - 4 classes, emotion2vec+base + linear classifier (v1, the default): 2 s window, step 0.25 s.
   - angry vs not angry, same encoder and window (v1, binary).
   - 4 classes, ExHuBERT fine-tuned on ViSEC (v2, UA 0.595 speaker-independent vs 0.502 for
@@ -18,6 +18,14 @@ its own, exactly like a training clip. Three modes:
     holds the file id from the link shared in the team chat (MD5-checked; the
     link is not kept in git); the mode is hidden when the file is still missing.
     Slower on CPU (roughly 1 s per window, not measured).
+  - the same v2 model with temperature scaling (T = 2.23, report 4.6): probabilities are
+    softmax(logits / T). Same predicted emotion as v2, less overconfident: on the 304 held-out
+    clips of speakers 2/15, ECE 0.122 -> 0.085 and wrong answers with confidence > 0.8 9.5% -> 0%.
+  - v1 + v2 ensemble: v2's 3 s windows, each scored by both the v1 4-class classifier and v2, and
+    the two probability vectors averaged (plain v2, not temperature-scaled: on the 304 clips the
+    plain mean was better, UA 0.660 vs 0.628, ECE 0.083 vs 0.144; chosen after seeing those clips,
+    script 51 section 2b). UA 0.660 vs 0.540 (v1) and 0.616 (v2) there; not yet measured on real
+    recordings. Loads both models.
 Windows with no speech (too quiet in absolute terms, or mostly below this recording's
 speech level) are not scored. If no window is mostly speech, the loud enough ones are
 scored (a short clip with pauses); if none is loud enough, nothing is predicted.
@@ -84,15 +92,24 @@ def fetch_exhubert():
 
 
 fetch_exhubert()
+# Temperature scaling for v2 (report 4.6, script 51): mean of the 5 cross-fitted fold temperatures of
+# the 5-fold ExHuBERT runs. The app model differs (3 epochs, no validation), so this T is borrowed, not refit.
+V2_T = 2.23
+V2_CALIBRATED = "4 cảm xúc (v2, ExHuBERT, hiệu chỉnh độ tin cậy)"
+V1_MODE = "4 cảm xúc (v1, emotion2vec)"
+ENSEMBLE = "4 cảm xúc (ghép v1 + v2)"
+TEMPERATURE = {V2_CALIBRATED: V2_T}  # other modes: T = 1
 MODES = {  # mode -> (kind, model file, window s, step s)
     "Angry / không angry (v1, emotion2vec)": ("e2v", "angry_vs_other.joblib", 2.0, 0.25),
-    "4 cảm xúc (v1, emotion2vec)": ("e2v", "four_class.joblib", 2.0, 0.25),
+    V1_MODE: ("e2v", "four_class.joblib", 2.0, 0.25),
 }
 if os.path.exists(EXHUBERT_PT):
-    MODES = {"4 cảm xúc (v2, ExHuBERT fine-tune)": ("exhubert", EXHUBERT_PT, 3.0, 1.0), **MODES}
+    MODES = {"4 cảm xúc (v2, ExHuBERT fine-tune)": ("exhubert", EXHUBERT_PT, 3.0, 1.0),
+             V2_CALIBRATED: ("exhubert", EXHUBERT_PT, 3.0, 1.0),
+             ENSEMBLE: ("ensemble", EXHUBERT_PT, 3.0, 1.0), **MODES}
 # Default: emotion2vec. ExHuBERT scores higher on ViSEC but, fine-tuned on film clips, was confidently
 # wrong on the team's own microphone recordings (report 3b.6); the frozen emotion2vec held up better.
-DEFAULT_MODE = "4 cảm xúc (v1, emotion2vec)"
+DEFAULT_MODE = V1_MODE
 EXHUBERT_CLASSES = ["angry", "happy", "neutral", "sad"]  # order used by scripts 17 / finetune_common
 COLORS = {
     "angry": "#d62728",
@@ -135,16 +152,24 @@ def exhubert():
     return _exhubert["fe"], _exhubert["model"]
 
 
-def exhubert_probs(windows):
-    """Class probabilities of the fine-tuned ExHuBERT, one window at a time: (n, 4)."""
+def exhubert_probs(windows, T=1.0):
+    """Class probabilities of the fine-tuned ExHuBERT, one window at a time: (n, 4).
+    T > 1 flattens them (temperature scaling); the argmax does not change."""
     fe, model = exhubert()
     out = []
     with torch.no_grad():
         for w in windows:
             x = fe(w, sampling_rate=SR)["input_values"][0]
             x = torch.from_numpy(np.asarray(x, dtype=np.float32)).reshape(1, -1)
-            out.append(F.softmax(model(x).logits, dim=1)[0].numpy())
+            out.append(F.softmax(model(x).logits / T, dim=1)[0].numpy())
     return np.stack(out)
+
+
+def v1_probs_aligned(embs):
+    """v1 4-class probabilities in EXHUBERT_CLASSES order (for averaging with v2): (n, 4)."""
+    clf = _classifiers[V1_MODE]
+    order = [list(clf.classes_).index(c) for c in EXHUBERT_CLASSES]
+    return clf.predict_proba(embs)[:, order]
 
 
 def encode_windows(windows, batch_size=16):
@@ -254,9 +279,16 @@ def emotion_timeline(wav, mode):
         embs = encode_windows(kept)
         scored = clf.predict_proba(embs)
         overall = clf.predict_proba(embs.mean(axis=0, keepdims=True))[0]
+    elif kind == "ensemble":
+        classes = EXHUBERT_CLASSES
+        embs = encode_windows(kept)
+        p2 = exhubert_probs(kept)
+        scored = (v1_probs_aligned(embs) + p2) / 2
+        # overall: each model's own overall rule (v1 on the mean embedding, v2 mean of windows), averaged
+        overall = (v1_probs_aligned(embs.mean(axis=0, keepdims=True))[0] + p2.mean(axis=0)) / 2
     else:
         classes = EXHUBERT_CLASSES
-        scored = exhubert_probs(kept)
+        scored = exhubert_probs(kept, TEMPERATURE.get(mode, 1.0))
         overall = scored.mean(axis=0)
     probs = np.full((len(windows), len(classes)), np.nan)
     probs[keep] = scored
@@ -365,7 +397,9 @@ def analyze(audio_path, mode, selected):
 
     result = dict(f0_times=f0_times, f0=f0, centres=centres, probs=probs, classes=classes)
     summary = {DISPLAY[c]: float(p) for c, p in zip(classes, overall)}
-    how = "phân loại embedding trung bình" if MODES[mode][0] == "e2v" else "trung bình xác suất"
+    how = {"e2v": "phân loại embedding trung bình",
+           "ensemble": "trung bình của v1 (embedding trung bình) và v2 (trung bình xác suất)"}.get(
+        MODES[mode][0], "trung bình xác suất")
     rule = (f"không cửa sổ nào có đủ {MIN_SPEECH:.0%} khung có tiếng nên chấm mọi cửa sổ to từ {SPEECH_MIN_DB:g} dBFS"
             if relaxed else f"bỏ cửa sổ có dưới {MIN_SPEECH:.0%} khung có tiếng hoặc nhỏ hơn {SPEECH_MIN_DB:g} dBFS")
     info = (f"Độ dài {duration:.1f} s · chấm {n_scored}/{n_win} cửa sổ {win_s:g} s (bước {hop_s:g} s; {rule}) · "
@@ -384,7 +418,7 @@ def redraw(result, selected):
 
 
 def mode_classes(mode):
-    return EXHUBERT_CLASSES if MODES[mode][0] == "exhubert" else list(_classifiers[mode].classes_)
+    return list(_classifiers[mode].classes_) if MODES[mode][0] == "e2v" else EXHUBERT_CLASSES
 
 
 def class_choices(mode):
@@ -395,7 +429,9 @@ def class_choices(mode):
 def window_probs(w, mode):
     """Class probabilities for one window: (probs[n_classes], classes)."""
     if MODES[mode][0] == "exhubert":
-        return exhubert_probs([w])[0], EXHUBERT_CLASSES
+        return exhubert_probs([w], TEMPERATURE.get(mode, 1.0))[0], EXHUBERT_CLASSES
+    if MODES[mode][0] == "ensemble":
+        return (v1_probs_aligned(encode_windows([w]))[0] + exhubert_probs([w])[0]) / 2, EXHUBERT_CLASSES
     clf = _classifiers[mode]
     return clf.predict_proba(encode_windows([w]))[0], list(clf.classes_)
 
@@ -462,7 +498,10 @@ with gr.Blocks(title="Cảm xúc giọng nói tiếng Việt") as demo:
         "## Cảm xúc giọng nói tiếng Việt theo thời gian\n"
         "Ghi âm hoặc upload một đoạn giọng nói. Đường trên là **cao độ giọng thật**, tô màu theo cảm xúc model dự đoán; "
         "đường dưới là xác suất từng cảm xúc. Model: ExHuBERT fine-tune trên ViSEC (v2, nếu có file model) "
-        "hoặc emotion2vec+base + classifier train trên ViSEC (v1)."
+        "hoặc emotion2vec+base + classifier train trên ViSEC (v1). "
+        "Chế độ v2 **hiệu chỉnh độ tin cậy** cho cùng cảm xúc như v2 nhưng xác suất bớt tự tin "
+        f"(chia logit cho T = {V2_T:g}, báo cáo mục 4.6). Chế độ **ghép v1 + v2** lấy trung bình xác suất của hai model "
+        "(chậm như v2)."
     )
     gr.Markdown(
         "**Ví dụ** (ghép từ các câu ViSEC: neutral → angry → neutral; hai người nói này **không** có trong dữ liệu train): "
