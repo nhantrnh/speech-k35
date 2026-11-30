@@ -120,7 +120,7 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 **22. ★ Demo: im lặng hay tiếng quạt thì app ra gì?**
 - Sau khi sửa (29/11): không có cửa sổ nào đạt ngưỡng tuyệt đối thì app báo "Không phát hiện tiếng nói". Tab thời gian thực không chấm những giây đầu chỉ có tiếng ồn nhỏ.
 - Giới hạn: đây là lọc theo năng lượng, tiếng ồn to hơn −42 dBFS vẫn bị chấm như tiếng nói.
-- Mục 3b.3, 3b.7.
+- Mục 3b.3, 3b.6, Phụ lục B.
 
 **23. Model của app khác model trong bảng kết quả thế nào?**
 - Bảng kết quả là model đánh giá 5 fold (tối đa 4 epoch, chọn epoch theo validation).

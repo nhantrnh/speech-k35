@@ -1,6 +1,6 @@
 # Nhận dạng cảm xúc tiếng nói tiếng Việt trên ViSEC
 
-**Đồ án cuối kỳ môn Xử lý tiếng nói, MS HCMUS** · Nhóm: Nhân (trưởng nhóm), Vỹ, Quang · Bản sửa 30/11/2026 (bản nộp đầu tiên: 15/11/2026)
+**Đồ án cuối kỳ môn Xử lý tiếng nói, MS HCMUS** · Nhóm: Trương Thành Nhân (MSHV 25C15053, trưởng nhóm), Trần Ngọc Vỹ (MSHV 25C15069), Trần Đình Quang (MSHV 25C11060) · Bản sửa 30/11/2026 (bản nộp đầu tiên: 15/11/2026)
 
 > **Bố cục:** Phần 1 (5 bài báo, 30%) nằm ở [literature/report_part1_papers.md](../literature/report_part1_papers.md) và sẽ được ghép vào giữa Phần 0 và Phần 2 khi xuất bản cuối. File này gồm các phần 0, 2, 3, 4, 5.
 >
@@ -52,9 +52,9 @@ Tiếng Việt có hai đặc điểm làm bài toán khó hơn tiếng Anh:
    - Phát hiện phần đệm làm biểu diễn của câu ngắn khác đi (4.3). Khi sửa phần đệm và chạy 3 seed: ExHuBERT có xu hướng tăng, wav2vec2-vi đổi dấu theo seed (4.5).
 
 ### 0.5 Nhóm và phân công
-- **Nhân** (trưởng nhóm): Phần 0, 1, 5; ghép báo cáo.
-- **Vỹ:** Phần 2, 3b (web app).
-- **Quang:** Phần 3a, 4.
+- **Trương Thành Nhân** (MSHV 25C15053, trưởng nhóm): Phần 0, 1, 5; ghép báo cáo.
+- **Trần Ngọc Vỹ** (MSHV 25C15069): Phần 2, 3b (web app).
+- **Trần Đình Quang** (MSHV 25C11060): Phần 3a, 4.
 - Các thay đổi so với bản nộp 15/11/2026 được liệt kê ở Phụ lục A.
 
 ---
