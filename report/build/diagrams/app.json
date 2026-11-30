@@ -1,0 +1,190 @@
+{
+ "title": "Pipeline của app",
+ "canvas": {
+  "width": 965,
+  "height": 350
+ },
+ "style": {
+  "font_family": "Helvetica, Arial, sans-serif",
+  "font_size": 18,
+  "bg_color": "#FFFFFF"
+ },
+ "nodes": [
+  {
+   "id": "audio",
+   "label": "File / micro\n≤ 120 giây",
+   "x": 85,
+   "y": 165,
+   "width": 150,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#FFFFFF",
+   "stroke": "#4B5563",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "win",
+   "label": "Cửa sổ trượt\nv1: 2 s · v2: 3 s",
+   "x": 285,
+   "y": 165,
+   "width": 200,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#FFFFFF",
+   "stroke": "#4B5563",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "vad",
+   "label": "Có tiếng\nnói?",
+   "x": 460,
+   "y": 165,
+   "width": 130,
+   "height": 104,
+   "shape": "diamond",
+   "fill": "#FFFFFF",
+   "stroke": "#4B5563",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "skip",
+   "label": "Bỏ qua cửa sổ",
+   "x": 460,
+   "y": 40,
+   "width": 190,
+   "height": 46,
+   "shape": "rounded",
+   "fill": "#F3F4F6",
+   "stroke": "#9CA3AF",
+   "text_color": "#4B5563"
+  },
+  {
+   "id": "model",
+   "label": "Model\n(5 chế độ)",
+   "x": 645,
+   "y": 165,
+   "width": 160,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#E3EEFB",
+   "stroke": "#257DE0",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "smooth",
+   "label": "Làm mượt\n3 điểm",
+   "x": 855,
+   "y": 165,
+   "width": 150,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#FFFFFF",
+   "stroke": "#4B5563",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "f0",
+   "label": "Cao độ\n(librosa.pyin)",
+   "x": 285,
+   "y": 300,
+   "width": 200,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#FFFFFF",
+   "stroke": "#4B5563",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "panel1",
+   "label": "Panel 1: cao độ\ntô màu cảm xúc",
+   "x": 645,
+   "y": 300,
+   "width": 200,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#DDF6F0",
+   "stroke": "#00B894",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "panel2",
+   "label": "Panel 2: xác suất\ntừng cảm xúc",
+   "x": 855,
+   "y": 300,
+   "width": 205,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#DDF6F0",
+   "stroke": "#00B894",
+   "text_color": "#1F2937"
+  }
+ ],
+ "edges": [
+  {
+   "from": "audio",
+   "to": "win",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  },
+  {
+   "from": "win",
+   "to": "vad",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  },
+  {
+   "from": "vad",
+   "to": "skip",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid",
+   "label": "không"
+  },
+  {
+   "from": "vad",
+   "to": "model",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid",
+   "label": "có"
+  },
+  {
+   "from": "model",
+   "to": "smooth",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  },
+  {
+   "from": "smooth",
+   "to": "panel2",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  },
+  {
+   "from": "audio",
+   "to": "f0",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  },
+  {
+   "from": "f0",
+   "to": "panel1",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  },
+  {
+   "from": "model",
+   "to": "panel1",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "dashed",
+   "label": "màu"
+  }
+ ]
+}

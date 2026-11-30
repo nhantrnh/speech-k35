@@ -1,0 +1,139 @@
+{
+ "title": "Ghép hai model và hiệu chỉnh",
+ "canvas": {
+  "width": 900,
+  "height": 360
+ },
+ "style": {
+  "font_family": "Helvetica, Arial, sans-serif",
+  "font_size": 18,
+  "bg_color": "#FFFFFF"
+ },
+ "nodes": [
+  {
+   "id": "audio",
+   "label": "Âm thanh",
+   "x": 70,
+   "y": 150,
+   "width": 115,
+   "height": 56,
+   "shape": "rounded",
+   "fill": "#FFFFFF",
+   "stroke": "#4B5563",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "exh",
+   "label": "ExHuBERT\nfine-tune",
+   "x": 260,
+   "y": 70,
+   "width": 180,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#E3EEFB",
+   "stroke": "#257DE0",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "w2v",
+   "label": "wav2vec2-vi\nfine-tune",
+   "x": 260,
+   "y": 230,
+   "width": 180,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#E3EEFB",
+   "stroke": "#257DE0",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "avg",
+   "label": "Trung bình\n(p₁ + p₂) / 2",
+   "x": 520,
+   "y": 150,
+   "width": 180,
+   "height": 72,
+   "shape": "rounded",
+   "fill": "#DDF6F0",
+   "stroke": "#00B894",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "temp",
+   "label": "Hiệu chỉnh nhiệt độ\nlog p / T",
+   "x": 770,
+   "y": 150,
+   "width": 220,
+   "height": 72,
+   "shape": "rounded",
+   "fill": "#DDF6F0",
+   "stroke": "#00B894",
+   "text_color": "#1F2937"
+  }
+ ],
+ "edges": [
+  {
+   "from": "audio",
+   "to": "exh",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  },
+  {
+   "from": "audio",
+   "to": "w2v",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  },
+  {
+   "from": "exh",
+   "to": "avg",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid",
+   "label": "p₁"
+  },
+  {
+   "from": "w2v",
+   "to": "avg",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid",
+   "label": "p₂"
+  },
+  {
+   "from": "avg",
+   "to": "temp",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  }
+ ],
+ "labels": [
+  {
+   "text": "T chọn trên fold khác; UA không đổi",
+   "x": 745,
+   "y": 212,
+   "font_size": 15,
+   "color": "#4B5563",
+   "anchor": "middle"
+  },
+  {
+   "text": "Đối chứng (4.5): ghép 2 lần chạy của cùng wav2vec2-vi đã tăng +0,009 UA;",
+   "x": 450,
+   "y": 310,
+   "font_size": 16,
+   "color": "#4B5563",
+   "anchor": "middle"
+  },
+  {
+   "text": "ghép khác encoder chỉ hơn thêm +0,004 (KTC chứa 0).",
+   "x": 450,
+   "y": 334,
+   "font_size": 16,
+   "color": "#4B5563",
+   "anchor": "middle"
+  }
+ ]
+}

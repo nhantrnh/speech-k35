@@ -1,0 +1,181 @@
+{
+ "title": "Đánh giá theo người nói",
+ "canvas": {
+  "width": 985,
+  "height": 425
+ },
+ "style": {
+  "font_family": "Helvetica, Arial, sans-serif",
+  "font_size": 18,
+  "bg_color": "#FFFFFF"
+ },
+ "nodes": [
+  {
+   "id": "visec",
+   "label": "ViSEC\n5.280 câu\n147 người",
+   "x": 90,
+   "y": 215,
+   "width": 150,
+   "height": 100,
+   "shape": "rounded",
+   "fill": "#FFFFFF",
+   "stroke": "#4B5563",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "f0",
+   "label": "Fold 0: speaker 0\n2.217 câu",
+   "x": 330,
+   "y": 87,
+   "width": 220,
+   "height": 54,
+   "shape": "rounded",
+   "fill": "#FEF3D6",
+   "stroke": "#F2A600",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "f1",
+   "label": "Fold 1: 40 người\n763 câu",
+   "x": 330,
+   "y": 151,
+   "width": 220,
+   "height": 54,
+   "shape": "rounded",
+   "fill": "#FFFFFF",
+   "stroke": "#4B5563",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "f2",
+   "label": "Fold 2: 35 người\n764 câu",
+   "x": 330,
+   "y": 215,
+   "width": 220,
+   "height": 54,
+   "shape": "rounded",
+   "fill": "#FFFFFF",
+   "stroke": "#4B5563",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "f3",
+   "label": "Fold 3: 34 người\n772 câu",
+   "x": 330,
+   "y": 279,
+   "width": 220,
+   "height": 54,
+   "shape": "rounded",
+   "fill": "#FFFFFF",
+   "stroke": "#4B5563",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "f4",
+   "label": "Fold 4: 37 người\n764 câu",
+   "x": 330,
+   "y": 343,
+   "width": 220,
+   "height": 54,
+   "shape": "rounded",
+   "fill": "#FFFFFF",
+   "stroke": "#4B5563",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "hubL",
+   "label": "",
+   "x": 199,
+   "y": 215,
+   "width": 2,
+   "height": 2,
+   "shape": "rect",
+   "fill": "#FFFFFF",
+   "stroke": "#FFFFFF"
+  },
+  {
+   "id": "hub",
+   "label": "",
+   "x": 462,
+   "y": 215,
+   "width": 2,
+   "height": 2,
+   "shape": "rect",
+   "fill": "#FFFFFF",
+   "stroke": "#FFFFFF"
+  },
+  {
+   "id": "round",
+   "label": "Lượt k = 0…4\nTrain: 4 fold còn lại\n(15% người nói\nlàm validation)\nTest: fold k",
+   "x": 630,
+   "y": 215,
+   "width": 250,
+   "height": 150,
+   "shape": "rounded",
+   "fill": "#E3EEFB",
+   "stroke": "#257DE0",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "metric",
+   "label": "UA trung bình fold\nUA gộp\nKTC 95% bootstrap\ntheo người nói",
+   "x": 875,
+   "y": 215,
+   "width": 200,
+   "height": 130,
+   "shape": "rounded",
+   "fill": "#DDF6F0",
+   "stroke": "#00B894",
+   "text_color": "#1F2937"
+  }
+ ],
+ "edges": [
+  {
+   "from": "visec",
+   "to": "hubL",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  },
+  {
+   "from": "hub",
+   "to": "round",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  },
+  {
+   "from": "round",
+   "to": "metric",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  }
+ ],
+ "groups": [
+  {
+   "id": "g",
+   "label": "5 fold theo người nói",
+   "node_ids": [
+    "f0",
+    "f1",
+    "f2",
+    "f3",
+    "f4"
+   ],
+   "fill": "#F9FAFB",
+   "stroke": "#D1D5DB",
+   "padding": 22
+  }
+ ],
+ "labels": [
+  {
+   "text": "Người nói ở fold test không xuất hiện khi train",
+   "x": 330,
+   "y": 412,
+   "font_size": 16,
+   "color": "#4B5563",
+   "anchor": "middle"
+  }
+ ]
+}

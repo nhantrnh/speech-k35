@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 965 350" width="965" height="350" font-family="Helvetica, Arial, sans-serif">
+  <rect width="965" height="350" fill="#FFFFFF"/>
+  <defs>
+    <marker id="arrow-default" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#555555"/>
+    </marker>
+    <marker id="arrow-c0" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#2563EB"/>
+    </marker>
+    <marker id="arrow-c1" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#10B981"/>
+    </marker>
+    <marker id="arrow-c2" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#7C3AED"/>
+    </marker>
+    <marker id="arrow-c3" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#EA580C"/>
+    </marker>
+    <marker id="arrow-c4" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#C62828"/>
+    </marker>
+    <marker id="arrow-c5" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#0D47A1"/>
+    </marker>
+    <marker id="arrow-c6" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#1B5E20"/>
+    </marker>
+    <marker id="arrow-c7" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#4A148C"/>
+    </marker>
+    <marker id="arrow-c8" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#BF360C"/>
+    </marker>
+    <marker id="arrow-c9" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#37474F"/>
+    </marker>
+  </defs>
+  <path d="M 160.0,165.0 L 185.0,165.0" stroke="#4B5563" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <path d="M 385.0,165.0 L 395.0,165.0" stroke="#4B5563" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <path d="M 460.0,113.0 L 460.0,63.0" stroke="#4B5563" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="433.5" y="70.0" width="53.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="460.0" y="82.0" font-size="15" fill="#777777" text-anchor="middle">không</text>
+  <path d="M 525.0,165.0 L 565.0,165.0" stroke="#4B5563" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="532.0" y="147.0" width="26.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="545.0" y="159.0" font-size="15" fill="#777777" text-anchor="middle">có</text>
+  <path d="M 725.0,165.0 L 780.0,165.0" stroke="#4B5563" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <path d="M 855.0,198.0 L 855.0,267.0" stroke="#4B5563" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <path d="M 133.9,198.0 L 236.1,267.0" stroke="#4B5563" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <path d="M 385.0,300.0 L 545.0,300.0" stroke="#4B5563" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <path d="M 645.0,198.0 L 645.0,267.0" stroke="#4B5563" stroke-width="2" fill="none" marker-end="url(#arrow-default)" stroke-dasharray="8,4"/>
+  <rect x="627.5" y="214.5" width="35.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="645.0" y="226.5" font-size="15" fill="#777777" text-anchor="middle">màu</text>
+  <rect x="10.0" y="132.0" width="150.0" height="66.0" fill="#FFFFFF" stroke="#4B5563" stroke-width="2" rx="8"/>
+  <text x="85.0" y="161.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">File / micro</text>
+  <text x="85.0" y="181.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">≤ 120 giây</text>
+  <rect x="185.0" y="132.0" width="200.0" height="66.0" fill="#FFFFFF" stroke="#4B5563" stroke-width="2" rx="8"/>
+  <text x="285.0" y="161.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">Cửa sổ trượt</text>
+  <text x="285.0" y="181.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">v1: 2 s · v2: 3 s</text>
+  <polygon points="460.0,113.0 525.0,165.0 460.0,217.0 395.0,165.0" fill="#FFFFFF" stroke="#4B5563" stroke-width="2"/>
+  <text x="460.0" y="161.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">Có tiếng</text>
+  <text x="460.0" y="181.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">nói?</text>
+  <rect x="365.0" y="17.0" width="190.0" height="46.0" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="2" rx="8"/>
+  <text x="460.0" y="46.3" font-size="18" fill="#4B5563" text-anchor="middle" font-weight="bold">Bỏ qua cửa sổ</text>
+  <rect x="565.0" y="132.0" width="160.0" height="66.0" fill="#E3EEFB" stroke="#257DE0" stroke-width="2" rx="8"/>
+  <text x="645.0" y="161.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">Model</text>
+  <text x="645.0" y="181.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">(5 chế độ)</text>
+  <rect x="780.0" y="132.0" width="150.0" height="66.0" fill="#FFFFFF" stroke="#4B5563" stroke-width="2" rx="8"/>
+  <text x="855.0" y="161.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">Làm mượt</text>
+  <text x="855.0" y="181.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">3 điểm</text>
+  <rect x="185.0" y="267.0" width="200.0" height="66.0" fill="#FFFFFF" stroke="#4B5563" stroke-width="2" rx="8"/>
+  <text x="285.0" y="296.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">Cao độ</text>
+  <text x="285.0" y="316.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">(librosa.pyin)</text>
+  <rect x="545.0" y="267.0" width="200.0" height="66.0" fill="#DDF6F0" stroke="#00B894" stroke-width="2" rx="8"/>
+  <text x="645.0" y="296.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">Panel 1: cao độ</text>
+  <text x="645.0" y="316.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">tô màu cảm xúc</text>
+  <rect x="752.5" y="267.0" width="205.0" height="66.0" fill="#DDF6F0" stroke="#00B894" stroke-width="2" rx="8"/>
+  <text x="855.0" y="296.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">Panel 2: xác suất</text>
+  <text x="855.0" y="316.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">từng cảm xúc</text>
+</svg>

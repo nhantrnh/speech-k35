@@ -1,0 +1,266 @@
+{
+ "title": "ExHuBERT fine-tune và nhánh cao độ",
+ "canvas": {
+  "width": 880,
+  "height": 410
+ },
+ "style": {
+  "font_family": "Helvetica, Arial, sans-serif",
+  "font_size": 18,
+  "bg_color": "#FFFFFF"
+ },
+ "nodes": [
+  {
+   "id": "audio",
+   "label": "Âm thanh\n3 giây",
+   "x": 80,
+   "y": 95,
+   "width": 130,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#FFFFFF",
+   "stroke": "#4B5563",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "og",
+   "label": "24 tầng gốc\nđóng băng",
+   "x": 245,
+   "y": 95,
+   "width": 150,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#F3F4F6",
+   "stroke": "#9CA3AF",
+   "text_color": "#4B5563"
+  },
+  {
+   "id": "ext",
+   "label": "24 tầng mở rộng\ntrain",
+   "x": 430,
+   "y": 95,
+   "width": 180,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#E3EEFB",
+   "stroke": "#257DE0",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "pool",
+   "label": "Projector,\nTB frame",
+   "x": 615,
+   "y": 95,
+   "width": 140,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#E3EEFB",
+   "stroke": "#257DE0",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "head",
+   "label": "Đầu ra\n4 cảm xúc",
+   "x": 790,
+   "y": 95,
+   "width": 150,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#DDF6F0",
+   "stroke": "#00B894",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "f0",
+   "label": "F0 (Praat)\n10 ms",
+   "x": 115,
+   "y": 265,
+   "width": 140,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#FFFFFF",
+   "stroke": "#4B5563",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "emb",
+   "label": "Tuyến tính/CNN\n→ query",
+   "x": 315,
+   "y": 265,
+   "width": 185,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#FEF3D6",
+   "stroke": "#F2A600",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "xattn",
+   "label": "Cross-attention\nkey, value = frame",
+   "x": 565,
+   "y": 265,
+   "width": 230,
+   "height": 66,
+   "shape": "rounded",
+   "fill": "#FEF3D6",
+   "stroke": "#F2A600",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "lg0",
+   "label": "",
+   "x": 30,
+   "y": 385,
+   "width": 24,
+   "height": 18,
+   "shape": "rounded",
+   "fill": "#F3F4F6",
+   "stroke": "#9CA3AF",
+   "text_color": "#4B5563"
+  },
+  {
+   "id": "lg1",
+   "label": "",
+   "x": 165.60000000000002,
+   "y": 385,
+   "width": 24,
+   "height": 18,
+   "shape": "rounded",
+   "fill": "#E3EEFB",
+   "stroke": "#257DE0",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "lg2",
+   "label": "",
+   "x": 360.0,
+   "y": 385,
+   "width": 24,
+   "height": 18,
+   "shape": "rounded",
+   "fill": "#FEF3D6",
+   "stroke": "#F2A600",
+   "text_color": "#1F2937"
+  },
+  {
+   "id": "lg3",
+   "label": "",
+   "x": 655.2,
+   "y": 385,
+   "width": 24,
+   "height": 18,
+   "shape": "rounded",
+   "fill": "#DDF6F0",
+   "stroke": "#00B894",
+   "text_color": "#1F2937"
+  }
+ ],
+ "labels": [
+  {
+   "text": "đóng băng",
+   "x": 50,
+   "y": 391,
+   "font_size": 16,
+   "color": "#4B5563",
+   "anchor": "start"
+  },
+  {
+   "text": "train trên ViSEC",
+   "x": 185.60000000000002,
+   "y": 391,
+   "font_size": 16,
+   "color": "#4B5563",
+   "anchor": "start"
+  },
+  {
+   "text": "nhánh cao độ (ablation 3a.5)",
+   "x": 380.0,
+   "y": 391,
+   "font_size": 16,
+   "color": "#4B5563",
+   "anchor": "start"
+  },
+  {
+   "text": "đầu ra",
+   "x": 675.2,
+   "y": 391,
+   "font_size": 16,
+   "color": "#4B5563",
+   "anchor": "start"
+  }
+ ],
+ "edges": [
+  {
+   "from": "audio",
+   "to": "og",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  },
+  {
+   "from": "og",
+   "to": "ext",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  },
+  {
+   "from": "ext",
+   "to": "pool",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  },
+  {
+   "from": "pool",
+   "to": "head",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  },
+  {
+   "from": "f0",
+   "to": "emb",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  },
+  {
+   "from": "emb",
+   "to": "xattn",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid"
+  },
+  {
+   "from": "ext",
+   "to": "xattn",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "dashed",
+   "label": "frame"
+  },
+  {
+   "from": "xattn",
+   "to": "head",
+   "color": "#4B5563",
+   "thickness": 2,
+   "style": "solid",
+   "label": "ghép"
+  }
+ ],
+ "groups": [
+  {
+   "id": "g",
+   "label": "Nhánh cao độ theo PCM [4]",
+   "node_ids": [
+    "f0",
+    "emb",
+    "xattn"
+   ],
+   "fill": "#FFFBF0",
+   "stroke": "#F5D27A",
+   "padding": 30
+  }
+ ]
+}

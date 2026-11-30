@@ -1,7 +1,8 @@
 % Slide thuyết trình đồ án cuối kỳ môn Xử lý tiếng nói. Mọi số lấy từ report/report.md (và qua đó từ code/results/).
 % Giao diện: template slide của nhóm ở đồ án môn Large Language Model (HP3/LLM/PJ/reports/slides/slides.tex):
 % Beamer Antibes, headline hai hàng (tên dự án, mục), khối hcmusblue, bảng hàng tiêu đề xanh, riskblock đỏ chỉ cho hạn
-% chế, trang ngăn mục. Hình là PDF vector từ report/build/make_figures.py (TikZ/pgfplots).
+% chế, trang ngăn mục. Mỗi slide một hình hoặc một bảng và một dòng kết luận. Biểu đồ: report/build/make_figures.py
+% (TikZ/pgfplots); sơ đồ phương pháp: report/build/make_diagrams.py (figure-spec).
 % Biên dịch (từ thư mục này): xelatex slides.tex (2 lần), rồi chép slides.pdf sang report/slides.pdf.
 \documentclass[aspectratio=169,10pt]{beamer}
 \usepackage{fontspec}
@@ -92,6 +93,10 @@
 \newcommand{\muted}[1]{\textcolor{MutedTxt}{#1}}
 \newcommand{\eqbox}[2]{\begin{minipage}[t][#1][t]{\linewidth}#2\end{minipage}}
 \newcommand{\bignum}[2]{{\usebeamerfont{title}\Large\textcolor{#1}{\textbf{#2}}}}
+% one-line message under a figure or table: the slide's only text
+\newcommand{\takeaway}[1]{\par\vfill\begin{beamercolorbox}[sep=5pt,left,rounded=true]{block body}\small #1\end{beamercolorbox}}
+\newcommand{\fig}[2][5.4cm]{\begin{center}\includegraphics[width=\linewidth,height=#1,keepaspectratio]{#2}\end{center}}
+\newcommand{\stat}[2]{\begin{minipage}[t]{\linewidth}\centering\bignum{hcmusblue}{#1}\par\vspace{1pt}{\footnotesize\muted{#2}}\end{minipage}}
 
 \setbeamertemplate{enumerate item}{\textcolor{hcmusblue}{\bfseries(\insertenumlabel)}}
 \setbeamertemplate{itemize item}{\textcolor{hcmusblue}{\scriptsize$\blacksquare$}}
@@ -150,48 +155,22 @@
 % ======================================================================
 \section{Mở đầu}
 \begin{frame}{ViSEC: nhỏ và lệch về speaker 0}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.46\textwidth}
-\begin{contextblock}{Quy mô}
-\begin{itemize}
-\item 5.280 câu, 147 người nói, 3,18 giờ, 4 cảm xúc.
-\item Độ dài trung vị 1,94 giây. CC-BY-4.0.
-\end{itemize}
-\end{contextblock}
-\begin{riskblock}{Lệch về người nói}
-\begin{itemize}
-\item \emphwarn{42\%} số câu mang mã speaker 0 (2.217 câu, nữ, giọng miền Nam); 58\% số câu giận cũng mang mã này. Chưa xác minh đây là một người.
-\item 75/147 người nói chỉ có 1–2 cảm xúc: cảm xúc gắn chặt với danh tính người nói.
-\end{itemize}
-\end{riskblock}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.56\textwidth}
+\centering\includegraphics[width=\linewidth]{classes.pdf}
 \end{column}
-\begin{column}{0.5\textwidth}
-\centering
-\includegraphics[scale=0.72]{classes.pdf}
+\begin{column}{0.4\textwidth}
+\stat{5.280 câu}{147 người nói · 3,18 giờ · trung vị 1,94 giây}\par\vspace{12pt}
+\stat{\textcolor{riskred}{42\%}}{số câu mang mã speaker 0 (58\% số câu giận)}\par\vspace{12pt}
+\stat{75/147}{người nói chỉ có 1–2 cảm xúc}
 \end{column}
 \end{columns}
+\takeaway{Cảm xúc gắn chặt với người nói, nên phải đánh giá trên người nói chưa từng gặp.}
 \end{frame}
 
 \begin{frame}{Đánh giá trên người nói chưa từng gặp}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.32\textwidth}
-\begin{contextblock}{(1) Chia theo người nói}
-\eqbox{2.3cm}{5 fold, StratifiedGroupKFold. Người nói trong tập test không có trong tập train. File fold cố định, mọi model dùng chung.}
-\end{contextblock}
-\end{column}
-\begin{column}{0.32\textwidth}
-\begin{contextblock}{(2) Chỉ số UA}
-\eqbox{2.3cm}{Trung bình recall của 4 lớp. Đoán bừa hoặc đoán một lớp đều được 0,25, bất kể tỷ lệ lớp. Báo cả UA trung bình fold và UA gộp.}
-\end{contextblock}
-\end{column}
-\begin{column}{0.32\textwidth}
-\begin{contextblock}{(3) So sánh theo cặp}
-\eqbox{2.3cm}{Cùng fold, so chênh lệch UA gộp và đếm số fold thắng. Khoảng tin cậy 95\% bằng bootstrap theo người nói, 1.000 lần.}
-\end{contextblock}
-\end{column}
-\end{columns}
-\vspace{10pt}
-\muted{\small Các bài đã công bố trên ViSEC chia theo câu (hoặc không nói rõ), nên nhóm chạy thêm cách chia đó để so sánh.}
+\fig[5.7cm]{protocol.pdf}
+\takeaway{UA: đoán bừa được 0,25. So hai hệ thống: chênh lệch UA gộp, KTC 95\% bootstrap theo người nói.}
 \end{frame}
 
 % ======================================================================
@@ -241,84 +220,68 @@ Nhóm: ExHuBERT fine-tune & — & \emphkey{69,4 / 59,5} & Theo câu / theo ngư�
 \bottomrule
 \end{tabularx}
 \end{ctab}
-\vspace{10pt}
-\begin{contextblock}{Đọc kết quả thế nào}
-\begin{itemize}
-\item Chưa bài nào đánh giá ViSEC theo người nói. Chia theo câu, nhóm ở cùng cỡ với các số đã công bố.
-\item Khác fold, khác seed, khác model: không kết luận được bên nào tốt hơn.
-\end{itemize}
-\end{contextblock}
+\takeaway{Chưa bài nào đánh giá ViSEC theo người nói. Chia theo câu, nhóm cùng cỡ với các số đã công bố.}
+\end{frame}
+
+\begin{frame}{Từ bài báo đến thí nghiệm của nhóm}
+\begin{ctab}\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{2.3cm} L p{1.1cm} L@{}}
+\rowcolor{hcmusblue}\thead{Từ bài} & \thead{Ý tưởng nhóm thử} & \thead{Mục} & \thead{Kết quả} \\
+\midrule
+ExHuBERT & 4 mức thích nghi, mức cuối đúng công thức bài & 2.2 & 0,387 → 0,424 → 0,545 → \emphkey{0,595} \\
+\rowcolor{BlueBg!45}SAILER, challenge & Chia theo người nói thay vì theo câu & 3a.3 & Theo câu cao hơn +0,117 UA gộp \\
+PCM, Pitch-fusion & Nhánh cao độ trên ExHuBERT, 3 biến thể & 3a.5 & KTC chứa 0 ở cả 3 \\
+\rowcolor{BlueBg!45}PCM, ExHuBERT & Encoder pretrain tiếng Việt so với tiếng Anh & 3a.6 & +0,044, thắng 5/5 fold \\
+SAILER & Ghép trung bình xác suất hai encoder & 4.5 & 0,606 ± 0,008; chưa tách khỏi tác dụng lấy trung bình \\
+\rowcolor{BlueBg!45}Cả 6 bài không đo & Hiệu chỉnh nhiệt độ [Guo 2017] & 4.6 & ECE 0,178 → 0,090 \\
+\bottomrule
+\end{tabularx}
+\end{ctab}
+\takeaway{Ba hướng tài liệu hứa hẹn nhất cho tiếng Việt (cao độ, thích nghi miền, ensemble) đều đã được thử trên người nói mới.}
+\end{frame}
+
+\begin{frame}{Hướng cải tiến rút từ tài liệu, nhóm chưa thử}
+\begin{ctab}\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{}>{\centering\arraybackslash}p{0.5cm} L >{\bfseries}p{2.2cm} L@{}}
+\rowcolor{hcmusblue}\thead{\#} & \thead{Ý tưởng} & \thead{Từ bài} & \thead{Nhắm vào vấn đề của ViSEC} \\
+\midrule
+1 & Kiểm nhánh F0 có được dùng; chuẩn hoá cao độ biết thanh điệu & PCM & Thanh điệu lẫn với cảm xúc \\
+\rowcolor{BlueBg!45}2 & Adapter nhẹ khởi tạo bằng 0 thay cho 24 tầng bản sao & ExHuBERT & Dữ liệu nhỏ; v2 khớp quá ViSEC \\
+3 & Tách đặc trưng người nói khỏi đặc trưng cảm xúc & Emo-DNA & Speaker 0 chiếm 42\% \\
+\rowcolor{BlueBg!45}4 & Nhánh văn bản, nhãn phụ, metric chọn model cho lớp yếu & SAILER & Happy và neutral nhầm nhau \\
+5 & Tác vụ phụ dự đoán ngữ điệu, không cần LLM & EmotionThinker & Happy và neutral nhầm nhau \\
+\bottomrule
+\end{tabularx}
+\end{ctab}
+\takeaway{Xếp theo chi phí và mức khớp với vấn đề của ViSEC; đánh giá bằng cùng protocol: theo người nói, 3 seed, quy tắc ở 4.5.}
 \end{frame}
 
 % ======================================================================
 \section{Phần 2–3: Demo và ablation}
+\begin{frame}{ExHuBERT fine-tune: giữ tầng gốc, train tầng mở rộng}
+\fig[5.7cm]{exhubert.pdf}
+\takeaway{Khung vàng là nhánh cao độ theo PCM, chỉ thêm vào khi làm ablation.}
+\end{frame}
+
 \begin{frame}{Fine-tune vượt xa zero-shot và linear probe}
-\centering\includegraphics[scale=0.72]{demo.pdf}\par\vspace{6pt}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.32\textwidth}
-\begin{contextblock}{Zero-shot đoán 61\% câu là giận}
-\eqbox{1.05cm}{81,7\% câu bị đoán kích động cao (thật: 51,0\%), không nặng hơn ở câu ngắn.}
-\end{contextblock}
-\end{column}
-\begin{column}{0.32\textwidth}
-\begin{contextblock}{Thắng emotion2vec 5/5 fold}
-\eqbox{1.05cm}{Trung bình +6,6 điểm UA theo fold.}
-\end{contextblock}
-\end{column}
-\begin{column}{0.32\textwidth}
-\begin{contextblock}{Phải chạy fp32}
-\eqbox{1.05cm}{fp16 làm loss thành NaN ngay epoch 1.}
-\end{contextblock}
-\end{column}
-\end{columns}
+\fig[5.0cm]{demo.pdf}
+\takeaway{Fine-tune thắng emotion2vec 5/5 fold (+6,6 điểm UA). Zero-shot đoán 81,7\% câu là kích động cao (thật 51,0\%).}
 \end{frame}
 
 \begin{frame}{Chia theo câu cho điểm cao hơn: +0,117 UA gộp}
-\centering\includegraphics[scale=0.64]{split.pdf}\par\vspace{6pt}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.32\textwidth}
-\begin{contextblock}{Khi chia theo câu}
-\eqbox{1.05cm}{99,8\% câu test là của người nói đã có trong tập train.}
-\end{contextblock}
-\end{column}
-\begin{column}{0.32\textwidth}
-\begin{contextblock}{Không nghe âm thanh: 0,453}
-\eqbox{1.05cm}{Chỉ cần đoán cảm xúc phổ biến nhất của người nói đó; chia theo người nói thì chỉ 0,25.}
-\end{contextblock}
-\end{column}
-\begin{column}{0.32\textwidth}
-\begin{contextblock}{Speaker 0 giải thích tối đa 47\%}
-\eqbox{1.05cm}{Bỏ speaker 0 vẫn còn +0,062 (0,677 so với 0,615). Theo trung bình fold: +0,099.}
-\end{contextblock}
-\end{column}
-\end{columns}
+\fig[5.0cm]{split.pdf}
+\takeaway{Chỉ đoán cảm xúc quen của người nói, không nghe âm thanh, đã được 0,453 khi chia theo câu. Bỏ speaker 0 vẫn còn +0,062.}
 \end{frame}
 
-\begin{frame}{Zero-shot có nghe giọng đọc thành kích động?}
-\centering\includegraphics[scale=0.64]{e1.pdf}\par\vspace{6pt}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.32\textwidth}
-\begin{contextblock}{Độ dài đoạn nghe}
-\eqbox{1.05cm}{FLEURS: nguyên câu 2–4\% bị xem là kích động, cắt còn 3 giây thì 13–27\%.}
-\end{contextblock}
-\end{column}
-\begin{column}{0.32\textwidth}
-\begin{contextblock}{Ngôn ngữ}
-\eqbox{1.05cm}{Chỉ lệch ở đoạn 3 giây (vi − en +0,10); nguyên câu: +0,004 [−0,015; +0,022].}
-\end{contextblock}
-\end{column}
-\begin{column}{0.32\textwidth}
-\begin{riskblock}{Chưa phải bằng chứng thanh điệu}
-\eqbox{1.05cm}{Người đọc khác nhau theo ngôn ngữ. Sau fine-tune: 49,6\% kích động cao (thật 51,0\%).}
-\end{riskblock}
-\end{column}
-\end{columns}
+\begin{frame}{Zero-shot nghe đoạn ngắn thành kích động}
+\fig[5.0cm]{e1.pdf}
+\takeaway{Chênh lệch giữa ngôn ngữ chỉ có ở đoạn 3 giây và người đọc khác nhau theo ngôn ngữ: chưa phải bằng chứng thanh điệu.}
 \end{frame}
 
-\begin{frame}{Ghép model hơn ExHuBERT, chưa chắc hơn wav2vec2-vi}
-\begin{ctab}\renewcommand{\arraystretch}{1.12}
+\begin{frame}{Ablation: cao độ không giúp, pretrain tiếng Việt có giúp}
+\begin{ctab}\renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\linewidth}{@{}L >{\centering\arraybackslash}p{1.1cm} >{\centering\arraybackslash}p{3.7cm} >{\centering\arraybackslash}p{1.5cm}@{}}
-\rowcolor{hcmusblue}\thead{Hệ thống (bản 1 seed)} & \thead{UA} & \thead{$\Delta$ UA gộp vs ExHuBERT [KTC 95\%]} & \thead{Fold thắng} \\
+\rowcolor{hcmusblue}\thead{Hệ thống (1 seed)} & \thead{UA} & \thead{$\Delta$ UA gộp vs ExHuBERT [KTC 95\%]} & \thead{Fold thắng} \\
 \midrule
 ExHuBERT fine-tune (mốc) & 0,595 & — & — \\
 \rowcolor{BlueBg!45}+ cao độ tuyến tính, chuẩn hoá theo câu (như PCM) & 0,595 & −0,003 [−0,013; +0,010] & 3/5 \\
@@ -326,189 +289,76 @@ ExHuBERT fine-tune (mốc) & 0,595 & — & — \\
 \rowcolor{BlueBg!45}+ cao độ CNN, chuẩn hoá theo người nói & 0,603 & +0,005 [−0,005; +0,023] & 4/5 \\
 wav2vec2-base tiếng Anh & 0,568 & −0,026 [−0,046; −0,009] & 0/5 \\
 \rowcolor{BlueBg!45}wav2vec2-base tiếng Việt & 0,599 & +0,018 [−0,022; +0,036] & 3/5 \\
-\emphkey{Ghép ExHuBERT + wav2vec2-vi} & \emphkey{0,622} & \emphkey{+0,032 [+0,012; +0,043]} & \emphkey{5/5} \\
-\rowcolor{BlueBg!45}Ghép, so với wav2vec2-vi (model đơn tốt hơn) & — & +0,014 [−0,001; +0,041] & 4/5 \\
 \bottomrule
 \end{tabularx}
 \end{ctab}
-\vspace{6pt}
+\takeaway{Nhánh cao độ (F0 thô): KTC chứa 0 ở cả 3 biến thể. Pretrain 13.000 giờ tiếng Việt hơn 960 giờ tiếng Anh +0,044 (5/5 fold).}
+\end{frame}
+
+\begin{frame}{Ghép hai model: tăng nhỏ, chưa rõ do khác encoder}
+\fig[4.9cm]{ensemble.pdf}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.32\textwidth}
-\begin{contextblock}{Cao độ}
-\eqbox{1.3cm}{KTC chứa 0 ở cả 3 biến thể.}
-\end{contextblock}
-\end{column}
-\begin{column}{0.32\textwidth}
-\begin{contextblock}{Pretrain tiếng Việt}
-\eqbox{1.3cm}{+0,044 so với tiếng Anh (5/5 fold). So với ExHuBERT: không kém (KTC chứa 0 ở 4/5 seed; train 9 so với 4 epoch).}
-\end{contextblock}
-\end{column}
-\begin{column}{0.32\textwidth}
-\begin{contextblock}{Chạy lại 3 seed}
-\eqbox{1.3cm}{Hơn wav2vec2-vi ở mọi seed (+0,003 / +0,016 / +0,022), nhưng không hơn rõ bản ghép 2 seed vi (+0,004, KTC chứa 0).}
-\end{contextblock}
-\end{column}
+\begin{column}{0.31\textwidth}\stat{0,606}{UA gộp, 3 seed (± 0,008)}\end{column}
+\begin{column}{0.31\textwidth}\stat{+0,014}{so với model đơn tốt hơn, dương ở mọi seed}\end{column}
+\begin{column}{0.31\textwidth}\stat{\textcolor{riskred}{+0,004}}{so với ghép 2 seed wav2vec2-vi, KTC chứa 0}\end{column}
 \end{columns}
 \end{frame}
 
 % ======================================================================
 \section{Phần 3b: Web app}
-\begin{frame}{Web app vẽ cảm xúc theo thời gian}
-\begin{center}
-\begin{tikzpicture}[node distance=0.35cm,
-  st/.style={draw=hcmusblue, fill=hcmusblue!6, rounded corners=3pt, align=center, font=\scriptsize\bfseries,
-    minimum width=2.35cm, minimum height=1.05cm, text width=2.2cm},
-  ar/.style={-{Latex[length=2mm]}, line width=0.8pt, draw=MutedTxt}]
-\node[st] (a) {Ghi âm, tải file\\hoặc nói trực tiếp};
-\node[st, right=of a] (b) {Cửa sổ 2 s (v1) hoặc 3 s (v2), bỏ đoạn im lặng};
-\node[st, right=of b, fill=hcmusblue, text=white] (c) {emotion2vec (mặc định) hoặc ExHuBERT};
-\node[st, right=of c] (d) {Xác suất 4 cảm xúc theo thời gian};
-\node[st, right=of d] (e) {Cao độ thật tô màu cảm xúc};
-\foreach \x/\y in {a/b,b/c,c/d,d/e} \draw[ar] (\x) -- (\y);
-\end{tikzpicture}
-\end{center}
-\vspace{4pt}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.55\textwidth}
-\begin{ctab}
-\begin{tabularx}{\linewidth}{@{}L >{\centering\arraybackslash}p{1.9cm} >{\centering\arraybackslash}p{1.9cm}@{}}
-\rowcolor{hcmusblue}\thead{Câu mẫu (neutral → angry → neutral)} & \thead{v1 emotion2vec} & \thead{v2 ExHuBERT} \\
-\midrule
-Speaker 2 & Bắt được & Bắt được \\
-\rowcolor{BlueBg!45}Speaker 15 (classifier app: 2/18 câu angry) & \emphwarn{Bỏ sót} & \emphkey{Bắt được} \\
-\bottomrule
-\end{tabularx}
-\end{ctab}
-\vspace{6pt}
-{\scriptsize\muted{Chạy: \texttt{cd code \&\& python app.py} → http://127.0.0.1:7860. Đã sửa 29/11: file im lặng hoặc chỉ có tiếng ồn nhỏ thì app báo ``Không phát hiện tiếng nói''.}}
-\end{column}
-\begin{column}{0.42\textwidth}
-\begin{contextblock}{Vì sao mặc định emotion2vec}
-\begin{itemize}
-\item 304 câu ViSEC app chưa thấy: ExHuBERT UA cao hơn (0,616 so với 0,540) nhưng \emphwarn{sai mà rất chắc chắn} ở 9,5\% số câu, emotion2vec 1,3\%.
-\item Ghi âm thật: ExHuBERT sai cả 2 câu có nhãn.
-\end{itemize}
-\end{contextblock}
-\begin{contextblock}{Tab thời gian thực}
-Chấm mỗi 1 giây, mọi chế độ; encode riêng từng cửa sổ.
-\end{contextblock}
-\end{column}
-\end{columns}
+\begin{frame}{Web app: cảm xúc theo thời gian}
+\fig[4.9cm]{app.pdf}
+\takeaway{Chạy: \texttt{cd code \&\& python app.py}. File im lặng hoặc chỉ có tiếng ồn nhỏ: app báo ``Không phát hiện tiếng nói''.}
+\end{frame}
+
+\begin{frame}{Năm chế độ trên 304 câu app chưa thấy}
+\fig[4.7cm]{appmodes.pdf}
+\takeaway{Sai mà tin cậy > 0,8: v1 1,3\% · v2 \emphwarn{9,5\%} · v2 hiệu chỉnh 0\% · ghép 0,7\%. Mặc định vẫn là v1: trên 2 ghi âm thật có nhãn, v2 sai cả 2.}
 \end{frame}
 
 % ======================================================================
 \section{Phần 4: Phân tích sâu}
 \begin{frame}{Vui là lớp khó nhất: hay bị nghe thành trung tính}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.64\textwidth}
-\centering
-\includegraphics[scale=0.66]{cm.pdf}\par
-{\scriptsize\muted{Ma trận nhầm lẫn (\%), hàng là nhãn thật.}}
-\end{column}
-\begin{column}{0.33\textwidth}
-\begin{contextblock}{61\% lỗi là nhầm mức kích động}
-Sai ngẫu nhiên cũng ra 67\%, nên không bất thường.
-\end{contextblock}
-\begin{contextblock}{0,543 trên câu $\leq$ 1,5 giây}
-Bỏ speaker 0 thì câu ngắn không còn kém rõ.
-\end{contextblock}
-\begin{riskblock}{0,516 trên speaker 0}
-Yếu ở happy và neutral, so với 0,615 trên những người còn lại.
-\end{riskblock}
-\end{column}
-\end{columns}
+\fig[5.3cm]{cm.pdf}
+\takeaway{Speaker 0: UA 0,516, yếu ở happy và neutral, so với 0,615 trên những người còn lại.}
 \end{frame}
 
 \begin{frame}{Phần đệm làm biểu diễn câu ngắn khác đi}
-Câu ngắn hơn 3 giây được đệm số 0, rồi model lấy trung bình cả phần đệm. Đo trên 3 câu ViSEC 1,3–1,5 giây, trọng số pretrain thật: độ giống (cosine) giữa vector khi đệm và khi không đệm.
-\vspace{8pt}
 \begin{ctab}
 \begin{tabularx}{\linewidth}{@{}>{\bfseries}l >{\centering\arraybackslash}p{3.6cm} >{\centering\arraybackslash}p{3.6cm} L@{}}
-\rowcolor{hcmusblue}\thead{Encoder} & \thead{Đệm, trung bình mọi frame} & \thead{Có mask, bỏ phần đệm} & \thead{Cách sửa} \\
+\rowcolor{hcmusblue}\thead{Encoder} & \thead{Cosine: đệm, TB mọi frame} & \thead{Cosine: có mask} & \thead{Cách sửa} \\
 \midrule
-ExHuBERT (layer norm) & 0,49 / 0,87 / 0,97 & \emphkey{1,000} & Truyền mask: vector giống hệt bản không đệm \\
-\rowcolor{BlueBg!45}wav2vec2-vi (group norm) & \emphwarn{0,08 / 0,18 / 0,31} & 0,89 / 0,96 / 0,96 & Group norm: phải chạy từng câu, không đệm \\
+ExHuBERT (layer norm) & 0,49 / 0,87 / 0,97 & \emphkey{1,000} & Truyền mask \\
+\rowcolor{BlueBg!45}wav2vec2-vi (group norm) & \emphwarn{0,08 / 0,18 / 0,31} & 0,89 / 0,96 / 0,96 & Chạy từng câu, không đệm \\
 \bottomrule
 \end{tabularx}
 \end{ctab}
-\vspace{10pt}
-\begin{riskblock}{Mới đo được biểu diễn khác đi, chưa phải kém đi}
-Sửa phần đệm và chạy 3 seed: ExHuBERT có xu hướng tăng (+0,004 / +0,012 / +0,018) nhưng chưa qua quy tắc; wav2vec2-vi đổi dấu theo seed (+0,018 / +0,005 / −0,011).
-\end{riskblock}
+\vspace{4pt}{\scriptsize\muted{3 câu ViSEC 1,3–1,5 giây, trọng số pretrain; cosine giữa vector khi đệm và khi không đệm.}}
+\takeaway{Sửa phần đệm, 3 seed: ExHuBERT +0,004 / +0,012 / +0,018 (chưa qua quy tắc); wav2vec2-vi đổi dấu theo seed.}
 \end{frame}
 
-\begin{frame}{Ghép hai model: tăng nhỏ, chưa rõ do khác encoder}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.36\textwidth}
-\begin{contextblock}{Bản ghép ExHuBERT + wav2vec2-vi}
-\centering\bignum{hcmusblue}{0,606}\par
-\raggedright UA gộp, 3 seed (± 0,008).\par\medskip
-1 seed: 0,622 (TB fold); +0,032 so với ExHuBERT, chỉ +0,014 [−0,001; +0,041] so với wav2vec2-vi.
-\end{contextblock}
-\end{column}
-\begin{column}{0.61\textwidth}
-\begin{contextblock}{(1) 3 seed: hơn model đơn ở mọi seed}
-Ghép − wav2vec2-vi: +0,003 / +0,016 / +0,022. Nhưng không hơn rõ bản ghép 2 seed wav2vec2-vi: +0,004 [−0,004; +0,021] (5 seed, hậu kiểm).
-\end{contextblock}
-\begin{contextblock}{(2) Cách ghép phức tạp hơn: không hơn}
-Ghép đặc trưng (nối embedding + MLP), trung bình có trọng số, stacking, router: không hơn trung bình xác suất.
-\end{contextblock}
-\begin{riskblock}{(3) Chưa tách được}
-Phần do hai encoder khác nhau với phần do lấy trung bình hai model.
-\end{riskblock}
-\end{column}
-\end{columns}
-\end{frame}
-
-\begin{frame}{Hiệu chỉnh độ tin cậy (temperature scaling, Guo et al. 2017)}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.34\textwidth}
-\begin{contextblock}{ECE của ExHuBERT}
-\centering\bignum{hcmusblue}{0,178 → 0,090}\par\medskip
-\raggedright Sai với độ tin cậy > 0,8: \emphkey{14,6\% → 6,1\%} số câu. UA không đổi (argmax giữ nguyên). T của mỗi fold chọn trên 4 fold còn lại, tức là trên người nói khác.
-\end{contextblock}
-\end{column}
-\begin{column}{0.63\textwidth}
-\begin{ctab}
-\begin{tabularx}{\linewidth}{@{}L >{\centering\arraybackslash}p{1.6cm} >{\centering\arraybackslash}p{2.2cm} >{\centering\arraybackslash}p{2.2cm}@{}}
-\rowcolor{hcmusblue}\thead{Hệ thống (1 seed)} & \thead{T} & \thead{ECE trước → sau} & \thead{Sai, tin cậy > 0,8} \\
-\midrule
-\emphkey{ExHuBERT} & 1,51–2,46 & \emphkey{0,178 → 0,090} & \emphkey{14,6\% → 6,1\%} \\
-\rowcolor{BlueBg!45}wav2vec2-vi & 1,59–1,68 & 0,139 → 0,021 & 10,3\% → 2,0\% \\
-wav2vec2-en & 2,27–2,65 & 0,243 → 0,023 & 19,5\% → 1,5\% \\
-\rowcolor{BlueBg!45}Bản ghép & 1,23–1,52 & 0,089 → 0,033 & 7,0\% → 3,0\% \\
-\bottomrule
-\end{tabularx}
-\end{ctab}
-\vspace{6pt}
-\begin{contextblock}{Bản ghép không còn ECE thấp nhất}
-Sau hiệu chỉnh, wav2vec2-vi (0,021) thấp hơn bản ghép (0,033): ECE thấp của bản ghép trước đó chủ yếu do lấy trung bình.
-\end{contextblock}
-\begin{riskblock}{Model v2 của app: mới kiểm tra sơ bộ}
-304 câu, 2 người nói. T = 2,23: sai mà rất chắc chắn 9,5\% → 0\%. Đã thêm vào app (chưa mặc định).
-\end{riskblock}
-\end{column}
-\end{columns}
+\begin{frame}{Hiệu chỉnh nhiệt độ: bớt tự tin quá mức, UA không đổi}
+\fig[5.2cm]{calib.pdf}
+\takeaway{ExHuBERT: câu sai với độ tin cậy > 0,8 giảm 14,6\% → 6,1\%. Temperature scaling (Guo et al., 2017) là kỹ thuật có sẵn.}
 \end{frame}
 
 % ======================================================================
 \section{Kết luận}
-\begin{frame}{Kết luận và hướng phát triển}
-\begin{contextblock}{Kết quả}
-\begin{itemize}
-\item Với người nói mới, bản ghép đạt 0,606 ± 0,008 UA gộp (3 seed), wav2vec2-vi đơn 0,592; chia theo câu, ExHuBERT đạt 0,694.
-\item Ghép ExHuBERT + wav2vec2-vi hơn model đơn ở mọi seed, nhưng không hơn rõ bản ghép 2 seed wav2vec2-vi (+0,004, KTC chứa 0); nhánh cao độ (F0 thô) chưa giúp.
-\item Các cải tiến đều là kỹ thuật có sẵn. Hiệu chỉnh nhiệt độ giảm ECE của ExHuBERT 0,178 → 0,090, UA không đổi.
-\end{itemize}
-\end{contextblock}
-\begin{riskblock}{Giới hạn}
-\begin{itemize}
-\item 1 seed không đủ cho hiệu ứng 1–2 điểm (đã chạy lại 3 seed); speaker 0 chiếm 42\%; app mới thử 2 ghi âm thật có nhãn.
-\end{itemize}
-\end{riskblock}
-\begin{contextblock}{Tiếp theo}
-Kiểm chứng trên bộ dữ liệu khác (tiếng Thái), encoder tiếng Việt lớn hơn, đưa hiệu chỉnh độ tin cậy vào app, app nhiều người nói bằng FastDiar.
-\end{contextblock}
+\begin{frame}{Kết luận}
+\begin{ctab}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{4.2cm} L@{}}
+\rowcolor{hcmusblue}\thead{Câu hỏi} & \thead{Trả lời} \\
+\midrule
+Người nói mới đạt bao nhiêu? & Bản ghép 0,606 ± 0,008 UA gộp (3 seed); chia theo câu: 0,694 \\
+\rowcolor{BlueBg!45}Ghép hai model có giúp? & Hơn model đơn ở mọi seed, nhưng chưa tách khỏi tác dụng lấy trung bình \\
+Cao độ có giúp? & F0 thô: không; chưa tách cao độ do thanh điệu \\
+\rowcolor{BlueBg!45}Độ tin cậy? & Hiệu chỉnh nhiệt độ: ECE 0,178 → 0,090 \\
+App & 5 chế độ; ghép v1 + v2 tốt nhất trên 304 câu (0,660), chưa đo trên ghi âm thật \\
+\rowcolor{BlueBg!45}\textcolor{riskred}{Giới hạn} & Speaker 0 chiếm 42\%; phần lớn 1 seed; 2 ghi âm thật có nhãn \\
+\bottomrule
+\end{tabularx}
+\end{ctab}
+\takeaway{Tiếp theo: kiểm chứng trên tiếng Thái, encoder tiếng Việt lớn hơn, tập ghi âm thật có nhãn cho app.}
 \end{frame}
 
 \end{document}

@@ -86,7 +86,7 @@ with tempfile.TemporaryDirectory() as tmp:
         # 1.2x so the 9 pt figure text reads close to the 12 pt body; \pandocbounded still caps the width at the line
         f.write(re.sub(r"\\includegraphics(\[[^\]]*\])?\{(build/figures/[a-z0-9_]+)\.png\}", r"\\includegraphics[scale=1.2]{\2.pdf}", src0))
     # characters Latin Modern lacks
-    glyphs = {"≤": r"\ensuremath{\leq}", "≈": r"\ensuremath{\approx}", "✅": r"\textcolor{green!50!black}{\ding{51}}", "❌": r"\textcolor{red!70!black}{\ding{55}}",
+    glyphs = {"≤": r"\ensuremath{\leq}", "≈": r"\ensuremath{\approx}", "≥": r"\ensuremath{\geq}", "α": r"\ensuremath{\alpha}", "β": r"\ensuremath{\beta}", "λ": r"\ensuremath{\lambda}", "τ": r"\ensuremath{\tau}", "ℓ": r"\ensuremath{\ell}", "′": r"\ensuremath{^{\prime}}", "ᵀ": r"\textsuperscript{T}", "✅": r"\textcolor{green!50!black}{\ding{51}}", "❌": r"\textcolor{red!70!black}{\ding{55}}",
               "🟡": r"\textcolor{orange}{\ding{108}}", "ᵇ": r"\textsuperscript{b}"}
     src = read(tex)
     for ch, cmd in glyphs.items():

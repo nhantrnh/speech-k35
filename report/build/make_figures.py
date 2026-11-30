@@ -221,6 +221,14 @@ if __name__ == "__main__":
             [("Nguyên câu", "s1", [1.8, 2.8, 4.0, 51.6]), ("Đoạn 3 giây", "s2", [13.5, 24.1, 27.3, 57.0])], 70, 1,
             r"\% câu bị xem là kích động cao", "report 3a.4 (code/results/exhubert_neutral_reference.csv)",
             height=4.2, bar_width=28, ytick="{0,20,40,60}")
+    columns("calib", ["ExHuBERT", "wav2vec2-vi", "wav2vec2-en", r"Bản ghép\\ExHuBERT + vi"],
+            [("Trước hiệu chỉnh", "s1", [0.178, 0.139, 0.243, 0.089]), ("Sau hiệu chỉnh", "s2", [0.090, 0.021, 0.023, 0.033])],
+            0.3, 3, "ECE (thấp hơn là tốt hơn)", "report 4.6 (code/results/report_calibration_v1.md, mục 1)",
+            height=4.2, bar_width=28, ytick="{0,0.1,0.2,0.3}")
+    columns("appmodes", ["v1 (emotion2vec)", "v2 (ExHuBERT)", r"v2 hiệu chỉnh\\độ tin cậy", "Ghép v1 + v2"],
+            [("", ["s1!45", "s1", "s1", "s1d"], [0.540, 0.616, 0.616, 0.660])], 0.8, 3,
+            "UA trên 304 câu", "report 3b.6 (code/results/report_calibration_v1.md, mục 2, 2b)",
+            height=4.2, chance=(0.25, r"đoán bừa\\0,25"), bar_width=34, ytick="{0,0.2,0.4,0.6,0.8}")
     fig_cm()
     fig_seeds()
-    compile_all(sys.argv[1:] or ["classes", "demo", "split", "e1", "cm", "seeds"])
+    compile_all(sys.argv[1:] or ["classes", "demo", "split", "e1", "calib", "appmodes", "cm", "seeds"])

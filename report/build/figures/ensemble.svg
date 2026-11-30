@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" width="900" height="360" font-family="Helvetica, Arial, sans-serif">
+  <rect width="900" height="360" fill="#FFFFFF"/>
+  <defs>
+    <marker id="arrow-default" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#555555"/>
+    </marker>
+    <marker id="arrow-c0" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#2563EB"/>
+    </marker>
+    <marker id="arrow-c1" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#10B981"/>
+    </marker>
+    <marker id="arrow-c2" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#7C3AED"/>
+    </marker>
+    <marker id="arrow-c3" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#EA580C"/>
+    </marker>
+    <marker id="arrow-c4" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#C62828"/>
+    </marker>
+    <marker id="arrow-c5" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#0D47A1"/>
+    </marker>
+    <marker id="arrow-c6" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#1B5E20"/>
+    </marker>
+    <marker id="arrow-c7" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#4A148C"/>
+    </marker>
+    <marker id="arrow-c8" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#BF360C"/>
+    </marker>
+    <marker id="arrow-c9" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#37474F"/>
+    </marker>
+  </defs>
+  <path d="M 127.5,125.8 L 181.6,103.0" stroke="#4B5563" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <path d="M 127.5,174.2 L 181.6,197.0" stroke="#4B5563" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <path d="M 350.0,97.7 L 430.0,122.3" stroke="#4B5563" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="377.0" y="92.0" width="26.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="390.0" y="104.0" font-size="15" fill="#777777" text-anchor="middle">p₁</text>
+  <path d="M 350.0,202.3 L 430.0,177.7" stroke="#4B5563" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="377.0" y="172.0" width="26.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="390.0" y="184.0" font-size="15" fill="#777777" text-anchor="middle">p₂</text>
+  <path d="M 610.0,150.0 L 660.0,150.0" stroke="#4B5563" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="12.5" y="122.0" width="115.0" height="56.0" fill="#FFFFFF" stroke="#4B5563" stroke-width="2" rx="8"/>
+  <text x="70.0" y="156.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">Âm thanh</text>
+  <rect x="170.0" y="37.0" width="180.0" height="66.0" fill="#E3EEFB" stroke="#257DE0" stroke-width="2" rx="8"/>
+  <text x="260.0" y="66.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">ExHuBERT</text>
+  <text x="260.0" y="86.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">fine-tune</text>
+  <rect x="170.0" y="197.0" width="180.0" height="66.0" fill="#E3EEFB" stroke="#257DE0" stroke-width="2" rx="8"/>
+  <text x="260.0" y="226.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">wav2vec2-vi</text>
+  <text x="260.0" y="246.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">fine-tune</text>
+  <rect x="430.0" y="114.0" width="180.0" height="72.0" fill="#DDF6F0" stroke="#00B894" stroke-width="2" rx="8"/>
+  <text x="520.0" y="146.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">Trung bình</text>
+  <text x="520.0" y="166.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">(p₁ + p₂) / 2</text>
+  <rect x="660.0" y="114.0" width="220.0" height="72.0" fill="#DDF6F0" stroke="#00B894" stroke-width="2" rx="8"/>
+  <text x="770.0" y="146.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">Hiệu chỉnh nhiệt độ</text>
+  <text x="770.0" y="166.3" font-size="18" fill="#1F2937" text-anchor="middle" font-weight="bold">log p / T</text>
+  <text x="745.0" y="212.0" font-size="15" fill="#4B5563" text-anchor="middle">T chọn trên fold khác; UA không đổi</text>
+  <text x="450.0" y="310.0" font-size="16" fill="#4B5563" text-anchor="middle">Đối chứng (4.5): ghép 2 lần chạy của cùng wav2vec2-vi đã tăng +0,009 UA;</text>
+  <text x="450.0" y="334.0" font-size="16" fill="#4B5563" text-anchor="middle">ghép khác encoder chỉ hơn thêm +0,004 (KTC chứa 0).</text>
+</svg>
