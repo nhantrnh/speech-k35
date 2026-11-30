@@ -1,0 +1,137 @@
+% Pandoc template for the course report PDF (report/build/build_report.py fills the body from report_full.md).
+% Layout follows the team's report template from the LLM course project (HP3/LLM/PJ/reports/report/report.tex):
+% extarticle 12pt, 0.75in margins, fontspec + babel Vietnamese, two-line fancyhdr header, framed cover page with the
+% HCMUS logo, table of contents, 1.15 line spacing. Sections are not numbered by LaTeX: the Markdown headings already
+% carry "Phần 0", "0.1", ... Compile: xelatex twice (done by build_report.py).
+\documentclass[oneside,a4paper,12pt]{extarticle}
+
+% =====================
+% Encoding & Vietnamese
+% =====================
+\usepackage{fontspec}
+\usepackage[vietnamese]{babel}
+
+% =====================
+% Page layout
+% =====================
+\usepackage[top=0.75in, bottom=0.75in, left=0.75in, right=0.75in, footskip=10mm, includefoot]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+
+% =====================
+% Math, figures, tables
+% =====================
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{graphicx,float,array,longtable,multirow,booktabs,makecell,colortbl,enumitem,url,calc}
+\newcounter{none}% pandoc: unnumbered tables
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{%
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}\else\usebox{\pandoc@box}\fi}
+\def\fps@figure{H}
+\makeatother
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage[labelformat=empty,font=small]{caption}% captions in report.md already say "Hình 1. ..."
+\usepackage{pifont}% for the check marks substituted by build_report.py
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setlength{\emergencystretch}{3em}
+\graphicspath{{$graphicspath$}}
+\setkeys{Gin}{width=0.72\linewidth,keepaspectratio}
+
+% =====================
+% Colors
+% =====================
+\usepackage{xcolor}
+\definecolor{mainblue}{HTML}{1F77B4}
+\definecolor{lightblue}{HTML}{EAF4FF}
+\definecolor{lightgrayx}{HTML}{F6F6F6}
+
+% =====================
+% Convenience boxes
+% =====================
+\usepackage[most]{tcolorbox}
+\newtcolorbox{keybox}[1]{colback=lightblue, colframe=mainblue!70!black, title=\textbf{#1}, fonttitle=\bfseries,
+  rounded corners, boxrule=0.9pt}
+\usepackage{tikz}
+\renewenvironment{quote}{\begin{tcolorbox}[colback=lightgrayx,colframe=black!25,boxrule=0.5pt,sharp corners,left=6pt,right=6pt,top=3pt,bottom=3pt]\small}{\end{tcolorbox}}
+
+% =====================
+% Header & footer
+% =====================
+\usepackage{fancyhdr}
+\setlength{\headheight}{29.5pt}
+\setlength{\footskip}{29.5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small SER tiếng Việt trên ViSEC\\ Báo cáo đồ án cuối kỳ}
+\fancyhead[R]{\small Trường Đại học Khoa học Tự nhiên - ĐHQG HCM\\ Xử lý tiếng nói}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% =====================
+% Hyperlink
+% =====================
+\usepackage[colorlinks=true]{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, citecolor=blue!60!black, urlcolor=blue!60!black,
+  pdftitle={Nhận dạng cảm xúc tiếng nói tiếng Việt trên ViSEC}, pdfauthor={Trương Thành Nhân, Trần Ngọc Vỹ, Trần Đình Quang}}
+\urlstyle{same}
+
+\setcounter{secnumdepth}{-\maxdimen}% headings carry their own numbers
+\setcounter{tocdepth}{2}
+\setlist{itemsep=1pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.12}
+\AtBeginEnvironment{longtable}{\small}
+
+\begin{document}
+
+% =====================
+% Title page
+% =====================
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+    \draw[black!70, line width=2pt]
+    ([xshift=-2cm,yshift=-2cm]current page.north east) --
+    ([xshift=2cm,yshift=-2cm]current page.north west) --
+    ([xshift=2cm,yshift=2cm]current page.south west) --
+    ([xshift=-2cm,yshift=2cm]current page.south east) -- cycle;
+\end{tikzpicture}
+\begin{center}
+\vspace*{0.5cm}
+{\Large \textbf{TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN}}\\[0.2cm]
+{\large \textbf{KHOA CÔNG NGHỆ THÔNG TIN}}\\[0.8cm]
+\includegraphics[width=0.25\textwidth]{$logo$}\\[1.0cm]
+{\Large \textbf{BÁO CÁO ĐỒ ÁN CUỐI KỲ}}\\[0.4cm]
+{\Large \textbf{Nhận dạng cảm xúc tiếng nói\\ tiếng Việt trên ViSEC}}\\[0.5cm]
+{\large \textbf{Môn học: Xử lý tiếng nói}}\\[2.2cm]
+\begin{tabular}{>{\raggedright\arraybackslash}m{4.5cm} m{9cm}}
+\textbf{Học viên thực hiện:}
+& Trương Thành Nhân (trưởng nhóm) \hfill 25C15053 \\
+& Trần Ngọc Vỹ \hfill 25C15069 \\
+& Trần Đình Quang \hfill 25C11060 \\
+\end{tabular}
+\vfill
+{\large TP. Hồ Chí Minh}\\[0.25cm]
+{\large $date$}
+\end{center}
+\end{titlepage}
+
+% =====================
+% Table of contents
+% =====================
+\pagenumbering{roman}
+\renewcommand{\contentsname}{Mục lục}
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+$body$
+
+\end{document}

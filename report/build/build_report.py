@@ -6,12 +6,13 @@ Part is a top-level heading, turns repo-relative links into GitHub links (they w
 in Word/PDF), and writes:
   report/report_full.md     the merged Markdown
   report/report_full.docx   via pandoc
-  report/report_full.pdf    via pandoc -> HTML -> headless Chrome (renders Vietnamese reliably)
-Needs: pip install pypandoc_binary; Google Chrome for the PDF.
+  report/report_full.pdf    via pandoc -> LaTeX (report/build/latex/report_template.tex) -> xelatex
+Needs: pip install pypandoc_binary; xelatex (MacTeX or TeX Live) for the PDF.
 Run: python report/build/build_report.py
 """
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -22,7 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 REPORT = os.path.join(ROOT, "report")
 GITHUB = "https://github.com/nhantrnh/speech-k35/blob/report-2026-11-30/"  # tag of the revised report, so links do not drift with main
 MD = "markdown+lists_without_preceding_blankline"  # report lists follow their lead-in line directly
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+XELATEX = "xelatex"  # TeX Live / MacTeX
 TITLE = "Nhận dạng cảm xúc tiếng nói tiếng Việt trên ViSEC"
 SUBTITLE = ("Đồ án cuối kỳ môn Xử lý tiếng nói, MS HCMUS · Nhóm: Trương Thành Nhân (MSHV 25C15053, trưởng nhóm), "
             "Trần Ngọc Vỹ (MSHV 25C15069), Trần Đình Quang (MSHV 25C11060)")
@@ -70,25 +71,37 @@ out_docx = os.path.join(REPORT, "report_full.docx")
 pypandoc.convert_file(out_md, "docx", format=MD, outputfile=out_docx, extra_args=["--toc", "--toc-depth=2", "--resource-path", REPORT])
 print("wrote", out_docx)
 
-css = """body{font-family:"Times New Roman",serif;font-size:12pt;line-height:1.45;max-width:none;margin:0}
-h1{font-size:18pt;margin-top:1.4em;page-break-before:always}h1.title{page-break-before:avoid;font-size:22pt}
-h2{font-size:14pt;margin-top:1.1em}h3{font-size:12.5pt}
-img{width:70%;display:block;margin:.5em auto}table{border-collapse:collapse;margin:.6em 0;font-size:10.5pt}th,td{border:1px solid #999;padding:3px 6px}
-th{background:#eef1f6}code{font-size:10pt}blockquote{color:#444;border-left:3px solid #ccc;margin-left:0;padding-left:.8em}
-a{color:#1d5f8c;text-decoration:none}#TOC{page-break-after:always}
-@page{size:A4;margin:2cm 2cm 2cm 2.5cm}"""
+# PDF: pandoc -> LaTeX with the team's report template (report/build/latex/report_template.tex, same layout as the
+# LLM course report), then xelatex twice for the table of contents.
+LATEX = os.path.join(REPORT, "build", "latex")
 with tempfile.TemporaryDirectory() as tmp:
-    css_path = os.path.join(tmp, "style.css")
-    with open(css_path, "w", encoding="utf-8") as f:
-        f.write(css)
-    html = os.path.join(tmp, "report.html")
-    pypandoc.convert_file(out_md, "html5", format=MD, outputfile=html,
-                          extra_args=["--standalone", "--toc", "--toc-depth=2", "--embed-resources", "--resource-path", REPORT, "--css", css_path,
-                                      "--metadata", "toc-title=Mục lục"])
+    tex = os.path.join(tmp, "report_full.tex")
+    pypandoc.convert_file(out_md, "latex", format=MD, outputfile=tex,
+                          extra_args=["--standalone", "--template", os.path.join(LATEX, "report_template.tex"),
+                                      "--resource-path", REPORT, "-V", f"graphicspath={REPORT}/",
+                                      "-V", f"logo={os.path.join(LATEX, 'hcmus-logo.png')}", "-V", "date=Tháng 11 năm 2026"])
+    # vector figures: report.md shows the PNGs (GitHub, .docx); LaTeX uses the PDFs written next to them by make_figures.py
+    src0 = read(tex)
+    with open(tex, "w", encoding="utf-8") as f:
+        f.write(re.sub(r"(build/figures/[a-z0-9_]+)\.png", r"\1.pdf", src0))
+    # characters Latin Modern lacks
+    glyphs = {"≤": r"\ensuremath{\leq}", "✅": r"\textcolor{green!50!black}{\ding{51}}", "❌": r"\textcolor{red!70!black}{\ding{55}}",
+              "🟡": r"\textcolor{orange}{\ding{108}}", "ᵇ": r"\textsuperscript{b}"}
+    src = read(tex)
+    for ch, cmd in glyphs.items():
+        src = src.replace(ch, cmd)
+    with open(tex, "w", encoding="utf-8") as f:
+        f.write(src)
+    if not shutil.which(XELATEX):
+        sys.exit("xelatex not found; the .md and .docx are written, the PDF is skipped")
+    for _ in range(2):
+        r = subprocess.run([XELATEX, "-interaction=nonstopmode", "-halt-on-error", "report_full.tex"], cwd=tmp,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        if r.returncode:
+            sys.exit(r.stdout[-3000:])
+    missing = sorted(set(re.findall(r"Missing character: There is no (\S+)", read(os.path.join(tmp, "report_full.log")))))
+    if missing:
+        print("WARNING, glyphs missing from the font:", " ".join(missing))
     out_pdf = os.path.join(REPORT, "report_full.pdf")
-    if not os.path.exists(CHROME):
-        sys.exit("Chrome not found; the .md and .docx are written, the PDF is skipped")
-    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-                    f"--print-to-pdf={out_pdf}", f"file://{html}"], check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    shutil.copy(os.path.join(tmp, "report_full.pdf"), out_pdf)
     print("wrote", out_pdf)

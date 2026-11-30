@@ -4,7 +4,9 @@
 
 **Bản nộp đồ án:** báo cáo [report/report_full.pdf](report/report_full.pdf) (nguồn: [report/report.md](report/report.md) và [literature/report_part1_papers.md](literature/report_part1_papers.md)), slide [report/slides.pdf](report/slides.pdf). Bản đầu nộp 15/11/2026 (tag `submitted-2026-11-15`); bản sửa 30/11/2026 (tag `report-2026-11-30`, danh sách thay đổi ở Phụ lục A của báo cáo, kế hoạch sửa [report/FIX_PLAN.md](report/FIX_PLAN.md)). Câu hỏi vấn đáp: [report/QA_van_dap.md](report/QA_van_dap.md).
 
-**Cho giảng viên:** repo để private. Link trong PDF trỏ tới GitHub (tag `report-2026-11-30`), nên cần được thêm làm collaborator mới mở được; nếu nhận bản zip của repo thì mở các file cùng đường dẫn trong zip. File model v2 của app (`exhubert_finetuned.pt`, 674 MB) không có trong git và không có trong zip: nhóm gửi riêng (link Drive), đặt vào `code/models/` rồi chạy app như mục "Chạy" (chi tiết ở đoạn "App chỉ cần..." bên dưới).
+**Dựng lại bản nộp** (template LaTeX của nhóm, giống đồ án môn LLM): báo cáo `python report/build/build_report.py` (pandoc → LaTeX → xelatex, cần MacTeX/TeX Live); slide `cd report/build/latex && xelatex slides.tex` (2 lần) rồi chép `slides.pdf` sang `report/`. Hình: `python report/build/make_figures.py` (TikZ/pgfplots → PDF cho LaTeX, PNG cho GitHub/.docx). `report/build/build_slides.js`, `make_charts.py`, `make_report_figures.py` và `report/build/charts/` là bản cũ, không còn dùng.
+
+**Cho giảng viên:** repo công khai từ 30/11/2026. Link trong PDF trỏ tới GitHub (tag `report-2026-11-30`). File model v2 của app (`exhubert_finetuned.pt`, 674 MB) không có trong git và không có trong zip: nhóm gửi riêng (link Drive), đặt vào `code/models/` rồi chạy app như mục "Chạy" (chi tiết ở đoạn "App chỉ cần..." bên dưới).
 
 **Bắt đầu một session mới (người hoặc Claude): đọc [paper/HANDOFF.md](paper/HANDOFF.md) trước.** File này giữ trạng thái hiện tại của đồ án và paper, quy tắc làm việc, môi trường Kaggle và việc tiếp theo.
 
