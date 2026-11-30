@@ -25,7 +25,7 @@ Tiếng Việt có hai đặc điểm làm bài toán khó hơn tiếng Anh:
 
 ## 0.3 Cách đánh giá
 - **Chia dữ liệu** (Hình 2): 5 fold **theo người nói** (StratifiedGroupKFold). Người nói ở tập test không xuất hiện khi train. Cách chia được lưu cố định và dùng chung cho mọi thí nghiệm.
-  - **Fold 0 chỉ gồm speaker 0** (2.217 câu, 1 người nói). Vì vậy model của fold 0 chỉ train trên 2.590 câu (496 câu angry), còn model của các fold khác train trên khoảng 4.300 câu (khoảng 1.260 câu angry).
+  - **Fold 0 chỉ gồm speaker 0** (2.217 câu, một mã người nói; chưa xác minh là một người, mục 0.2). Vì vậy model của fold 0 chỉ train trên 2.590 câu (496 câu angry), còn model của các fold khác train trên khoảng 4.300 câu (khoảng 1.260 câu angry).
   - Epoch được chọn trên validation là 15% số người nói tách từ tập train, không dùng tập test.
   - Một số lựa chọn khác được đưa ra **sau khi đã thấy kết quả test** và được ghi rõ tại chỗ: tầng emotion2vec (3a.1), quyết định ghép hai model (3a.7), số epoch cố định (mục 4.5, chốt sau khi đã chạy thử trên fold 1). Các kết quả này là hồi cứu, có thể lạc quan.
 
@@ -38,7 +38,7 @@ Tiếng Việt có hai đặc điểm làm bài toán khó hơn tiếng Anh:
   - KTC này chỉ đo độ bất định khi gặp người nói mới, **không đo độ dao động khi train lại** với seed khác.
   - Bootstrap rút 147 người nói với xác suất như nhau, trong khi speaker 0 chiếm 42% số câu. Khoảng (146/147)^147^ ≈ 37% số lần rút không có speaker 0, các lần khác có thể có nó 2–3 lần. Vì vậy KTC của UA gộp phần lớn phản ánh việc có hay không có speaker 0; báo cáo báo thêm số khi bỏ speaker 0 để bù.
   - Với 5 fold, kể cả thắng 5/5 fold thì kiểm định dấu cũng chỉ cho p = 0,0625. Vì vậy báo cáo viết "KTC không chứa 0" thay cho "có ý nghĩa thống kê".
-  - Từ Phần 2 đến 4.4, mỗi cấu hình chạy **1 seed** (seed 42). Mục 4.5 chạy lại các so sánh chính với 3 seed (42, 1, 2); một số đối chứng dùng thêm seed 3 và 4 (5 seed).
+  - Từ Phần 2 đến 4.4 và ở 4.6, mỗi cấu hình chạy **1 seed** (seed 42). Mục 4.5 chạy lại các so sánh chính với 3 seed (42, 1, 2); một số đối chứng dùng thêm seed 3 và 4 (5 seed).
 - Các bài đã công bố trên ViSEC chia **theo câu** hoặc không nói rõ cách chia, nên nhóm chạy thêm cách chia theo câu để so sánh (mục 3a.3).
 
 ![Hình 2. Đánh giá theo người nói: 5 fold, fold 0 chỉ gồm speaker 0; mỗi lượt train trên 4 fold, test trên fold còn lại.](build/figures/protocol.png)
@@ -1031,7 +1031,7 @@ Cùng công thức fine-tune ExHuBERT, chỉ đổi cách chia (Hình 5):
 | Model zero-shot có nghe giọng đọc thành "kích động"? | Có, nhất là đoạn ngắn 3 giây; chênh lệch giữa các ngôn ngữ chỉ có ở đoạn ngắn, chưa chứng minh được do thanh điệu | E1 (3a.4) |
 | Thêm nhánh cao độ (F0 thô, 4 epoch) có giúp? | Không thấy cải thiện (KTC chứa 0). Chưa tách cao độ do thanh điệu, chưa loại trừ khả năng nhánh này chưa học đủ, nên không kết luận được về vai trò của cao độ | 3a.5 |
 | Pretrain 13.000 giờ tiếng Việt có giúp? | Có, +0,044 UA gộp so với 960 giờ tiếng Anh; chưa tách được riêng tác dụng của ngôn ngữ | 3a.6 |
-| Ghép model có giúp? | Ở 1 seed: +0,032 so với ExHuBERT nhưng chỉ +0,014 (KTC chứa 0) so với wav2vec2-vi. Hơn model đơn ở mọi seed, nhưng không hơn rõ bản ghép 2 seed của riêng wav2vec2-vi (+0,004, khoảng tin cậy chứa 0): chưa tách được phần do khác encoder | 3a.7, 4.5 |
+| Ghép model có giúp? | Ở 1 seed: +0,032 so với ExHuBERT nhưng chỉ +0,014 (KTC chứa 0) so với wav2vec2-vi. Hơn model đơn ở mọi seed. Phần do khác encoder nhỏ: +0,010 theo quy tắc chốt trước (5 seed), +0,004 (KTC chứa 0) khi so hai bản ghép cùng cỡ | 3a.7, 4.5 |
 
 ---
 
@@ -1323,7 +1323,7 @@ Sau ngày nộp, nhóm chạy các cải tiến đề xuất ở bản đầu v�
 
 ![Hình 11. Chênh lệch UA gộp theo seed, KTC 95% theo người nói, trên ba góc nhìn. Từ trên xuống: sửa phần đệm ExHuBERT; sửa phần đệm wav2vec2-vi; bản ghép - model đơn mạnh hơn; ghép đặc trưng - đầu MLP một encoder; ghép đặc trưng - trung bình xác suất.](build/figures/seeds.png)
 
-- **Ghép ExHuBERT với wav2vec2-vi hơn model đơn mạnh hơn** +0,014 UA gộp (trung bình 3 seed), dương ở mọi seed. **Nhưng chưa tách được phần do hai encoder khác nhau:**
+- **Ghép ExHuBERT với wav2vec2-vi hơn model đơn mạnh hơn** +0,014 UA gộp (trung bình 3 seed), dương ở mọi seed. **Nhưng phần lớn mức tăng có thể chỉ do lấy trung bình hai model; phần do hai encoder khác nhau nhỏ, và độ lớn phụ thuộc mốc so:**
   - So với "lần chạy tốt hơn", ghép hai lần chạy cùng encoder trông như không tăng (khoảng 0). Mốc này bị lệch: khi hai lần chạy ngang nhau, lần tốt hơn chỉ là lần may mắn hơn (với wav2vec2-vi, cao hơn trung bình khoảng +0,009), nên mức tăng của ghép cùng encoder bị kéo xuống.
   - So thẳng hai bản ghép cùng cỡ (5 seed, hậu kiểm): ghép 2 seed wav2vec2-vi đã tăng +0,009 so với một lần chạy; bản ghép khác encoder chỉ hơn bản ghép 2 seed đó +0,004 [-0,004; +0,021] (bỏ speaker 0: +0,010 [-0,001; +0,022]).
   - Vậy phần lớn mức tăng có thể chỉ là tác dụng của việc lấy trung bình hai model; theo phép so này, phần do khác encoder nhỏ và chưa phân biệt được với 0.
@@ -1467,7 +1467,7 @@ Bản này sửa các lỗi nhóm tự rà lại sau ngày nộp. Bản nộp đ
 - **Phần 1:** sửa khoảng trống nghiên cứu về cao độ, phần trong nước, và vài chỗ đọc bài gốc quá tay.
 - **App:** sửa lỗi gán cảm xúc cho đoạn im lặng hoặc tiếng ồn.
 - Số liệu được tính lại bằng một script kiểm tra lại chung (Phụ lục C).
-- **Bổ sung sau 30/11:** họ tên đầy đủ và MSHV; hiệu chỉnh độ tin cậy (4.6); đo v1 trên 304 câu và recall angry của classifier app (3b.5, 3b.6); ghi rõ các lựa chọn hồi cứu (0.3); sửa vài kết luận quá mạnh (3a.2, 4.5) và phần trong nước của Phần 1 (1.6).
+- **Bổ sung trong bản 30/11:** họ tên đầy đủ và MSHV; hiệu chỉnh độ tin cậy (4.6); đo v1 trên 304 câu và recall angry của classifier app (3b.5, 3b.6); ghi rõ các lựa chọn hồi cứu (0.3); sửa vài kết luận quá mạnh (3a.2, 4.5) và phần trong nước của Phần 1 (1.6).
 - **Tự review theo năm mục (30/11):** nêu rõ các cải tiến là kỹ thuật có sẵn và trích [24] (0.4, 4.6); chốt một con số chính cho bản ghép (0.4); thêm cách giải thích rò rỉ theo clip, cảnh (3a.3), giới hạn của bootstrap khi speaker 0 chiếm 42% (0.3) và của quy tắc "dương ở mọi seed" (4.5); thu hẹp kết luận về nhánh cao độ (3a.5, 3a.8); thêm bảng tóm tắt Phần 4 (4.7); sửa nguồn số của Phần 4 và nguồn Hình 10.
 - **App (30/11):** thêm hai chế độ "v2 hiệu chỉnh độ tin cậy" và "ghép v1 + v2", đo trên 304 câu ViSEC; mặc định vẫn là v1 (3b.2, 3b.6).
 

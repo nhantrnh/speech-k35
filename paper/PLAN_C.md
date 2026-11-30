@@ -64,7 +64,7 @@ Theo paper THAI-SER (arXiv 2507.09618, mục 5) và metadata đọc trực tiế
   - **Số probe của XLSR-53-th** chỉ được báo như mô tả trong bài (encoder tiếng Thái đóng băng đạt bao nhiêu), không dùng để chọn gì.
   - **Cặp phụ ExHuBERT + XLSR-53-th** chỉ chạy nếu còn quota sau cặp chính; quyết định chạy hay không dựa trên quota, không dựa trên số probe hay số fine-tune của cặp chính. Nếu chạy thì báo đầy đủ như cặp chính và ghi rõ là phân tích bổ sung.
 
-**Kết quả bước 2 (29/11, kernel `nguyennn2603/speech-k35-th-probe`, commit `ad4a79a`; chưa fine-tune gì):**
+**Kết quả bước 2 (29/11, kernel `tài khoản B/speech-k35-th-probe`, commit `ad4a79a`; chưa fine-tune gì):**
 - Probe đạt cả hai tiêu chí: wav2vec2-base UA 0,808 ± 0,046, ExHuBERT 0,841 ± 0,030; xáo nhãn 0,251 và 0,250. Tham khảo: XLSR-53-th tầng cuối 0,827, trung bình tầng 0,876 ([thaiser_probe_summary.csv](../code/results/thaiser_probe_summary.csv)).
 - Dữ liệu: 8.375 câu, trung vị 4,40 s (tối đa 88,9 s), 23% câu dưới 3 s; tổng 11,8 giờ.
 - **Lộ nội dung** (kiểm vì probe cao bất thường so với mốc 0,626 của paper; [thaiser_leakage.md](../code/results/thaiser_leakage.md)):

@@ -225,7 +225,7 @@ Mỗi cặp so sánh chỉ đổi **một** yếu tố. Mọi dòng dùng cùng 
 
 > **Đã được bước 5 (3 seed, mục 5.5) sửa lại.** Seed 42 hoá ra là seed mà wav2vec2-vi + `masked_mean` (B2) mạnh bất thường; các kết luận dưới đây chỉ đúng cho seed 42.
 
-Kernel Kaggle `speech-k35-s3-f{0..4}` (avanrager, nguyennn2603), một kernel một fold, khoảng 16 giờ GPU. Mọi job trả về mã 0. Dự đoán: `code/results/*_last_preds.csv`; bảng: [step3_systems.csv](../code/results/step3_systems.csv), [step3_pairs.csv](../code/results/step3_pairs.csv); script [25_step3_compare.py](../code/scripts/25_step3_compare.py). Checkpoint từng fold của B1, B2 và wav2vec2-en nằm trong output của các kernel trên.
+Kernel Kaggle `speech-k35-s3-f{0..4}` (tài khoản A, tài khoản B), một kernel một fold, khoảng 16 giờ GPU. Mọi job trả về mã 0. Dự đoán: `code/results/*_last_preds.csv`; bảng: [step3_systems.csv](../code/results/step3_systems.csv), [step3_pairs.csv](../code/results/step3_pairs.csv); script [25_step3_compare.py](../code/scripts/25_step3_compare.py). Checkpoint từng fold của B1, B2 và wav2vec2-en nằm trong output của các kernel trên.
 
 **Kiểm tra:** các cấu hình theo cách cũ cho lại gần đúng số cũ (UA gộp B0 0,577 so với 0,576; B0' 0,594 so với 0,594; wav2vec2-en 0,551 so với 0,550; B2' 0,606 so với 0,608), dù lần trước chọn epoch theo validation còn lần này giữ epoch cuối.
 
@@ -264,7 +264,7 @@ Kernel Kaggle `speech-k35-s3-f{0..4}` (avanrager, nguyennn2603), một kernel m�
 
 > **Đã được bước 5 (3 seed, mục 5.5) sửa lại.** Seed 42 hoá ra là seed mà wav2vec2-vi + `masked_mean` (B2) mạnh bất thường; B4 so với B2 dưới đây vì vậy cũng chỉ đúng cho seed 42. Qua 3 seed, B4 **hơn** B2r và H-vi theo quy tắc 3.6 nhưng vẫn không hơn B3r (mục "B4 qua 3 seed" ở 5.5).
 
-- Đặc trưng: kernel `speech-k35-s4-feat-a` (avanrager, fold 0–2) và `speech-k35-s4-feat-b` (nguyennn2603, fold 3–4), khoảng 1,5 giờ GPU. Cả 15 lần nạp checkpoint (3 encoder × 5 fold) đều tái lập dự đoán test của bước 3: argmax khớp ≥ 99,87%, xác suất lệch tối đa 0,006. B1r, B2r, B3r tính lại từ checkpoint fp16: 0,581 / 0,612 / 0,614 (bước 3: 0,581 / 0,611 / 0,614).
+- Đặc trưng: kernel `speech-k35-s4-feat-a` (tài khoản A, fold 0–2) và `speech-k35-s4-feat-b` (tài khoản B, fold 3–4), khoảng 1,5 giờ GPU. Cả 15 lần nạp checkpoint (3 encoder × 5 fold) đều tái lập dự đoán test của bước 3: argmax khớp ≥ 99,87%, xác suất lệch tối đa 0,006. B1r, B2r, B3r tính lại từ checkpoint fp16: 0,581 / 0,612 / 0,614 (bước 3: 0,581 / 0,611 / 0,614).
 - Số epoch đầu fusion: chốt trên UA validation fold 1 (295 câu, 16 người nói), không xem số test. Cả B4 và H-vi đều tốt nhất ở **epoch 1** (0,587 và 0,583); đường validation gần như phẳng và nhiễu (B4: 0,587 → 0,551 sau 10 epoch). Dùng 1 epoch cho mọi đầu, mọi fold và cả hai cách chọn dữ liệu train, đúng quy tắc đã chốt. Với dữ liệu validation (191–473 câu) thì 1 epoch chỉ là 3–8 bước cập nhật, nên phân tích độ nhạy có thể bị train thiếu.
 - Script: [27_fusion.py](../code/scripts/27_fusion.py), [28_step4_compare.py](../code/scripts/28_step4_compare.py); bảng [step4_pairs.csv](../code/results/step4_pairs.csv); dự đoán `code/results/fusion_*_preds.csv`.
 
@@ -296,7 +296,7 @@ Kernel Kaggle `speech-k35-s3-f{0..4}` (avanrager, nguyennn2603), một kernel m�
 
 ### 5.5 Kết quả bước 5 (27/11, B0, B0', B1, B2 với seed 42, 1, 2)
 
-- Kernel `speech-k35-s5-seed1-f*` (avanrager) và `speech-k35-s5-seed2-f*` (nguyennn2603), một kernel một fold, khoảng 30 giờ GPU. 40/40 job trả về mã 0. Checkpoint từng fold của B1, B2 (seed 1, 2) nằm trong output của các kernel này.
+- Kernel `speech-k35-s5-seed1-f*` (tài khoản A) và `speech-k35-s5-seed2-f*` (tài khoản B), một kernel một fold, khoảng 30 giờ GPU. 40/40 job trả về mã 0. Checkpoint từng fold của B1, B2 (seed 1, 2) nằm trong output của các kernel này.
 - Seed đổi khởi tạo đầu phân loại, thứ tự batch **và** người nói validation (nên đổi cả tập train).
 - Script [29_seeds_compare.py](../code/scripts/29_seeds_compare.py); bảng [step5_seed_systems.csv](../code/results/step5_seed_systems.csv), [step5_seed_pairs.csv](../code/results/step5_seed_pairs.csv).
 
@@ -328,7 +328,7 @@ Kernel Kaggle `speech-k35-s3-f{0..4}` (avanrager, nguyennn2603), một kernel m�
 
 #### B4 qua 3 seed (28/11)
 
-- Đặc trưng: kernel `speech-k35-s5-feat-seed1` (avanrager) và `speech-k35-s5-feat-seed2` (nguyennn2603), khoảng 1 giờ GPU mỗi kernel, chỉ ExHuBERT và wav2vec2-vi (seed 1, 2 không có wav2vec2-en, nên **B4-en chỉ có seed 42**). Cả 20 lần nạp checkpoint tái lập dự đoán test của bước 5: argmax khớp 100%, xác suất lệch tối đa 0,006. B1r, B2r tính lại trùng 100% dự đoán với B1, B2 của seed 1, 2.
+- Đặc trưng: kernel `speech-k35-s5-feat-seed1` (tài khoản A) và `speech-k35-s5-feat-seed2` (tài khoản B), khoảng 1 giờ GPU mỗi kernel, chỉ ExHuBERT và wav2vec2-vi (seed 1, 2 không có wav2vec2-en, nên **B4-en chỉ có seed 42**). Cả 20 lần nạp checkpoint tái lập dự đoán test của bước 5: argmax khớp 100%, xác suất lệch tối đa 0,006. B1r, B2r tính lại trùng 100% dự đoán với B1, B2 của seed 1, 2.
 - Đầu fusion như 5.4, 1 epoch (chốt trên seed 42, không chọn lại); seed đầu = seed của lần fine-tune; người nói validation rút như `run_cv` với seed đó. Chạy lại seed 42 sau khi thêm `RUN_SEED` cho ra file y hệt.
 - Script [30_step4_seeds.py](../code/scripts/30_step4_seeds.py); bảng [step5_fusion_seed_pairs.csv](../code/results/step5_fusion_seed_pairs.csv); dự đoán `code/results/fusion_*_seed{1,2}_preds.csv`.
 

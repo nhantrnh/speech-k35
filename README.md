@@ -6,7 +6,7 @@
 
 **Dựng lại bản nộp** (template LaTeX của nhóm, giống đồ án môn LLM): báo cáo `python report/build/build_report.py` (pandoc → LaTeX → xelatex, cần MacTeX/TeX Live); slide `cd report/build/latex && xelatex slides.tex` (2 lần) rồi chép `slides.pdf` sang `report/`. Hình: `python report/build/make_figures.py` (TikZ/pgfplots → PDF cho LaTeX, PNG cho GitHub/.docx). Sơ đồ phương pháp: `FIGURE_RENDERER=<figure_renderer.py của skill figure-spec, repo iam-Dylan/research-skills> python report/build/make_diagrams.py` (spec JSON trong `report/build/diagrams/` → SVG → PDF qua Chrome headless → PNG). `report/build/build_slides.js`, `make_charts.py`, `make_report_figures.py` và `report/build/charts/` là bản cũ, không còn dùng.
 
-**Cho giảng viên:** repo công khai từ 30/11/2026. Link trong PDF trỏ tới GitHub (tag `report-2026-11-30`). File model v2 của app (`exhubert_finetuned.pt`, 674 MB) không có trong git và không có trong zip: nhóm gửi riêng (link Drive), đặt vào `code/models/` rồi chạy app như mục "Chạy" (chi tiết ở đoạn "App chỉ cần..." bên dưới).
+**Cho giảng viên:** repo công khai từ 30/11/2026. Bản báo cáo này ứng với tag `report-2026-11-30`; script và file kết quả của từng mục được liệt kê ở Phụ lục C của báo cáo. File model v2 của app (`exhubert_finetuned.pt`, 674 MB) không có trong git và không có trong zip: nhóm gửi riêng (link Drive), đặt vào `code/models/` rồi chạy app như mục "Chạy" (chi tiết ở đoạn "App chỉ cần..." bên dưới).
 
 **Bắt đầu một session mới (người hoặc Claude): đọc [paper/HANDOFF.md](paper/HANDOFF.md) trước.** File này giữ trạng thái hiện tại của đồ án và paper, quy tắc làm việc, môi trường Kaggle và việc tiếp theo.
 

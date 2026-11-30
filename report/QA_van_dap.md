@@ -51,8 +51,8 @@ Dành cho cả nhóm khi trình bày hoặc khi thầy hỏi. Mỗi câu trả l
 - So với lần chạy tốt hơn, ghép hai seed cùng ExHuBERT hoặc cùng wav2vec2-vi trông như không tăng (+0,000). Nhưng mốc đó bị lệch: khi hai lần chạy ngang nhau, lần tốt hơn chỉ là lần may mắn hơn.
 - So với một lần chạy trung bình, ghép 2 seed wav2vec2-vi đã tăng +0,009. So thẳng hai bản ghép cùng cỡ (5 seed): ExHuBERT + wav2vec2-vi chỉ hơn 2 seed wav2vec2-vi +0,004 [-0,004; +0,021].
 - Theo quy tắc chốt trước ngày 29/11 (trước khi xem seed 3, 4), đại lượng Δ = mức tăng khi ghép khác encoder - mức tăng khi ghép cùng encoder là +0,010 [+0,004; +0,024], qua quy tắc. Nhưng Δ so với model mạnh hơn trong cặp, mốc này bị lệch có lợi cho ghép khác encoder. Kết luận: khác encoder giúp thêm, nhưng ít (+0,004 đến +0,010), độ lớn chưa chắc.
-- **Trả lời thẳng:** chưa tách được. Phần lớn mức tăng có thể chỉ là tác dụng của lấy trung bình hai model; phần do khác encoder nhỏ, khoảng tin cậy chứa 0.
-- Thêm: validation được rút theo seed nên hai seed cùng model train trên tập người nói hơi khác nhau. Đây là phân tích hậu kiểm. Mục 4.5; `code/results/ensemble_vs_ensemble.md`.
+- **Trả lời thẳng:** phần lớn mức tăng có thể chỉ do lấy trung bình hai model. Phần do khác encoder có nhưng nhỏ: +0,010 theo quy tắc chốt trước (5 seed, KTC không chứa 0), +0,004 khi so hai bản ghép cùng cỡ (hậu kiểm, KTC chứa 0).
+- Thêm: validation được rút theo seed nên hai seed cùng model train trên tập người nói hơi khác nhau. Đây là phân tích hậu kiểm. Mục 4.5.
 
 **10. Ghép với wav2vec2 tiếng Việt có tốt hơn ghép với tiếng Anh không?**
 - Ở 1 seed có vẻ có (+0,032 so với +0,007, đều so với ExHuBERT). Nhưng ở 3 seed, so với model tốt hơn, hai cặp tăng tương đương (+0,014 và +0,012). Không kết luận encoder tiếng Việt quan trọng hơn khi ghép.

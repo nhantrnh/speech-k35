@@ -214,7 +214,7 @@ Rút từ phân tích 5 bài ([literature/analysis_top5.md](literature/analysis_
 | 6 | wav2vec2-base-vi (pretrain tiếng Việt) so với ExHuBERT | PCM (lệch ngôn ngữ); baseline của bài gốc ViSEC | ~3–4 giờ GPU |
 | 7 | ExHuBERT zero-shot trên VIVOS (giọng đọc trung tính) | Giả thuyết thanh điệu D2 | ~15 phút GPU |
 
-**#7 đã chạy (E1, 29/10):** ngôn ngữ thanh điệu làm tăng tỷ lệ bị xem là kích động khoảng 10 điểm so với tiếng Anh (cùng câu, cùng độ dài). Độ dài câu và khác biệt người nói/bộ dữ liệu ảnh hưởng mạnh hơn ([code/EXHUBERT.md](code/EXHUBERT.md) §5e). Hướng thanh điệu giữ lại với kỳ vọng vừa phải; #1 bắt buộc có biến thể chuẩn hoá theo người nói.
+**#7 đã chạy (E1, 29/10):** ngôn ngữ thanh điệu làm tăng tỷ lệ bị xem là kích động khoảng 10 điểm so với tiếng Anh (cùng câu, cùng độ dài). *(Kết luận ban đầu, đã sửa ở báo cáo 3a.4: chênh lệch giữa ngôn ngữ chỉ có ở đoạn 3 giây, gần 0 khi nghe nguyên câu, và ngôn ngữ còn lẫn với người đọc, nên chưa phải bằng chứng về thanh điệu.)* Độ dài câu và khác biệt người nói/bộ dữ liệu ảnh hưởng mạnh hơn ([code/EXHUBERT.md](code/EXHUBERT.md) §5e). Hướng thanh điệu giữ lại với kỳ vọng vừa phải; #1 bắt buộc có biến thể chuẩn hoá theo người nói.
 
 **#1 và #6 đã chạy (01/11)** ([code/EXHUBERT.md](code/EXHUBERT.md) §5f):
 - **#1, nhánh cao độ:** không cải thiện có ý nghĩa thống kê. Hai biến thể chuẩn hoá theo câu bằng baseline 0,595; biến thể chuẩn hoá theo người nói 0,603 [−0,005; +0,023].
@@ -222,7 +222,7 @@ Rút từ phân tích 5 bài ([literature/analysis_top5.md](literature/analysis_
 
 **Dừng chạy GPU** (quyết định 01/11): đủ kết quả cho báo cáo. #2 (căn chỉnh không cần nhãn, CPU) chỉ làm nếu còn thời gian.
 
-**Quota Kaggle GPU:** hiunhanhu và brbrbrwww còn khoảng 24 giờ mỗi tài khoản trong tuần này; nhantrnh, nhantthh, thnhnhntrng đã hết.
+**Quota Kaggle GPU:** tài khoản C và tài khoản D còn khoảng 24 giờ mỗi tài khoản trong tuần này; tài khoản G, tài khoản E, tài khoản F đã hết.
 
 
 **Cập nhật 25/10/2026:** khoảng trống và hướng đóng góp giờ rút ra từ 11 bài đã đọc, xem [literature/gaps_and_contributions.md](literature/gaps_and_contributions.md) (C1 benchmark tiếng Việt, C2 encoder cùng ngôn ngữ, C3 prosody tách thanh điệu, C4 chuyển giao từ IEMOCAP/MSP-Podcast). Phần bên dưới là phân tích cũ, giữ lại để tham khảo; các kết quả đã chạy ở §6.4b vẫn dùng được.

@@ -169,7 +169,7 @@ Tổng quan cho cả nhóm, có link để kiểm tra lại: [PROGRESS.md](PROGR
 | N4 | Nhân | Ablation #2: căn chỉnh không cần nhãn trên embedding ExHuBERT (CPU) | chốt M2 | 6/11 |
 | N5 | Nhân | Phần 0, 5 của báo cáo; khung báo cáo | — | 8/11 |
 
-**Quota Kaggle GPU:** hiunhanhu và brbrbrwww còn khoảng 24 giờ mỗi tài khoản trong tuần này; nhantrnh, nhantthh, thnhnhntrng đã hết. Mỗi lần chạy 5 fold fine-tune ExHuBERT mất khoảng 4 giờ GPU.
+**Quota Kaggle GPU:** tài khoản C và tài khoản D còn khoảng 24 giờ mỗi tài khoản trong tuần này; tài khoản G, tài khoản E, tài khoản F đã hết. Mỗi lần chạy 5 fold fine-tune ExHuBERT mất khoảng 4 giờ GPU.
 
 ---
 
