@@ -10,10 +10,10 @@ head are trained.
 
 Env vars: BACKBONE vi | en (required); FOLDS, EPOCHS (default 6), BATCH (8), LR (2e-5), LIMIT
   SPLIT       speaker (default) | cross (THAI-SER, finetune_common.py; "_cross" in the output name)
-  POOL        mean (default, the head above) | masked_mean | attn (paper proposal B0'/B2):
+  POOL        mean (default, the head above) | masked_mean | attn (B0'/B2):
               the masked ones run every clip unpadded (see pooled_models.py)
   SAVE_FOLDS  directory: also save each fold's trainable weights there
-  KEEP        best (default) | last (paper protocol: fixed epochs);  SEED (default 42)
+  KEEP        best (default) | last (fixed epochs, report 4.5);  SEED (default 42)
               non-default values add _last / _seed<SEED> to the output name
 Writes code/results/w2v2_<backbone>_finetune[_pool_<POOL>]_preds.csv.
 GPU advised (~10-15 min per fold on T4 with POOL=mean).

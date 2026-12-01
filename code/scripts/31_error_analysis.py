@@ -1,4 +1,4 @@
-"""Paper: error analysis of the complementarity result (PROPOSAL 3.6: seed 42 for the detailed
+"""Report 4.1, 4.5: error analysis of the ensemble result (seed 42 for the detailed
 analysis, with the mean over seeds 42, 1, 2 next to it so a seed-42 artefact is visible).
 
 Systems (same fp16 fold checkpoints, from 27_fusion.py with TRAIN_ON=train):

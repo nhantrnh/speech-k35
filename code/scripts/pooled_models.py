@@ -1,7 +1,7 @@
-"""Utterance pooling that ignores zero-padding (paper proposal, B1/B2).
+"""Utterance pooling that ignores zero-padding (systems B1/B2 of report 4.5).
 
 The legacy recipe zero-pads clips to 3 s and averages every frame, padding included.
-Checked on CPU (paper/PROPOSAL.md §5.1): this changes a 1.4 s clip's pooled vector a lot,
+Checked on CPU: this changes a 1.4 s clip's pooled vector a lot,
 and for wav2vec2-base-vi a mask is not enough, because its group-norm feature encoder
 normalises over the padded samples too. So:
   ExHuBERT (layer norm)     pass attention_mask, pool only the real frames;

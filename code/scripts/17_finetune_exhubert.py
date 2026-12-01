@@ -1,4 +1,4 @@
-"""Fine-tune ExHuBERT on ViSEC (4 classes), the transfer recipe of the paper.
+"""Fine-tune ExHuBERT on ViSEC (4 classes), the transfer recipe of ExHuBERT [1].
 
 The 24 original HuBERT layers stay frozen (model.freeze_og_encoder()); the 24
 extension layers, the projector and a new 4-class head are trained. The loop
@@ -13,7 +13,7 @@ projection before the 4-class head.
   PITCH_NORM  utt (z-score within the utterance, as PCM) | spk (octaves from the
               speaker's median F0)
 
-Pooling (paper proposal B0/B1, see pooled_models.py):
+Pooling (B0/B1, see pooled_models.py):
   POOL        mean (default, the recipe above) | masked_mean | attn
               (masked ones pass an attention mask and ignore the zero-padding)
 
@@ -22,7 +22,7 @@ Env vars:
           | cross (THAI-SER: no shared session or content, see finetune_common.py; "_cross" in the name)
   SAVE_FOLDS  directory: also save each fold's trainable weights there
   EPOCHS  default 4;  BATCH default 8;  LR (extension layers) default 2e-5
-  KEEP    best (default: epoch with the best validation UA) | last (paper protocol: fixed epochs)
+  KEEP    best (default: epoch with the best validation UA) | last (fixed epochs, report 4.5)
   SEED    default 42; KEEP=last and SEED != 42 add _last / _seed<SEED> to the output name
   LIMIT   use only the first N utterances (smoke test)
   FINAL=1 train on all speakers except 2 and 15 (the demo examples) and save the

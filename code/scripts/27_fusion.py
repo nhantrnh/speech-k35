@@ -1,4 +1,4 @@
-"""Paper step 4: feature fusion on the frozen fold encoders (B4, B4-en) and matched controls.
+"""Report 4.5: feature fusion on the frozen fold encoders (B4, B4-en) and matched controls.
 
 Input: code/results/features/feat_<encoder>_fold<k>.npz from script 26 (pooled embeddings and
 head probabilities of the step-3 fold checkpoints, every utterance). CPU only.
@@ -24,9 +24,9 @@ Dropout(0.3) - Linear(256, 4); class-weighted cross-entropy, AdamW (lr 1e-3, wei
 1e-2), batch 64, a fixed number of epochs, seed 42.
 
 SELECT=1: fold 1 only, TRAIN_ON=train, prints validation UA per epoch for every head and no
-test numbers; used once to fix EPOCHS (PROPOSAL 3.3) before any 5-fold run.
+test numbers; used once to fix EPOCHS before any 5-fold run.
 
-RUN_SEED (default 42) selects the fine-tuning run (seed 42, 1 or 2; PROPOSAL 5.5): its
+RUN_SEED (default 42) selects the fine-tuning run (seed 42, 1 or 2): its
 features (feat_<encoder>_fold<k>[_seed<s>].npz), its validation speakers (run_cv draws them
 with that seed) and the seed of the fusion head. Heads whose encoders have no features for
 that run are skipped (seeds 1 and 2 have no wav2vec2-en). EPOCHS stays as fixed on seed 42.

@@ -1,10 +1,10 @@
-"""Paper step 5: the step-3 comparisons over three seeds (42, 1, 2), PROPOSAL 3.6.
+"""Report 4.5: the script-25 comparisons over three seeds (42, 1, 2), with the all-seeds-positive rule.
 
 A seed changes the head initialisation, the batch order and the validation speakers
 (run_cv draws them with the seed), so it also changes the training speakers.
 Per seed: B0, B1, B0', B2 from code/results/*_last[_seed<s>]_preds.csv, and the
 probability-averaging ensembles B2' = B0 + B0', B3 = B1 + B2.
-Reported, as fixed in PROPOSAL 3.6:
+Reported, as fixed before running:
   - pooled UA of every system per seed, mean ± SD over seeds;
   - for every pair, the pooled UA difference per seed with its speaker-bootstrap 95% CI
     (uncertainty over speakers, 1,000 resamples), on all data, without speaker 0 and on
@@ -115,6 +115,6 @@ for a, b, q in PAIRS:
     r.update({f"diff_fold{f}_mean": np.mean([x[f] for x in fd]) for f in range(5)})
     print("  per fold, mean over seeds " + " ".join(f"{r[f'diff_fold{f}_mean']:+.3f}" for f in range(5)))
     r["beats"] = all(r[f"diff_{n}_seed{s}"] > 0 for n in ("all", "no_spk0", "folds0234") for s in SEEDS)
-    print(f"  'A beats B' by the PROPOSAL 3.6 rule: {r['beats']}")
+    print(f"  'A beats B' by the all-seeds-positive rule: {r['beats']}")
     pair_rows.append(r)
 pd.DataFrame(pair_rows).to_csv(os.path.join(RESULTS, f"step5_seed_pairs{SUFFIX}.csv"), index=False)

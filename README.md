@@ -22,7 +22,7 @@ Kế hoạch: [PLAN.md](PLAN.md). Phân công: [TASKS.md](TASKS.md). Tổng hợ
 ├── literature/             tìm tài liệu, 5 + 1 bài chính, tóm tắt, phân tích, bản nộp Phần 1, dataset
 ├── code/
 │   ├── app.py              web app (Gradio): đường cảm xúc theo thời gian, mặc định emotion2vec
-│   ├── scripts/            pipeline dữ liệu và thí nghiệm (chạy theo thứ tự số)
+│   ├── scripts/            pipeline dữ liệu và thí nghiệm (chạy theo thứ tự số; mục lục ở scripts/README.md)
 │   ├── examples/           audio mẫu cho app (ghép từ ViSEC)
 │   ├── models/             classifier đã train cho app (exhubert_finetuned.pt không có trong git)
 │   └── results/            kết quả thí nghiệm (CSV)

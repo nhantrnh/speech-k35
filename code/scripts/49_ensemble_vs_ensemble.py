@@ -1,6 +1,6 @@
 """Ensemble against ensemble on ViSEC, 5 seeds (post hoc, after the Draft 5 review). CPU, ~2 min.
 
-Why: the pre-registered Delta (47_delta.py, paper/PLAN_C.md) measures each ensemble against the
+Why: the pre-registered Delta (47_delta.py) measures each ensemble against the
 better of its two members. For two runs of one encoder the better member is the luckier run
 (E[max of two runs] - mean single run: ExHuBERT +0.002, wav2vec2-vi +0.009), so the same-encoder
 gain is pulled down and Delta is inflated. Comparing ensembles of equal size directly avoids the

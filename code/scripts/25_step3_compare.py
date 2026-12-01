@@ -1,4 +1,4 @@
-"""Paper step 3: padding/pooling ablation and probability-averaging ensembles (PROPOSAL 3.1, 4).
+"""Report 4.5 (seed 42): padding/pooling ablation and probability-averaging ensembles.
 
 Inputs: the five fixed-epoch, last-epoch runs (KEEP=last, seed 42) in code/results:
   B0  exhubert_finetune_last                    ExHuBERT, mean over padded frames, 4 epochs
@@ -11,7 +11,7 @@ Each is written as code/results/ensemble_*_preds.csv.
 
 Every system: pooled UA with a speaker-bootstrap CI, fold mean ± SD, UA per fold, speaker 0 alone,
 pooled UA without speaker 0, pooled UA on folds 0, 2, 3, 4 (fold 1 took part in choosing the
-epoch counts, PROPOSAL 3.3), recall per class.
+epoch counts, recall per class.
 Every pair: pooled difference with a paired speaker-bootstrap CI on all data, without speaker 0
 and on folds 0, 2, 3, 4; difference per fold; recall difference per class; share of utterances
 only one system gets right.

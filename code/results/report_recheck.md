@@ -1,4 +1,4 @@
-# Tính lại số liệu cho bản sửa báo cáo (FIX_PLAN mục A, B)
+# Tính lại số liệu cho bản sửa báo cáo (danh sách sửa của nhóm, mục A, B)
 
 Sinh bởi [34_report_recheck.py](../scripts/34_report_recheck.py) (CPU, không nạp model). Chạy lại: `.venv/bin/python code/scripts/34_report_recheck.py`. Mọi file nguồn nằm trong `code/results/`.
 
@@ -330,7 +330,7 @@ Oracle = đúng nếu ít nhất một trong hai model đúng (dự đoán oracl
 
 ## Kết quả sau ngày nộp (3 seed: 42, 1, 2)
 
-Tóm tắt từ [PROPOSAL.md](../../paper/PROPOSAL.md) §5.3–5.7, [PILOT_AB.md](../../paper/PILOT_AB.md), [PLAN_C.md](../../paper/PLAN_C.md) và các bảng trong `code/results/`. Các số đánh dấu **(tính lại)** được script này tính lại từ file preds; số khác đọc thẳng từ CSV nguồn ghi bên cạnh. Bootstrap của mục này theo `29_seeds_compare.py` (người nói theo `np.unique`, một rng `default_rng(0)` lần lượt cho ba góc nhìn), nên KTC trùng `step5_*.csv`. Ký hiệu: B0 ExHuBERT đệm, B1 ExHuBERT `masked_mean`, B0' wav2vec2-vi đệm, B2 wav2vec2-vi không đệm, EN wav2vec2-en không đệm (`w2v2_en_finetune_pool_masked_mean_last`), B2' = B0 + B0', B3 = B1 + B2, B3-en = B1 + EN (trung bình xác suất).
+Tóm tắt từ kế hoạch thí nghiệm của nhóm (PROPOSAL) §5.3–5.7, kế hoạch thử stacking/router (PILOT_AB), kế hoạch đối chứng (PLAN_C) và các bảng trong `code/results/`. Các số đánh dấu **(tính lại)** được script này tính lại từ file preds; số khác đọc thẳng từ CSV nguồn ghi bên cạnh. Bootstrap của mục này theo `29_seeds_compare.py` (người nói theo `np.unique`, một rng `default_rng(0)` lần lượt cho ba góc nhìn), nên KTC trùng `step5_*.csv`. Ký hiệu: B0 ExHuBERT đệm, B1 ExHuBERT `masked_mean`, B0' wav2vec2-vi đệm, B2 wav2vec2-vi không đệm, EN wav2vec2-en không đệm (`w2v2_en_finetune_pool_masked_mean_last`), B2' = B0 + B0', B3 = B1 + B2, B3-en = B1 + EN (trung bình xác suất).
 
 | Hệ thống | UA gộp seed 42 / 1 / 2 (tính lại) | Mean ± SD | Bỏ spk 0 (mean) | step5_seed_systems.csv |
 |---|---|---|---|---|

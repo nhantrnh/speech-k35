@@ -1,4 +1,4 @@
-"""Paper step 4 (B4, B4-en): utterance embeddings from the frozen fold encoders of step 3.
+"""Report 4.5, feature fusion (B4, B4-en): utterance embeddings from the frozen fold encoders of script 25.
 
 For each fold k and encoder, rebuild the masked_mean model of script 17 or 19, load the
 fold's trainable weights (<run>_fold{k}.pt, saved in fp16 by SAVE_FOLDS) and run every

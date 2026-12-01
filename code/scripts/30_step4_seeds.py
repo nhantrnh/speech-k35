@@ -1,4 +1,4 @@
-"""Paper steps 4-5: frozen-encoder fusion (B4) over the seed 42, 1 and 2 runs, PROPOSAL 3.6.
+"""Report 4.5: frozen-encoder fusion (B4) over the seed 42, 1 and 2 runs.
 
 Reads code/results/fusion_<TRAIN_ON>_<system>[_seed<s>]_preds.csv and
 fusion_recomputed_<system>[_seed<s>]_preds.csv written by 27_fusion.py (RUN_SEED=42, 1, 2;
@@ -96,7 +96,7 @@ for train_on in ("train", "val"):
                   + f"   mean {np.mean(diffs):+.3f} ± {np.std(diffs, ddof=1):.3f}"
                   + f"   positive {r[f'diff_{n}_positive_seeds']}/3, CI > 0 in {r[f'diff_{n}_ci_above0_seeds']}/3")
         r["beats"] = all(r[f"diff_{n}_seed{s}"] > 0 for n in subsets for s in SEEDS)
-        print(f"  'A beats B' by the PROPOSAL 3.6 rule: {r['beats']}")
+        print(f"  'A beats B' by the all-seeds-positive rule: {r['beats']}")
         out.append(r)
 pd.DataFrame(out).to_csv(os.path.join(RESULTS, "step5_fusion_seed_pairs.csv"), index=False)
 pd.DataFrame(sys_out).to_csv(os.path.join(RESULTS, "step5_fusion_seed_systems.csv"), index=False)

@@ -34,7 +34,7 @@ their probabilities. The plotted curves are smoothed over 3 neighbouring windows
 Encoding the whole file once is faster but gives each frame long-range context
 and file-level normalisation the classifier never saw; a one-off check on a stitched
 neutral/angry/neutral clip gave a much lower P(angry) in the angry part (noted in
-PLAN.md; no script or result file was kept).
+the team's plan notes; no script or result file was kept).
 
 Run:  python app.py   (then open http://127.0.0.1:7860)
 """

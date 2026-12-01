@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recompute the numbers that report/FIX_PLAN.md (items A1-A9, B1, B2, B5) asks to fix in report/report.md,
+"""Recompute the numbers that the team's fix list (items A1-A9, B1, B2, B5) asks to fix in report/report.md,
 plus a summary of the post-submission 3-seed results. CPU only, about a minute, no model is loaded.
 
 Conventions (report 0.3, the same as diagnose_preds.py / diagnose_pairs.py / 20_compare_finetune.py):
@@ -203,7 +203,7 @@ LABEL = {"ExH": "ExHuBERT", "vi": "wav2vec2-vi", "en": "wav2vec2-en", "ENS_vi": 
          "pitch_cnn_utt": "+ cao độ CNN, theo câu", "pitch_cnn_spk": "+ cao độ CNN, theo người nói"}
 
 # ================================================================== header
-say("# Tính lại số liệu cho bản sửa báo cáo (FIX_PLAN mục A, B)")
+say("# Tính lại số liệu cho bản sửa báo cáo (danh sách sửa của nhóm, mục A, B)")
 say()
 say("Sinh bởi [34_report_recheck.py](../scripts/34_report_recheck.py) (CPU, không nạp model). Chạy lại: "
     "`.venv/bin/python code/scripts/34_report_recheck.py`. Mọi file nguồn nằm trong `code/results/`.")
@@ -707,8 +707,8 @@ say("- Trung bình hai phân phối xác suất làm độ tin cậy giảm mộ
 
 # ================================================================== post-submission
 h("## Kết quả sau ngày nộp (3 seed: 42, 1, 2)")
-say("Tóm tắt từ [PROPOSAL.md](../../paper/PROPOSAL.md) §5.3–5.7, [PILOT_AB.md](../../paper/PILOT_AB.md), "
-    "[PLAN_C.md](../../paper/PLAN_C.md) và các bảng trong `code/results/`. Các số đánh dấu **(tính lại)** được "
+say("Tóm tắt từ kế hoạch thí nghiệm của nhóm (PROPOSAL) §5.3–5.7, kế hoạch thử stacking/router (PILOT_AB), "
+    "kế hoạch đối chứng (PLAN_C) và các bảng trong `code/results/`. Các số đánh dấu **(tính lại)** được "
     "script này tính lại từ file preds; số khác đọc thẳng từ CSV nguồn ghi bên cạnh. Bootstrap của mục này theo "
     "`29_seeds_compare.py` (người nói theo `np.unique`, một rng `default_rng(0)` lần lượt cho ba góc nhìn), nên KTC "
     "trùng `step5_*.csv`. Ký hiệu: B0 ExHuBERT đệm, B1 ExHuBERT `masked_mean`, B0' wav2vec2-vi đệm, B2 wav2vec2-vi "
@@ -793,7 +793,7 @@ table(["Encoder", "Cặp seed", "Bất đồng", "Toàn bộ", "Bỏ spk 0", "Fo
 g6 = [same_all[(e, a, b)]["all"] for e in ("B1", "B2") for a, b in pairs]
 say(f"- 6 cặp ExHuBERT + wav2vec2-vi (như PILOT_AB): mean {f(np.mean(g6), 3, True)}, min {f(min(g6), 3, True)}, "
     f"max {f(max(g6), 3, True)} (PILOT_AB/HANDOFF: +0,000, −0,013 … +0,008).")
-# Delta of PLAN_C (check only: 3 seeds, retrospective)
+# pre-registered Delta (check only: 3 seeds, retrospective)
 dl = {}
 for view in VIEWS:
     dl[view] = np.mean([cross[s][view] for s in SEEDS]) - np.mean(

@@ -22,21 +22,21 @@ from sklearn.metrics import balanced_accuracy_score
 
 CODE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS = os.path.join(CODE_DIR, "results")
-# DATASET (paper/PLAN_C.md): visec (default; paths and output names as before) | thaiser
+# DATASET: visec (default; paths and output names as before) | thaiser
 # (data in data_thaiser/, folds in code/results/folds_thaiser.csv, "_thaiser" in output names)
 DATASET = os.environ.get("DATASET", "visec")
 assert DATASET in ("visec", "thaiser")
-# THAI-SER recipe (paper/PLAN_C.md): EPOCHS and POOL fixed per encoder (ExHuBERT 4 epochs
+# THAI-SER recipe: EPOCHS and POOL fixed per encoder (ExHuBERT 4 epochs
 # masked_mean, wav2vec2-base 9 epochs unpadded masked_mean). The script defaults (19: EPOCHS=6,
 # POOL=mean) are the old ViSEC ones and are not in the output name, so a forgotten variable would
 # write a wrong run under the right file name: require both to be given explicitly.
 if DATASET == "thaiser":
     _unset = [v for v in ("EPOCHS", "POOL") if not os.environ.get(v)]
     assert not _unset, (f"DATASET=thaiser needs {' and '.join(_unset)} set explicitly "
-                        "(paper/PLAN_C.md: ExHuBERT EPOCHS=4 POOL=masked_mean; wav2vec2-base EPOCHS=9 POOL=masked_mean)")
+                        "(ExHuBERT EPOCHS=4 POOL=masked_mean; wav2vec2-base EPOCHS=9 POOL=masked_mean)")
 DATA_DIR = os.path.join(os.path.dirname(CODE_DIR), "data" if DATASET == "visec" else f"data_{DATASET}")
 # SPLIT: speaker (default: column `fold`) | utt (column `fold_utt`, ViSEC) | cross (THAI-SER only,
-# paper/PLAN_C.md "Cách chia, chốt 29/11 ... chỉ tách nội dung cho phần ứng tác"):
+# (split fixed 29/11; only the improvised part is separated by content):
 # code/results/folds_thaiser_cross.csv from script 44 (cpart = -1 for scripted utterances); fold k
 # tests on sfold == k and (cpart == -1 or cpart == k) and trains on sfold != k and
 # (cpart == -1 or cpart != k): no shared speaker, session or improvisation situation. Under cross,
@@ -57,7 +57,7 @@ def env_int(name, default):
     return int(os.environ.get(name, default))
 
 
-# Paper protocol (paper/PROPOSAL.md 3.3, 3.6): a fixed number of epochs keeping the last one,
+# Fixed-epoch protocol (report 4.5): a fixed number of epochs keeping the last one,
 # and several seeds. Defaults keep the course runs as they were (best validation epoch, seed 42).
 KEEP = os.environ.get("KEEP", "best")
 SEED = env_int("SEED", 42)
@@ -65,7 +65,7 @@ assert KEEP in ("best", "last")
 # Validation holdout. "seed" (default; every run up to 29/11/2026): 15% of the training speakers
 # (THAI-SER: sessions) drawn with the run seed, so two seeds of one model train on different
 # speaker subsets. "none": train on every training speaker; only with KEEP=last, where the
-# validation set picks nothing (paper/PLAN_C.md, code/results/matched_control.md).
+# validation set picks nothing (code/results/matched_control.md).
 HOLDOUT = os.environ.get("HOLDOUT", "seed")
 assert HOLDOUT in ("seed", "none")
 assert not (HOLDOUT == "none" and KEEP == "best"), "KEEP=best needs a validation set (HOLDOUT=seed)"

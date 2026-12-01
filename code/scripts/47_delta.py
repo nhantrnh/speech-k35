@@ -1,6 +1,6 @@
-"""The pre-registered quantity Δ of PLAN_C on ViSEC with 5 seeds (CPU, a few seconds).
+"""Report 4.5: the pre-registered quantity Δ on ViSEC with 5 seeds (CPU, a few seconds).
 
-Rule (paper/PLAN_C.md, "Quy tắc báo cáo đối chứng \"ensemble cùng encoder\"", fixed 29/11 before
+Rule (fixed 29/11 before
 seeds 3 and 4 were analysed), implemented as written:
   - g_cross(s): equal-weight probability average of ExHuBERT and wav2vec2-vi at the same seed s,
     pooled UA minus the pooled UA of the better member of the pair, on the utterances of each view;
@@ -12,7 +12,7 @@ seeds 3 and 4 were analysed), implemented as written:
   - also reported: every g_cross(s) and min / median / max of g_same;
   - conclusion "khác encoder bổ sung hơn ensemble cùng encoder" only if Δ > 0 on every view and the
     95% CI of Δ on all data is above 0; otherwise "không phân biệt được".
-Views (PROPOSAL 3.6): all data; without speaker 0; folds 0, 2, 3, 4 (fold 1 chose the epoch count).
+Views: all data; without speaker 0; folds 0, 2, 3, 4 (fold 1 chose the epoch count).
 Bootstrap convention = 29_seeds_compare.py and the 3-seed section of 34_report_recheck.py: speakers
 in np.unique order, one default_rng(0) drawn in turn for the three views (all, no_spk0, folds0234),
 rng.choice(speakers, n_speakers) per resample. Pooled UA on a resample is computed from per-speaker
@@ -23,7 +23,7 @@ Post hoc (marked so in the output, not part of the rule):
     20 pairs) − mean g_same, same bootstrap. Why: run_cv draws the validation speakers with the seed,
     so two seeds of one encoder train on different speakers while a same-seed cross pair does not
     (code/results/matched_control.md, 35_matched_control.py).
-Auxiliary control named in PLAN_C (wav2vec2-en has seeds 42, 1, 2 only), point estimates only:
+Auxiliary control (wav2vec2-en has seeds 42, 1, 2 only), point estimates only:
   g_same(wav2vec2-en, s, s'), g_cross(ExHuBERT + wav2vec2-en, s), and Δ_en on those 3 seeds.
 
 Reads code/results/ (aligned on idx, labels / folds / speakers asserted equal):
@@ -239,7 +239,7 @@ def table(head, body):
 
 say("# Đại lượng Δ của PLAN_C trên ViSEC, 5 seed")
 say("")
-say("Nguồn: [47_delta.py](../scripts/47_delta.py). Quy tắc: `paper/PLAN_C.md`, mục \"Quy tắc báo cáo đối chứng "
+say("Nguồn: [47_delta.py](../scripts/47_delta.py). Quy tắc: kế hoạch đối chứng của nhóm (PLAN_C), mục \"Quy tắc báo cáo đối chứng "
     "'ensemble cùng encoder'\" (chốt 29/11, trước khi phân tích seed 3, 4), cài đúng như ghi. File: "
     "`exhubert_finetune_pool_masked_mean_last[_seed<s>]_preds.csv` và `w2v2_vi_finetune_pool_masked_mean_last"
     "[_seed<s>]_preds.csv`, seed 42, 1, 2, 3, 4, ghép theo `idx`. Mức tăng = UA gộp của trung bình xác suất (trọng "

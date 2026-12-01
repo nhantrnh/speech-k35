@@ -1,4 +1,4 @@
-"""Paper step 4: paired comparisons for the frozen-encoder fusion (B4, B4-en), PROPOSAL 4.
+"""Report 4.5: paired comparisons for the frozen-encoder fusion (B4, B4-en).
 
 Reads the predictions written by 27_fusion.py for both choices of training rows
 (train = main result, val = sensitivity analysis) and the recomputed step-3 heads and

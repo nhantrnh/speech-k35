@@ -27,7 +27,7 @@ options json: {"sources": ["user/kernel", ...],   other kernels whose output is 
               Do not embed a *_preds.csv that a fine-tuning job writes: run_cv would resume from
               it and skip the folds already in it.
 then:      KAGGLE_CONFIG_DIR=<creds dir> kaggle kernels push -p <outdir> --accelerator NvidiaTeslaT4
-THAI-SER pipeline check (paper/PLAN_C.md step 2):
+THAI-SER pipeline check (team plan, step 2):
   jobs    [{"script": "42_thaiser_probe.py", "env": {}}]
   options {"prep": ["41_thaiser_prepare.py"], "files": ["code/results/folds_thaiser.csv"]}
 

@@ -1,4 +1,4 @@
-"""Pilot A and B (paper/PILOT_AB.md, criteria fixed before running): can the two encoders be
+"""Report 4.5, other combiners (criteria fixed before running): can the two encoders be
 combined better than by probability averaging (B3)?
 
 A  cross-fitted combiners on the out-of-fold probabilities of B1 (ExHuBERT) and B2 (wav2vec2-vi):
@@ -9,7 +9,7 @@ B  speaker normalisation (transductive, no labels):
    B-b subtract each speaker's mean embedding, then the heads of script 27 (H-ex, H-vi, B4 and
        their -sn versions, all retrained here so both use the same machine).
 Seeds: every seed with both prediction files (42, 1, 2, and 3, 4 once downloaded); B-b only where
-features exist. Evaluation as in PROPOSAL 3.6.
+features exist. Evaluation as in report 4.5 (three seeds, three views).
 Run: python code/scripts/33_pilot_ab.py   (CPU, a few minutes)
 Writes code/results/pilot_ab_systems.csv and pilot_ab_pairs.csv.
 """
