@@ -3,13 +3,13 @@
 
 # Is It the Encoder or the Ensemble? A Fair Control for Encoder Complementarity in Speech Emotion Recognition
 
-*Ghi chú: Interspeech 2027, regular paper: 4 trang nội dung, 2 cột, + tối đa 2 trang tài liệu tham khảo; template LaTeX kèm .bib; double-blind; bắt buộc mục "Generative AI Use Disclosure" trước References. **[TH]** = chờ THAI-SER seed 1, 2. Tiêu đề, hai lựa chọn: (a) "Is It the Encoder or the Ensemble? A Fair Control for Encoder Complementarity in Speech Emotion Recognition" (đang dùng); (b) "Encoder or Ensemble? Equal-Size Controls and Seed Variance When Combining Speech Emotion Encoders on Vietnamese and Thai". **Hình 1 phải vẽ lại** theo câu chuyện mới: từng seed / từng cặp seed của ba đại lượng (ghép khác encoder − 1 lần chạy vi; 2 lần chạy vi − 1 lần chạy; ghép khác encoder − 2 lần chạy vi), kèm KTC; thêm THAI-SER khi đủ seed. Nguồn của từng số: comment HTML cuối file. Trước khi nộp, nhóm tự viết lại theo giọng của mình.*
+*Ghi chú: Interspeech 2027, regular paper: 4 trang nội dung, 2 cột, + tối đa 2 trang tài liệu tham khảo; template LaTeX kèm .bib; double-blind; bắt buộc mục "Generative AI Use Disclosure" trước References. Số THAI-SER 3 seed (42, 1, 2) đã điền ngày 06/12 từ `code/results/thaiser_equal_size.md` (script 52) và `thaiser_results.md` (script 48). Tiêu đề, hai lựa chọn: (a) "Is It the Encoder or the Ensemble? A Fair Control for Encoder Complementarity in Speech Emotion Recognition" (đang dùng); (b) "Encoder or Ensemble? Equal-Size Controls and Seed Variance When Combining Speech Emotion Encoders on Vietnamese and Thai". **Hình 1 phải vẽ lại** theo câu chuyện mới: từng seed / từng cặp seed của ba đại lượng (ghép khác encoder − 1 lần chạy vi; 2 lần chạy vi − 1 lần chạy; ghép khác encoder − 2 lần chạy vi), kèm KTC; thêm THAI-SER khi đủ seed. Nguồn của từng số: comment HTML cuối file. Trước khi nộp, nhóm tự viết lại theo giọng của mình.*
 
 ---
 
 ## Abstract
 
-Speech emotion recognition (SER) systems often combine an emotion-oriented encoder with a general self-supervised one and report a gain over the best single model. We ask how much of that gain any two-model ensemble would give. On Vietnamese (ViSEC, 147 speakers, speaker-independent cross-validation, five seeds), averaging ExHuBERT and a Vietnamese wav2vec 2.0 beats the stronger encoder in every seed, by 1.3 unweighted-accuracy (UA) points on average. Two runs of the wav2vec 2.0 gain 0.9 points, and the equal-size comparison cannot separate the two ensembles: +0.3 points [−0.4, +2.1], an interval containing both zero and the whole gain. A same-encoder control fixed in advance passed its rule (+1.0 [+0.4, +2.4]), but its reference, each pair's better member, is biased, since the better of two runs is the luckier one; we relate the two controls exactly. Over three seeds, fusion, stacking, routing and speaker normalisation do not beat averaging. With one seed, 10–11 of 35 verdicts differ from five seeds under the same criterion. On Thai (THAI-SER), session-grouped folds, including the benchmark's, leave improvised speech predictable from its role without audio (UA 0.935); on a split that also separates situations, single encoders reach 0.92 UA [TH].
+Speech emotion recognition (SER) systems often combine an emotion-oriented encoder with a general self-supervised one and report a gain over the best single model. We ask how much of that gain any two-model ensemble would give. On Vietnamese (ViSEC, 147 speakers, speaker-independent cross-validation, five seeds), averaging ExHuBERT and a Vietnamese wav2vec 2.0 beats the stronger encoder in every seed, by 1.3 unweighted-accuracy (UA) points on average. Two runs of the wav2vec 2.0 gain 0.9 points, and the equal-size comparison cannot separate the two ensembles: +0.3 points [−0.4, +2.1], an interval containing both zero and the whole gain. A same-encoder control fixed in advance passed its rule (+1.0 [+0.4, +2.4]), but its reference, each pair's better member, is biased, since the better of two runs is the luckier one; we relate the two controls exactly. Over three seeds, fusion, stacking, routing and speaker normalisation do not beat averaging. With one seed, 10–11 of 35 verdicts differ from five seeds under the same criterion. On Thai (THAI-SER), session-grouped folds, including the benchmark's, leave improvised speech predictable from its role without audio (UA 0.935); on a split that also separates situations, single encoders reach 0.92 UA, and over three seeds averaging them is indistinguishable from two runs of the stronger one (+0.1 points [−0.4, +0.7]).
 
 ## 1. Introduction
 
@@ -75,18 +75,18 @@ The metric is UA pooled over out-of-fold predictions; comparisons are difference
 
 ## 4. Results
 
-**Table 1.** Pooled UA, mean ± SD over seeds (ViSEC: 5 seeds; † seeds 42, 1, 2) or over seed pairs (‡: 10 pairs; 3 pairs if †). THAI-SER: seed 42 [TH: mean ± SD over 3 seeds].
+**Table 1.** Pooled UA, mean ± SD over seeds (ViSEC: 5 seeds; † seeds 42, 1, 2) or over seed pairs (‡: 10 pairs; 3 pairs if †). THAI-SER: seeds 42, 1, 2 (3 seed pairs for ‡).
 
 | System | ViSEC all | ViSEC w/o spk 0 | THAI-SER |
 |---|---|---|---|
-| ExHuBERT (A) | 0.576 ± 0.004 | 0.617 ± 0.006 | 0.923 |
+| ExHuBERT (A) | 0.576 ± 0.004 | 0.617 ± 0.006 | 0.925 ± 0.004 |
 | wav2vec 2.0, Vietnamese (B) | 0.596 ± 0.014 | 0.629 ± 0.009 | – |
-| wav2vec 2.0, English (EN)† | 0.544 ± 0.007 | 0.601 ± 0.011 | 0.918 |
+| wav2vec 2.0, English (EN)† | 0.544 ± 0.007 | 0.601 ± 0.011 | 0.920 ± 0.004 |
 | A ⊕ B | **0.609 ± 0.008** | **0.648 ± 0.006** | – |
 | B ⊕ B‡ | 0.605 ± 0.008 | 0.639 ± 0.004 | – |
-| A ⊕ A‡ | 0.582 ± 0.003 | 0.623 ± 0.006 | [TH] |
-| A ⊕ EN† | 0.588 ± 0.005 | 0.640 ± 0.001 | 0.927 |
-| EN ⊕ EN†‡ | 0.560 ± 0.005 | 0.614 ± 0.005 | [TH] |
+| A ⊕ A‡ | 0.582 ± 0.003 | 0.623 ± 0.006 | 0.927 ± 0.001 |
+| A ⊕ EN† | 0.588 ± 0.005 | 0.640 ± 0.001 | **0.928 ± 0.001** |
+| EN ⊕ EN†‡ | 0.560 ± 0.005 | 0.614 ± 0.005 | 0.921 ± 0.001 |
 | Feature fusion A + B† | 0.602 ± 0.017 | 0.643 ± 0.010 | – |
 
 **Table 2.** ViSEC differences in pooled UA, mean over seeds or seed pairs [95% speaker-bootstrap interval; rows with a better member re-pick it on each resample]. † seeds 42, 1, 2; ∗ post hoc.
@@ -124,17 +124,17 @@ Feature fusion improves over a matched head on the stronger encoder (+0.012 ± 0
 
 ### 4.6 THAI-SER
 
-On the content-disjoint split, seed 42 reaches UA 0.923 with ExHuBERT, 0.918 with the English wav2vec 2.0 and 0.927 with their average, +0.005 [−0.001, +0.009] over ExHuBERT (scripted +0.005, improvised +0.001; descriptive). THAI-SER tests only the English pair. Before seeds 1 and 2 were run, we fixed the equal-size comparison D_TH (Eq. 3 with B replaced by the encoder M of higher mean UA) and its rule: cross-encoder averaging beats two runs of M only if D_TH > 0 with its interval above zero, otherwise "not distinguishable"; Δ is reported as fixed. [TH: M; D_TH với KTC và kết luận theo quy tắc; Δ; A ⊕ A − A; SD theo seed.] Scores are near a ceiling: 80% of the test union is scripted, acted speech with high agreement, and ExHuBERT's UA rises with agreement (0.71–0.8 vs 0.9–1), from 0.889 to 0.980 on scripted and from 0.790 to 0.851 on the 939 improvised utterances; a duration-only baseline reaches 0.379. Little room is left for a combination gain.
+On the content-disjoint split, over seeds 42, 1 and 2, ExHuBERT reaches UA 0.925 ± 0.004, the English wav2vec 2.0 0.920 ± 0.004 and their average 0.928 ± 0.001; averaging beats the better single run by +0.005, +0.006 and −0.000 (mean +0.003 [−0.001, +0.007]). THAI-SER tests only the English pair. Before seeds 1 and 2 were run, we fixed the equal-size comparison D_TH (Eq. 3 with B replaced by the encoder M of higher mean UA) and its rule: cross-encoder averaging beats two runs of M only if D_TH > 0 with its interval above zero, otherwise "not distinguishable"; Δ is reported as fixed. M is ExHuBERT (0.925 vs 0.920). Two ExHuBERT runs gain +0.002 [+0.000, +0.004] over one, and D_TH = +0.001 [−0.004, +0.007]: not distinguishable. Against two runs of the weaker encoder the cross-encoder average is ahead (+0.007 [+0.002, +0.011]). Δ is +0.004 [−0.000, +0.008], so the pre-registered rule is not met either. Scores are near a ceiling: 80% of the test union is scripted, acted speech with high agreement, and ExHuBERT's UA rises with agreement (0.71–0.8 vs 0.9–1), from 0.889 to 0.980 on scripted and from 0.790 to 0.851 on the 939 improvised utterances; a duration-only baseline reaches 0.379. Little room is left for a combination gain.
 
 ## 5. Discussion and limitations
 
 On ViSEC, the evidence for an encoder-specific benefit is weaker than the usual comparison suggests: a second run of the stronger encoder gives 0.9 points, and the equal-size comparison (−0.4 to +2.1 points) contains both no benefit and the whole 1.3-point gain. This does not mean ExHuBERT carries no information of its own: its errors overlap less with the Vietnamese model's than two Vietnamese runs' errors do (disagreement 34% vs 19% of utterances; correlation of error indicators 0.46 vs 0.70), but averaging does not turn this into a measurably larger gain. Averaging with ExHuBERT changes the stronger encoder's answer on 952–1,010 utterances per seed, correcting 389–439 and breaking 321–375: a small difference of large flows. Equal-size ensembles of the stronger encoder are a cheap control: a multi-seed study already has the runs, and no reference is chosen among them.
 
-Limitations. D, the main contrast, was defined after the pre-registered analysis, and advance fixing covers at most two of five ViSEC seeds (Sec. 3.3). Ten seed pairs from five seeds are not independent. THAI-SER has one complete seed [TH] and is near ceiling. We study one emotion-oriented encoder and one partner architecture.
+Limitations. D, the main contrast, was defined after the pre-registered analysis, and advance fixing covers at most two of five ViSEC seeds (Sec. 3.3). Ten seed pairs from five seeds are not independent. THAI-SER has three seeds and is near ceiling. We study one emotion-oriented encoder and one partner architecture.
 
 ## 6. Conclusion
 
-Averaging an emotion-oriented and a Vietnamese SSL encoder beat the stronger one in every seed, but two runs of the stronger encoder gained 0.9 points and an equal-size comparison could not separate the ensembles. Small ensemble gains should be checked against equal-size same-encoder ensembles over several seeds. THAI-SER's session-grouped folds leak content in improvised speech.
+Averaging an emotion-oriented and a Vietnamese SSL encoder beat the stronger one in every seed, but two runs of the stronger encoder gained 0.9 points and an equal-size comparison could not separate the ensembles; on Thai, over three seeds, it could not either. Small ensemble gains should be checked against equal-size same-encoder ensembles over several seeds. THAI-SER's session-grouped folds leak content in improvised speech.
 
 ## Generative AI Use Disclosure
 
@@ -167,6 +167,7 @@ Nguồn số (đường dẫn trong code/results/ trừ khi ghi khác). Ký hi�
 - §5: bất đồng 34% (A vs B cùng seed 0.338–0.357) vs 19% (hai lần chạy B, TB 0.190), phi 0.459 vs 0.699: PN §4. Câu bị đổi: 952–1,010, sửa đúng 389–439, làm sai 321–375 (5 seed): PN §4 (thay số 3 seed của PROPOSAL §5.7). "0.9 points" = B⊕B − B.
 - §4.5: PN §7 (chép từ step5_fusion_seed_pairs.csv và pilot_ab_pairs.csv): B4 − H-vi train +0.012 ± 0.004, val +0.013 ± 0.006; H-vi − B2r train −0.002 ± 0.009; B4 − B3r train −0.004 ± 0.011 (dương 1/3 seed trên toàn bộ), val −0.021 ± 0.002 (0/3 ở cả ba góc nhìn); H-vi − B2r val −0.021 ± 0.004 (0/3); A1 +0.004, A2 −0.003, A3 −0.004; B3-sn − B3 −0.071 (mức xác suất, so với averaging); B4-sn − B4 −0.043 (mức embedding, so với fusion không chuẩn hoá). 8% oracle tính theo accuracy (A1 2–8%): paper/PILOT_AB.md. A1 dương 3/3 seed trên toàn bộ nhưng seed 42 bỏ spk 0 −0.0005, nên "not consistently".
 - ViSEC dữ liệu (3.18 giờ từ data/manifest.csv; 42.0% speaker 0; 58.3% câu angry; 35 người nói một lớp; fold 0 = chỉ speaker 0 = 41.99%; fold 1–4 14.45–14.62%): PN §6.
+- THAI-SER 3 seed (Bảng 1 cột THAI-SER, §4.6, câu cuối Abstract, Kết luận): mean ± SD từ file preds đã gộp (45); g_cross từng seed +0.0045/+0.0057/−0.0003 (48, `thaiser_results.md`); M, D_TH = +0.0012 [−0.0035, +0.0067], A⊕A − A = +0.0021 [+0.0002, +0.0040], cross − EN⊕EN = +0.0066 [+0.0018, +0.0112], g_cross TB +0.0033 [−0.0010, +0.0065], Δ = +0.0040 [−0.0005, +0.0076]: script 52, `thaiser_equal_size.md`/`.csv`.
 - THAI-SER: 200 diễn viên / 100 session và 160 diễn viên / 80 session studio, 8.375 câu và phân bố lớp: paper/PLAN_C.md (protocol bước 1). Baseline kịch bản có hiệu chỉnh tần suất lớp 0.31 (0.309 trên 8 fold của paper, 0.313 trên cách chia của nhóm; nhãn đa số 0.250): PN §6. Test 4.735 câu, 3.796 kịch bản (80.2%), 939/4.579 câu ứng tác: PN §6. Lộ nội dung (0.935, 0.770; cách chia mới 0.250; probe ExHuBERT kịch bản 0.894): thaiser_leakage.md. Probe 0.808 / 0.841, xáo nhãn 0.251 / 0.250: thaiser_probe_summary.csv. Seed 42 (0.923 / 0.918 / 0.927, +0.005 [−0.001, +0.009], kịch bản / ứng tác, theo độ đồng thuận, thời lượng 0.379): thaiser_results.md. Quy tắc D_TH: PLAN_C.md, "Phép so bản ghép cùng cỡ cho THAI-SER, chốt 29/11". Mốc 0.626 (CNN-LSTM trên filterbank, 4 lớp): paper THAI-SER [11] theo PLAN_C (kiểm lại trong PDF).
 - §2: PARROT CREMA-D 73.68 vs model đơn tốt nhất 69.91 (+3.8), MESD không fusion nào hơn MMS; Atmaja: Spearman; Wang: so với kết quả đã công bố: paper/related_work_notes.md.
 - Tiến trình (không cần đưa vào bài): bản kiểm lộ nội dung đầu tiên đọc nhãn từ tên file và kết luận sai về phần kịch bản; đã đính chính trước khi chốt cách chia (PLAN_C, "Đính chính").
