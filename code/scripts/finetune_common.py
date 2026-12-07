@@ -8,7 +8,12 @@ code/results/folds_visec.csv so every backbone sees the same split.
 
 A model is used through two callables:
   build()                 -> (model, body_params, head_params)
-  forward(model, batch)   -> logits;  batch = {"x": waveforms, "f0": pitch or None}
+  forward(model, batch)   -> logits;  batch = {"x": waveforms, "len": real lengths, "f0": pitch or
+                             None, "idx": manifest idx of each row (numpy; used by script 53)}
+Optional: run_cv(..., loss_fn=f, cfg_extra=s): f(logits, labels, batch, class_weight) -> loss
+replaces the class-weighted cross-entropy; s is appended to the stored run config.
+SCORE=val (pilot runs only): score the validation speakers instead of the test fold and add
+"_valscore" to the output name (a pilot never touches the test fold).
 """
 import os
 import time
@@ -70,6 +75,9 @@ HOLDOUT = os.environ.get("HOLDOUT", "seed")
 assert HOLDOUT in ("seed", "none")
 assert not (HOLDOUT == "none" and KEEP == "best"), "KEEP=best needs a validation set (HOLDOUT=seed)"
 assert SPLIT != "cross" or HOLDOUT == "none", "SPLIT=cross needs HOLDOUT=none (and so KEEP=last)"
+SCORE = os.environ.get("SCORE", "test")
+assert SCORE in ("test", "val")
+assert SCORE == "test" or HOLDOUT == "seed", "SCORE=val needs a validation set (HOLDOUT=seed)"
 REQUIRED = {"idx", "wav_path", "speaker_id", "emotion", "gender", "accent"} | (
     {"session_id"} if DATASET == "thaiser" else set())
 
@@ -79,7 +87,8 @@ def run_tag():
     resumes an old CSV."""
     return ((f"_{DATASET}" if DATASET != "visec" else "") + ("_cross" if SPLIT == "cross" else "")
             + ("_last" if KEEP == "last" else "")
-            + ("_nohold" if HOLDOUT == "none" else "") + (f"_seed{SEED}" if SEED != 42 else ""))
+            + ("_nohold" if HOLDOUT == "none" else "") + (f"_seed{SEED}" if SEED != 42 else "")
+            + ("_valscore" if SCORE == "val" else ""))
 
 
 def file_md5(path):
@@ -164,7 +173,8 @@ class Data:
                 p = self.f0[idx][s // HOP:s // HOP + CROP // HOP]
                 f0[j, :len(p)] = p
         return {"x": torch.from_numpy(x).to(device), "len": torch.from_numpy(lens).to(device),
-                "f0": None if f0 is None else torch.from_numpy(f0).to(device)}
+                "f0": None if f0 is None else torch.from_numpy(f0).to(device),
+                "idx": rows.idx.to_numpy()}
 
     def one(self, path, idx, device):
         """Whole utterance, padded to at least 3 s ("len" = real length, for the masked pools)."""
@@ -173,7 +183,7 @@ class Data:
         x = np.zeros(n, dtype=np.float32)
         x[:len(w)] = w
         out = {"x": torch.from_numpy(x).reshape(1, -1).to(device),
-               "len": torch.tensor([len(w)], device=device), "f0": None}
+               "len": torch.tensor([len(w)], device=device), "f0": None, "idx": np.array([idx])}
         if self.f0 is not None:
             p = np.zeros((n // HOP, 2), dtype=np.float32)
             src = self.f0[idx][:len(p)]
@@ -231,7 +241,7 @@ def predict(model, forward, data, rows, device):
 
 
 def train(model, body, head, forward, data, train_rows, val_rows, rng, device,
-          epochs, batch, lr, head_lr, tag="", keep="best"):
+          epochs, batch, lr, head_lr, tag="", keep="best", loss_fn=None):
     """Train; keep the epoch with the best validation UA, or the last epoch when keep="last"
     or there is no validation set. Returns the validation UA of the kept epoch."""
     opt = torch.optim.AdamW([{"params": body, "lr": lr}, {"params": head, "lr": head_lr}],
@@ -251,7 +261,9 @@ def train(model, body, head, forward, data, train_rows, val_rows, rng, device,
             rows = train_rows.iloc[order[b:b + batch]]
             batch_in = data.train_batch(rows, rng, device)
             yb = torch.tensor(rows.label.values, device=device)
-            loss = F.cross_entropy(forward(model, batch_in).float(), yb, weight=weight)
+            logits = forward(model, batch_in).float()
+            loss = (F.cross_entropy(logits, yb, weight=weight) if loss_fn is None
+                    else loss_fn(logits, yb, batch_in, weight))
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
@@ -273,7 +285,7 @@ def train(model, body, head, forward, data, train_rows, val_rows, rng, device,
 
 
 def run_cv(build, forward, data, folds, out_csv, rng, device, epochs, batch, lr, head_lr, seed=SEED,
-           keep=KEEP):
+           keep=KEEP, loss_fn=None, cfg_extra=""):
     """Speaker-independent CV; writes one row per test utterance after every fold.
 
     Both RNGs are reset at the start of every fold, so a fold gets the same validation
@@ -288,6 +300,10 @@ def run_cv(build, forward, data, folds, out_csv, rng, device, epochs, batch, lr,
            f"seed={seed} holdout={HOLDOUT} split={os.environ.get('SPLIT', 'speaker')} "
            f"pool={os.environ.get('POOL', '')} backbone={os.environ.get('BACKBONE', '')} "
            f"pitch={os.environ.get('PITCH', '')}")
+    if SCORE == "val":
+        cfg += " score=val"
+    if cfg_extra:
+        cfg += " " + cfg_extra
     if SPLIT == "cross":  # data and code identity: per-fold kernels are merged only if equal (script 45)
         cfg += f" folds_md5={file_md5(FOLDS_CSV)} code={code_commit()}"
     print("config:", cfg, flush=True)
@@ -323,12 +339,16 @@ def run_cv(build, forward, data, folds, out_csv, rng, device, epochs, batch, lr,
               f"test {len(test)}", flush=True)
         model, body, head = build()
         best = train(model, body, head, forward, data, tr, val, rng, device, epochs, batch, lr,
-                     head_lr, tag=f"fold {fold}", keep=keep)
+                     head_lr, tag=f"fold {fold}", keep=keep, loss_fn=loss_fn)
+        if SCORE == "val":  # pilot: score the validation speakers, never the test fold
+            test = val
         probs = predict(model, forward, data, test, device)
         pred = probs.argmax(axis=1)
         print(f"fold {fold} TEST UA {balanced_accuracy_score(test.label, pred):.3f}  "
               f"({keep} epoch, val UA {best:.3f})  {time.time() - t0:.0f}s", flush=True)
         out = test[["idx", "speaker_id", "emotion", "gender", "accent", "fold"]].copy()
+        if SCORE == "val":  # "fold" = the run's fold (resume logic); the rows' own fold kept apart
+            out["row_fold"], out["fold"] = out.fold, fold
         out["pred"] = [CLASSES[k] for k in pred]
         for k, c in enumerate(CLASSES):
             out[f"p_{c}"] = probs[:, k]
